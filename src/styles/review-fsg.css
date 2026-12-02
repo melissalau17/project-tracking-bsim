@@ -1,0 +1,663 @@
+/* ==========================================================================
+   BSI Maslahat — Review Berkas Pencairan (DBG) & Export FSG Stylesheet
+   ========================================================================== */
+
+.fsg-page {
+  padding: 12px 14px 28px;
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fsg-page .only-mobile-inline {
+  display: inline;
+}
+
+.fsg-page .only-mobile-inline-block {
+  display: inline-block;
+}
+
+.fsg-page .only-mobile-block {
+  display: block;
+}
+
+.fsg-page .only-mobile-flex {
+  display: flex;
+}
+
+.fsg-page .only-mobile-grid {
+  display: grid;
+}
+
+.fsg-page .only-mobile-inline-flex {
+  display: inline-flex;
+}
+
+.fsg-page .only-tablet-inline,
+.fsg-page .only-tablet-block,
+.fsg-page .only-tablet-grid,
+.fsg-page .only-tablet-inline-flex,
+.fsg-page .only-desktop-inline,
+.fsg-page .only-desktop-block,
+.fsg-page .only-desktop-flex,
+.fsg-page .only-desktop-grid,
+.fsg-page .only-desktop-inline-flex,
+.fsg-page .only-tablet-desktop-block {
+  display: none;
+}
+
+/* Header */
+.fsg-title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text-heading);
+}
+
+.fsg-subtitle {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+/* 3-Step Strip */
+.fsg-steps-bar {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: #f0fdf9;
+  border: 1px solid #99f6e4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fsg-upload-icon {
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.fsg-steps-desktop {
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.fsg-step-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-heading);
+}
+
+.fsg-step-text.is-teal {
+  color: var(--color-primary);
+}
+
+.fsg-steps-pills {
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fsg-step-pill {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid #99f6e4;
+  background-color: #ffffff;
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.fsg-step-pill.is-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Top Checklist & Summary Grid */
+.fsg-top-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.fsg-checklist-card {
+  background-color: #ffffff;
+  border: 1.5px solid #0d9488;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fsg-mobile-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #e6f4f1;
+  color: var(--color-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fsg-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-heading);
+}
+
+.fsg-check-status-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fsg-check-main {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-heading);
+}
+
+.fsg-check-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #065f46;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fsg-mobile-check-sub {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.fsg-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fsg-btn-primary {
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fsg-btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.fsg-btn-outline {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--color-text-heading);
+  font-size: 12.5px;
+  font-weight: 600;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fsg-btn-full {
+  width: 100%;
+  height: 42px;
+}
+
+.fsg-summary-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.fsg-summary-boxes {
+  margin-top: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fsg-stat-box {
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.fsg-stat-box.is-green {
+  background-color: #dcfce7;
+  color: #065f46;
+}
+
+.fsg-stat-box.is-amber {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.fsg-stat-box.is-red {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.fsg-stat-val {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.fsg-stat-label {
+  font-size: 10.5px;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.fsg-tablet-summary-line {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.5;
+}
+
+/* Mobile Filter Pills */
+.fsg-mobile-pills {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fsg-mob-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fsg-mob-pill.is-green {
+  background-color: #dcfce7;
+  color: #065f46;
+}
+
+.fsg-mob-pill.is-amber {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.fsg-mob-pill.is-gray {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.fsg-mob-pill.is-selected {
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+}
+
+/* Desktop Table */
+.fsg-table-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.fsg-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.fsg-table th {
+  padding: 12px 16px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  background-color: #f8fafc;
+  border-bottom: 1px solid var(--color-border-card);
+}
+
+.fsg-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.fsg-id-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text-heading);
+  cursor: pointer;
+}
+
+.fsg-id-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.fsg-row-desc {
+  font-size: 12px;
+  color: var(--color-text-body);
+  line-height: 1.45;
+}
+
+.fsg-status-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: none;
+}
+
+.fsg-status-pill.is-green {
+  background-color: #dcfce7;
+  color: #065f46;
+}
+
+.fsg-status-pill.is-amber {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.fsg-status-pill.is-red {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.fsg-status-pill.is-clickable {
+  cursor: pointer;
+}
+
+.fsg-rev-action-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fsg-table-footer {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fsg-footer-note {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+/* Tablet List */
+.fsg-tablet-list {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.fsg-tablet-row {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.fsg-tablet-row.is-amber {
+  border-color: #f59e0b;
+  background-color: #fffbeb;
+}
+
+.fsg-tablet-row-text {
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+  cursor: pointer;
+}
+
+.fsg-unit-select-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.fsg-unit-select-wrap select {
+  appearance: none;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border-radius: 7px;
+  border: 1px solid #f59e0b;
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fsg-select-chevron {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #92400e;
+}
+
+/* Mobile Cards */
+.fsg-mobile-list {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fsg-mob-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fsg-mob-card.is-amber {
+  border-color: #f59e0b;
+  background-color: #fffbeb;
+}
+
+.fsg-mob-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fsg-mob-id {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.fsg-mob-id.is-amber {
+  color: #92400e;
+}
+
+.fsg-mob-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-heading);
+  cursor: pointer;
+}
+
+.fsg-mob-desc {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.fsg-mob-status-box {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-input);
+  background-color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+}
+
+/* Preview Modal List */
+.fsg-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fsg-preview-row {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid var(--color-border-card);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   Tablet Breakpoint (768px – 1023px)
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  .fsg-page {
+    padding: 18px 20px 28px;
+  }
+
+  .fsg-page .only-mobile-inline,
+  .fsg-page .only-mobile-inline-block,
+  .fsg-page .only-mobile-block,
+  .fsg-page .only-mobile-flex,
+  .fsg-page .only-mobile-grid,
+  .fsg-page .only-mobile-inline-flex {
+    display: none;
+  }
+
+  .fsg-page .only-tablet-inline {
+    display: inline;
+  }
+
+  .fsg-page .only-tablet-block,
+  .fsg-page .only-tablet-desktop-block {
+    display: block;
+  }
+
+  .fsg-page .only-tablet-grid {
+    display: grid;
+  }
+
+  .fsg-page .only-tablet-inline-flex {
+    display: inline-flex;
+  }
+
+  .fsg-top-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ==========================================================================
+   Desktop Breakpoint (>= 1024px)
+   ========================================================================== */
+
+@media (min-width: 1024px) {
+  .fsg-page {
+    padding: 18px 24px 28px;
+  }
+
+  .fsg-page .only-tablet-inline,
+  .fsg-page .only-tablet-block,
+  .fsg-page .only-tablet-grid,
+  .fsg-page .only-tablet-inline-flex {
+    display: none;
+  }
+
+  .fsg-page .only-desktop-inline {
+    display: inline;
+  }
+
+  .fsg-page .only-desktop-block {
+    display: block;
+  }
+
+  .fsg-page .only-desktop-flex {
+    display: flex;
+  }
+
+  .fsg-page .only-desktop-grid {
+    display: grid;
+  }
+
+  .fsg-page .only-desktop-inline-flex {
+    display: inline-flex;
+  }
+
+  .fsg-top-grid {
+    grid-template-columns: 1.45fr 1fr;
+  }
+
+  .fsg-check-status-box {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #f0fdf9;
+  }
+
+  .fsg-btn-primary {
+    display: inline-flex;
+  }
+}

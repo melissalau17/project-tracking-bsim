@@ -1,0 +1,246 @@
+.risiko-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.risiko-back-row { display: none; }
+.risiko-heading-row { display: flex; flex-direction: column; gap: 10px; }
+.risiko-heading-row h1 { font-size: 21px; line-height: 1.25; color: var(--color-text-heading); letter-spacing: -0.02em; }
+.risiko-heading-row p { display: none; }
+.risiko-case-badge {
+  border: 1px solid #99f6e4;
+  background: #effcf8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #08766b;
+  display: flex;
+  flex-direction: column;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.risiko-case-badge strong { font-size: 12px; }
+.risiko-case-badge i { font-style: normal; margin: 0 4px; color: #94a3b8; }
+.risiko-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.risiko-main-column,
+.risiko-side-column { display: flex; flex-direction: column; gap: 12px; }
+.risiko-card {
+  background: #fff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 14px;
+}
+.risiko-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.risiko-card-head h2 {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--color-text-heading);
+}
+.risiko-card-head h2 em { display: block; font-style: normal; }
+.risiko-card-head > strong {
+  color: #08766b;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.risiko-metrics { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.risiko-metrics div {
+  min-height: 46px;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  background: #f3fcfa;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 8px 10px;
+  color: #08766b;
+}
+.risiko-metrics span { font-size: 11.5px; font-weight: 700; }
+.risiko-metrics strong { font-size: 12.5px; }
+.risiko-metrics small { display: none; }
+.risiko-note {
+  margin-top: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 10px;
+  color: #52606d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.risiko-files { display: none; }
+.risiko-checklist { display: flex; flex-direction: column; }
+.risiko-checklist div {
+  min-height: 44px;
+  border-top: 1px solid #eef2f7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #08766b;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.risiko-checklist svg { flex: none; fill: #08766b; color: #fff; }
+.risiko-checklist small { display: none; }
+.risiko-check-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.risiko-primary,
+.risiko-draft,
+.risiko-cancel {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.risiko-primary { width: 100%; border: none; background: #08766b; color: #fff; }
+.risiko-draft,
+.risiko-cancel { display: none; border: 1px solid #cbd5e1; background: #fff; color: #334155; }
+.risiko-decision-card,
+.risiko-automation-card {
+  border: 1.5px solid #08766b;
+}
+.risiko-decision-card h2,
+.risiko-automation-card h2 {
+  color: #08766b;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.risiko-decision-card h2 em,
+.risiko-automation-card h2 em { font-style: normal; }
+.risiko-decision-tabs { display: none; }
+.risiko-decision-card textarea {
+  width: 100%;
+  min-height: 78px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #52606d;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 9px 10px;
+  resize: vertical;
+}
+.risiko-decision-actions { display: flex; margin-top: 10px; }
+.risiko-automation-card { display: none; }
+.risiko-automation-card p { color: #52606d; font-size: 12px; line-height: 1.5; }
+.risiko-email-preview {
+  margin: 10px 0;
+  border: 1px solid #fbbf24;
+  background: #fffdf7;
+  border-radius: 8px;
+  padding: 9px;
+  color: #b45309;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.risiko-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  z-index: 60;
+  border-radius: 8px;
+  background: #08766b;
+  color: #fff;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15,23,42,.18);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .risiko-page { padding: 16px 20px 28px; gap: 14px; }
+  .risiko-back-row { display: block; }
+  .risiko-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #99f6e4;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--color-primary);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .risiko-heading-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .risiko-heading-row h1 { font-size: 22px; }
+  .risiko-heading-row p { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+  .risiko-case-badge { min-width: 260px; align-items: flex-end; text-align: right; }
+  .risiko-metrics { grid-template-columns: repeat(3, 1fr); }
+  .risiko-metrics div { min-height: 58px; grid-template-columns: 1fr; }
+  .risiko-metrics small { display: block; font-size: 9.5px; }
+  .risiko-files { display: flex; gap: 8px; margin-top: 10px; }
+  .risiko-files button {
+    flex: 1;
+    height: 40px;
+    border: 1px solid #99f6e4;
+    border-radius: 8px;
+    background: #effcf8;
+    color: #08766b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .risiko-checklist small { display: block; margin-left: auto; white-space: nowrap; font-size: 10.5px; }
+  .risiko-check-actions { flex-direction: row; }
+  .risiko-primary { flex: 1; }
+  .risiko-draft { display: inline-flex; width: 130px; }
+  .risiko-side-column { display: grid; grid-template-columns: 1fr 1fr; }
+  .risiko-automation-card { display: flex; flex-direction: column; }
+  .risiko-decision-card { min-height: 220px; }
+  .risiko-decision-tabs { display: flex; gap: 5px; margin-bottom: 8px; }
+  .risiko-decision-tabs button {
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #64748b;
+    padding: 0 7px;
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .risiko-decision-tabs button.is-selected { border-color: #08766b; background: #08766b; color: #fff; }
+  .risiko-cancel { display: inline-flex; width: 100px; margin-left: 8px; }
+  .risiko-decision-actions { align-items: center; }
+  .risiko-toast { bottom: 20px; }
+}
+
+@media (min-width: 1024px) {
+  .risiko-page { padding: 16px 24px 28px; }
+  .risiko-heading-row h1 { font-size: 24px; }
+  .risiko-layout { grid-template-columns: minmax(0, 1.48fr) minmax(340px, 1fr); gap: 14px; }
+  .risiko-main-column { gap: 14px; }
+  .risiko-side-column { display: flex; gap: 14px; }
+  .risiko-card { padding: 16px; }
+  .risiko-card-head h2 { font-size: 15px; }
+  .risiko-card-head h2 span { display: inline; }
+  .risiko-metrics div { min-height: 68px; padding: 10px 12px; }
+  .risiko-metrics strong { font-size: 14.5px; }
+  .risiko-checklist div { min-height: 36px; }
+  .risiko-decision-card { min-height: 240px; }
+  .risiko-decision-card textarea { min-height: 72px; }
+  .risiko-decision-actions { display: grid; grid-template-columns: 1fr 80px; }
+  .risiko-cancel { width: 80px; margin-left: 0; }
+  .risiko-automation-card { min-height: 220px; }
+}

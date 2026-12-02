@@ -1,0 +1,83 @@
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { HcdProvider } from './context/HcdContext';
+import AppShell from './components/AppShell';
+import LoginPage from './pages/LoginPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import DashboardPage from './pages/DashboardPage';
+import SubmissionDetailPage from './pages/SubmissionDetailPage';
+import TugasArsipPage from './pages/TugasArsipPage';
+import CatatSuratPage from './pages/CatatSuratPage';
+import ReviewFsgPage from './pages/ReviewFsgPage';
+import SlaEmailPage from './pages/SlaEmailPage';
+import PortalPublikPage from './pages/PortalPublikPage';
+import UiStatesPage from './pages/UiStatesPage';
+import UserManagementPage from './pages/UserManagementPage';
+import AuditLogPage from './pages/AuditLogPage';
+import ModulePage from './pages/ModulePage';
+import AsesmenUnitPage from './pages/AsesmenUnitPage';
+import LaporanEksekutifPage from './pages/LaporanEksekutifPage';
+import WbsTemplatePage from './pages/WbsTemplatePage';
+import ErrorPagesPage from './pages/ErrorPagesPage';
+import RisikoDireksiPage from './pages/RisikoDireksiPage';
+
+function ProtectedShell() {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <AppShell />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <HcdProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+            <Route element={<ProtectedShell />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/pengajuan" element={<SubmissionDetailPage />} />
+              <Route path="/pengajuan/:slug" element={<SubmissionDetailPage />} />
+              <Route path="/tugas" element={<TugasArsipPage />} />
+              <Route path="/catat-surat" element={<CatatSuratPage />} />
+            <Route
+              path="/asesmen"
+              element={<AsesmenUnitPage />}
+            />
+            <Route
+              path="/risiko-direksi"
+              element={<RisikoDireksiPage />}
+            />
+            <Route path="/review-fsg" element={<ReviewFsgPage />} />
+            <Route
+              path="/laporan"
+              element={<LaporanEksekutifPage />}
+            />
+            <Route path="/users" element={<UserManagementPage />} />
+            <Route path="/audit-log" element={<AuditLogPage />} />
+            <Route path="/sla-email" element={<SlaEmailPage />} />
+            <Route path="/ui-states" element={<UiStatesPage />} />
+            <Route
+              path="/wbs-template"
+              element={<WbsTemplatePage />}
+            />
+            <Route path="/error-pages" element={<ErrorPagesPage />} />
+            <Route path="/403" element={<ErrorPagesPage />} />
+            <Route path="/404" element={<ErrorPagesPage />} />
+            <Route path="/session-timeout" element={<ErrorPagesPage />} />
+          </Route>
+
+          <Route path="/portal-publik" element={<PortalPublikPage />} />
+
+          <Route path="*" element={<Navigate to="/404" replace />} />
+        </Routes>
+      </BrowserRouter>
+      </HcdProvider>
+    </AuthProvider>
+  );
+}

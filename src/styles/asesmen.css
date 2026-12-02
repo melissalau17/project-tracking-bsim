@@ -1,0 +1,280 @@
+.asesmen-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asesmen-back-row { display: none; }
+.asesmen-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid #99f6e4;
+  background: #fff;
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+
+.asesmen-heading-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.asesmen-title {
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--color-text-heading);
+  letter-spacing: -0.02em;
+}
+
+.asesmen-subtitle { display: none; }
+.asesmen-desktop-copy { display: none; }
+.asesmen-mobile-copy { display: inline; }
+
+.asesmen-case-badge {
+  border: 1px solid #99f6e4;
+  background: #effcf8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #0f766e;
+  font-size: 11.5px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+}
+
+.asesmen-case-badge strong { font-size: 12px; }
+.asesmen-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.asesmen-main-column, .asesmen-side-column { display: flex; flex-direction: column; gap: 12px; }
+.asesmen-card, .decision-card {
+  background: #fff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.asesmen-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.asesmen-card-header h2 { font-size: 14px; line-height: 1.35; color: var(--color-text-heading); }
+.asesmen-card-header h2 span { font-weight: 700; }
+.asesmen-card-header > strong {
+  color: #0f766e;
+  background: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.desktop-step { display: none; }
+.survey-metrics { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.survey-metric {
+  min-height: 44px;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  background: #f3fcfa;
+  color: #0f766e;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 8px 10px;
+}
+.survey-metric span { font-size: 12px; font-weight: 700; }
+.survey-metric strong { font-size: 15px; }
+.survey-metric small { display: none; }
+.survey-note {
+  margin-top: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 11px;
+  color: #52606d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.survey-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.survey-files button {
+  display: none;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid #67d5c5;
+  background: #effcf8;
+  color: #0f766e;
+  font-size: 11.5px;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.survey-files .upload-more { display: inline-flex; }
+
+.checklist-row, .checklist-alert {
+  min-height: 48px;
+  border-top: 1px solid #eef2f7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.checklist-row span, .checklist-alert span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.4;
+  color: #08766b;
+  font-weight: 700;
+}
+.checklist-row span svg { flex: none; fill: #08766b; color: #fff; }
+.checklist-row small {
+  display: none;
+  color: #08766b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.checklist-alert { border: 1px solid #fbbf24; background: #fffbeb; border-radius: 8px; margin-top: 6px; padding: 9px; }
+.checklist-alert span { color: #c45a11; }
+.checklist-alert span svg { fill: #c45a11; color: #fff; }
+.checklist-alert small { display: none; }
+.checklist-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.btn-primary-wide, .btn-reject, .btn-reopen, .btn-draft, .mobile-revision-btn {
+  border: none;
+  border-radius: 8px;
+  height: 44px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-primary-wide { background: #08766b; color: #fff; width: 100%; }
+.btn-draft { display: none; background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+
+.decision-card {
+  border-width: 1.5px;
+  border-radius: 12px;
+  padding: 14px;
+}
+.reject-card { border-color: #ef4444; background: #fffafa; }
+.reopen-card { border-color: #f59e0b; background: #fffbf3; }
+.decision-card h3 { font-size: 11.5px; text-transform: uppercase; color: #dc2626; margin-bottom: 8px; }
+.reopen-card h3 { color: #d97706; }
+.decision-card p { font-size: 12px; line-height: 1.5; color: #52606d; }
+.decision-chips { display: none; }
+.reject-input, .reopen-input {
+  width: 100%;
+  min-height: 54px;
+  margin: 8px 0;
+  border: 1px solid #f9a8a8;
+  border-radius: 8px;
+  background: #fff;
+  padding: 9px 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: 11.5px;
+  color: #334155;
+}
+.reopen-input { border-color: #f6c453; }
+.btn-reject { display: none; background: #dc2626; color: #fff; width: 100%; }
+.btn-mobile-reject {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.btn-reopen { display: flex; align-items: center; justify-content: center; gap: 6px; background: #d97706; color: #fff; width: 100%; }
+.mobile-revision-btn { display: block; background: #fff3ea; color: #c45a11; border: 1.5px solid #f59e0b; }
+.draft-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  z-index: 60;
+  border: none;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+}
+
+@media (min-width: 768px) {
+  .asesmen-page { padding: 16px 20px 28px; gap: 14px; }
+  .asesmen-back-row { display: block; }
+  .asesmen-heading-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .asesmen-title { font-size: 22px; }
+  .asesmen-subtitle { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+  .asesmen-desktop-copy { display: inline; }
+  .asesmen-mobile-copy { display: none; }
+  .asesmen-case-badge { min-width: 260px; align-items: flex-end; text-align: right; }
+  .survey-metrics { grid-template-columns: repeat(3, 1fr); }
+  .survey-metric { grid-template-columns: 1fr; align-content: center; min-height: 58px; }
+  .survey-metric small { display: block; font-size: 10px; }
+  .survey-files .survey-files button, .survey-files button { display: inline-flex; }
+  .survey-files { flex-wrap: nowrap; }
+  .survey-files button { flex: 1; }
+  .survey-files .upload-more { flex: 0.7; }
+  .asesmen-layout { grid-template-columns: 1fr; }
+  .asesmen-side-column { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .asesmen-side-column .mobile-revision-btn { display: none; }
+  .decision-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+  .decision-chips button {
+    border: 1px solid #f9a8a8;
+    background: #fff;
+    color: #dc2626;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .reject-input { display: none; }
+  .reopen-input { display: block; }
+  .btn-reject { display: block; }
+  .btn-mobile-reject { display: none; }
+  .checklist-row small, .checklist-alert small { display: block; }
+  .checklist-actions { flex-direction: row; }
+  .btn-primary-wide { flex: 1; }
+  .btn-draft { display: block; width: 130px; }
+  .draft-toast { bottom: 20px; }
+}
+
+@media (min-width: 1024px) {
+  .asesmen-page { padding: 16px 24px 28px; }
+  .asesmen-title { font-size: 24px; }
+  .asesmen-layout { grid-template-columns: minmax(0, 1.48fr) minmax(340px, 1fr); gap: 14px; }
+  .asesmen-main-column { gap: 14px; }
+  .asesmen-side-column { display: flex; gap: 14px; }
+  .asesmen-card { padding: 16px; }
+  .desktop-step { display: inline; }
+  .asesmen-card-header h2 { font-size: 15px; }
+  .survey-metrics { gap: 10px; }
+  .survey-metric { min-height: 68px; padding: 10px 12px; }
+  .survey-metric strong { font-size: 17px; }
+  .survey-metric span { font-size: 11.5px; }
+  .decision-card { min-height: 0; }
+  .reject-card { height: 248px; }
+  .reopen-card { height: 252px; }
+  .reject-input { display: block; min-height: 68px; }
+  .checklist-row { min-height: 36px; }
+  .checklist-alert { min-height: 46px; }
+  .survey-note { font-size: 12.5px; }
+}
