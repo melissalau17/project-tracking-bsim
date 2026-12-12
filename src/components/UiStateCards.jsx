@@ -22,7 +22,7 @@ export function EmptyStateCard({
 }
 
 export function LoadingStateCard({
-  title = 'Sedang menyiapkan paket export FSG...',
+  title = 'Menyimpan pembaruan status pengajuan...',
   description = 'Mohon tunggu sebentar, jangan tutup halaman ini.',
   progress = 34
 }) {
@@ -116,6 +116,97 @@ export function QuickStageModalCard({
           </button>
           <button type="submit" className="ui-modal-btn-save">
             Simpan &amp; Kirim Email Pemohon
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
+  if (inline) return card;
+
+  return (
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+      {card}
+    </div>
+  );
+}
+
+export function EditDbgSuratModal({
+  letterId = '024/SK-YYS/XI/26',
+  initialApplicant = 'Yayasan Pemohon A',
+  initialAmount = 'Rp 45.000.000',
+  initialReason = 'Koreksi nominal sesuai RAB lampiran surat asli.',
+  onClose,
+  onSave,
+  inline = false
+}) {
+  const [selectedPreset, setSelectedPreset] = useState(
+    `${initialApplicant} | Nominal: ${initialAmount} (Koreksi dari Rp 40 jt)`
+  );
+  const [reason, setReason] = useState(initialReason);
+
+  useEffect(() => {
+    if (inline || !onClose) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [inline, onClose]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!reason.trim()) return;
+    onSave?.({
+      applicant: initialApplicant,
+      amount: initialAmount,
+      reason: reason.trim()
+    });
+  }
+
+  const card = (
+    <div
+      className="ui-modal-card"
+      role={inline ? undefined : 'dialog'}
+      aria-modal={inline ? undefined : 'true'}
+    >
+      <div className="ui-modal-eyebrow">MODAL EDIT SURAT (TIM DBG - TAHAP 2)</div>
+      <h3 className="ui-modal-heading">Edit Data Input Admin ({letterId})</h3>
+
+      <form onSubmit={handleSubmit} className="ui-modal-form">
+        <select
+          className="ui-modal-select"
+          value={selectedPreset}
+          onChange={(e) => setSelectedPreset(e.target.value)}
+          aria-label="Pilih ringkasan koreksi"
+        >
+          <option value={`${initialApplicant} | Nominal: ${initialAmount} (Koreksi dari Rp 40 jt)`}>
+            {initialApplicant} | Nominal: {initialAmount} (Koreksi dari Rp 40 jt)
+          </option>
+          <option value={`${initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)`}>
+            {initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)
+          </option>
+          <option value={`${initialApplicant} | Koreksi Perihal & Alamat Pemohon`}>
+            {initialApplicant} | Koreksi Perihal &amp; Alamat Pemohon
+          </option>
+        </select>
+
+        <input
+          type="text"
+          className="ui-modal-input"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Alasan Koreksi Wajib (Audit Log): ..."
+          aria-label="Alasan Koreksi Wajib"
+          required
+        />
+
+        <div className="ui-modal-actions">
+          <button type="button" className="ui-modal-btn-cancel" onClick={onClose}>
+            Batal (Esc)
+          </button>
+          <button type="submit" className="ui-modal-btn-save">
+            Simpan Koreksi &amp; Catat Log
           </button>
         </div>
       </form>

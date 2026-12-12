@@ -1,20 +1,15 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, ListChecks, Plus, Menu } from 'lucide-react';
-import { useHcd } from '../context/HcdContext';
 
 export default function MobileBottomNav({ onOpenDrawer }) {
   const location = useLocation();
-  const { submissions } = useHcd();
   const isDetailRoute = location.pathname.startsWith('/pengajuan');
   const isPrimaryTab =
     location.pathname.startsWith('/dashboard') ||
     isDetailRoute ||
-    location.pathname.startsWith('/tugas') ||
+    location.pathname.startsWith('/disposisi-dbg') ||
     location.pathname.startsWith('/catat-surat');
-  const activeTaskCount = submissions.filter(
-    (s) => !s.rejected && !s.completed && !s.excludeFromTaskQueue
-  ).length;
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Navigasi bawah mobile">
@@ -29,23 +24,19 @@ export default function MobileBottomNav({ onOpenDrawer }) {
       </NavLink>
 
       <NavLink
-        to="/tugas"
-        className={({ isActive }) =>
-          `mobile-nav-item ${isActive ? 'is-active' : ''}`
-        }
+        to="/disposisi-dbg"
+        className={({ isActive }) => `mobile-nav-item ${isActive ? 'is-active' : ''}`}
       >
         <ListChecks size={18} />
-        <span>Tugas ({activeTaskCount})</span>
+        <span>Disposisi</span>
       </NavLink>
 
       <NavLink
         to="/catat-surat"
-        className={({ isActive }) =>
-          `mobile-nav-item ${isActive ? 'is-active' : ''}`
-        }
+        className={({ isActive }) => `mobile-nav-item ${isActive ? 'is-active' : ''}`}
       >
         <Plus size={18} />
-        <span>Catat</span>
+        <span>Input</span>
       </NavLink>
 
       <button
@@ -54,7 +45,7 @@ export default function MobileBottomNav({ onOpenDrawer }) {
         onClick={onOpenDrawer}
       >
         <Menu size={18} />
-        <span>Lainnya</span>
+        <span>Menu</span>
       </button>
     </nav>
   );

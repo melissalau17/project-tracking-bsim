@@ -490,7 +490,8 @@
 /* Desktop */
 @media (min-width: 1024px) {
   .login-page .only-tablet,
-  .login-page .only-mobile-tablet {
+  .login-page .only-mobile-tablet,
+  .login-page .only-mobile-tablet-flex {
     display: none;
   }
 

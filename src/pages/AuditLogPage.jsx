@@ -112,11 +112,10 @@ export default function AuditLogPage() {
       {/* Header Row */}
       <header className="audit-header">
         <div>
-          <h1 className="audit-title">Log Aktivitas Sistem (Audit Trail)</h1>
-          <p className="audit-subtitle only-desktop-block">
-            Riwayat permanen perubahan tahap (1-10), review risiko DBG, keputusan Direksi, export
-            FSG, akses rekening T10, &amp; WBS.
-          </p>
+          <h1 className="audit-title">
+            <span className="only-desktop-inline">Audit Log Aktivitas</span>
+            <span className="only-mobile-tablet-inline">Log Aktivitas Sistem (Audit Trail)</span>
+          </h1>
         </div>
 
         <button
@@ -196,7 +195,7 @@ export default function AuditLogPage() {
               setPage(1);
             }}
           >
-            Export FSG
+            Update FSG
           </button>
           <button
             type="button"
@@ -211,14 +210,14 @@ export default function AuditLogPage() {
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'REJECT_WBS' ? 'is-active-red' : ''
+              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
             }`}
             onClick={() => {
-              setCategoryFilter('REJECT_WBS');
+              setCategoryFilter('EDIT_DBG');
               setPage(1);
             }}
           >
-            Tolak &amp; WBS
+            Edit Surat DBG
           </button>
         </div>
 
@@ -250,11 +249,11 @@ export default function AuditLogPage() {
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'REJECT_WBS' ? 'is-active-red' : ''
+              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
             }`}
-            onClick={() => setCategoryFilter('REJECT_WBS')}
+            onClick={() => setCategoryFilter('EDIT_DBG')}
           >
-            Tolak &amp; WBS ({rejectWbsCount})
+            Edit DBG (3)
           </button>
         </div>
 
@@ -279,11 +278,11 @@ export default function AuditLogPage() {
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'REJECT_WBS' ? 'is-active-red' : ''
+              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
             }`}
-            onClick={() => setCategoryFilter('REJECT_WBS')}
+            onClick={() => setCategoryFilter('EDIT_DBG')}
           >
-            Tolak &amp; WBS ({rejectWbsCount})
+            Edit DBG (3)
           </button>
         </div>
       </section>

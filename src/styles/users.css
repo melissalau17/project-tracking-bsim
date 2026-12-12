@@ -494,8 +494,85 @@
     display: inline;
   }
 
-  .users-page .only-tablet-grid {
+  .users-page .only-tablet-grid,
+  .users-page .only-tablet-desktop-grid {
     display: grid;
+  }
+
+  .users-sla-setup-grid {
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .users-sla-card {
+    background-color: #ffffff;
+    border: 1px solid var(--color-border-card);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .users-sla-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .users-sla-sub {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    margin-top: 2px;
+  }
+
+  .sla-configs-cols {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .sla-config-hdr {
+    display: grid;
+    grid-template-columns: 1fr 50px 50px;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--color-border-card);
+  }
+
+  .sla-config-row {
+    display: grid;
+    grid-template-columns: 1fr 50px 50px;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 0;
+  }
+
+  .sla-cfg-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-heading);
+  }
+
+  .sla-cfg-input {
+    width: 100%;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-input);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .sla-cfg-foot {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    margin: 0;
   }
 
   .users-page .only-tablet-flex,
@@ -520,6 +597,44 @@
 
   .users-kpi-val {
     font-size: 15.5px;
+  }
+
+  .users-hol-add-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--color-border-input);
+    background-color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .holidays-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .holiday-row {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-card);
+    background-color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .holiday-note {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: #f0fdfa;
+    border: 1px solid #99f6e4;
+    font-size: 11px;
+    color: #065f46;
+    line-height: 1.45;
   }
 }
 
@@ -563,5 +678,31 @@
     grid-template-columns: 1fr 1.38fr;
     align-items: start;
     gap: 16px;
+  }
+
+  .users-sla-setup-grid {
+    grid-template-columns: 1.7fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .users-sla-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .sla-configs-cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .sla-cfg-input {
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-input);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
   }
 }

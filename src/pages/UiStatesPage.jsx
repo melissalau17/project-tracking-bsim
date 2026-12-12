@@ -1,186 +1,196 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, User, LogOut, CheckCircle2 } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  Home,
+  Plus,
+  Edit3,
+  Building2,
+  ListChecks,
+  ShieldCheck,
+  FileText,
+  Send,
+  BarChart3,
+  Users,
+  Clock,
+  Bell,
+  LogOut,
+  X
+} from 'lucide-react';
+import {
+  EditDbgSuratModal,
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard
+} from '../components/UiStateCards';
 import { useAuth } from '../context/AuthContext';
-import '../styles/ui-states.css';
+import { useHcd } from '../context/HcdContext';
+import '../styles/ops-pages.css';
 
-const NOTIFICATIONS = [
+const DRAWER_PREVIEW_SECTIONS = [
   {
-    id: 1,
-    tone: 'red',
-    eyebrow: 'SLA OVERDUE | 5 MENIT LALU',
-    text: 'HCD/2026/0394 melewati SLA 5 hari kerja di Tahap 5 (PIC: Amil Budi).'
+    heading: 'OPERASIONAL',
+    items: [
+      { to: '/dashboard', label: 'Dashboard', icon: Home },
+      { to: '/catat-surat', label: 'Input Surat Masuk', icon: Plus },
+      { to: '/disposisi-dbg', label: 'Disposisi DBG', icon: Edit3 },
+      { to: '/unit-cag-crg', label: 'Unit CAG / CRG', icon: Building2 },
+      { to: '/asesmen', label: 'Asesmen & Review', icon: ListChecks },
+      { to: '/review-risiko', label: 'Review Risiko DBG', icon: ShieldCheck },
+      { to: '/direksi-berkas', label: 'Direksi & Berkas', icon: FileText },
+      { to: '/review-fsg', label: 'Review Berkas (T10)', icon: Send }
+    ]
   },
   {
-    id: 2,
-    tone: 'teal',
-    eyebrow: 'TUGAS REVIEW BARU | 24 MENIT LALU',
-    text: 'Amil Budi menyelesaikan survei lapangan HCD/2026/0398 (Skor 86/100). Menunggu persetujuan Asmen di Tahap 6.'
-  },
-  {
-    id: 3,
-    tone: 'sky',
-    eyebrow: 'EXPORT HANDOFF FSG | 2 JAM LALU',
-    text: '12 berkas lolos Tahap 10 Review Berkas DBG dan paket handoff FSG siap diproses.'
-  },
-  {
-    id: 4,
-    tone: 'neutral',
-    eyebrow: 'SUDAH DIBACA | Kemarin 18:05 WIB',
-    text: 'Amil Fatma mengajukan status Cuti s.d. 22 Nov 2026. 2 berkas aktif otomatis dialihkan ke Amil Junaedi.'
+    heading: 'LAPORAN & ADMIN',
+    items: [
+      { to: '/laporan', label: 'Laporan', icon: BarChart3 },
+      { to: '/users', label: 'Manajemen User', icon: Users },
+      { to: '/audit-log', label: 'Audit Log', icon: Clock },
+      { to: '/notifikasi', label: 'Pusat Notifikasi', icon: Bell }
+    ]
   }
 ];
 
 export default function UiStatesPage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [query, setQuery] = useState('');
-  const [unread, setUnread] = useState(new Set([1, 2, 3]));
-  const [onLeave, setOnLeave] = useState(false);
+  const { editSubmissionByDbg } = useHcd();
+  const [toastMsg, setToastMsg] = useState(null);
 
-  const searchValue = query.replace(/^HCD\W*/i, '').trim();
-
-  function markAllRead() {
-    setUnread(new Set());
-  }
-
-  function handleLogout() {
-    logout();
-    navigate('/login');
-  }
-
-  function openResult() {
-    navigate('/pengajuan/HCD-2026-0397');
+  function showToast(msg) {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev));
+    }, 3000);
   }
 
   return (
-    <main className="notification-page">
-      <div className="notification-back-row">
-        <Link to="/dashboard" className="notification-back-link">
-          <ArrowLeft size={15} />
-          <span>Kembali ke Dashboard</span>
-        </Link>
-        <button type="button" className="notification-mark-read" onClick={markAllRead}>
-          Tandai Semua Dibaca ({unread.size})
-        </button>
+    <main className="ui-showcase-page">
+      <header>
+        <h1 className="ui-showcase-title">
+          <span className="ui-showcase-desktop-only">UI States &amp; Modal Aksi</span>
+          <span className="ui-showcase-tablet-only">Menu Navigasi &amp; UI States</span>
+        </h1>
+      </header>
+
+      {/* Desktop 2x2 Grid */}
+      <div className="ui-showcase-grid ui-showcase-desktop-only">
+        <EmptyStateCard
+          onReset={() => {
+            showToast('Filter direset. Mengarahkan ke Dashboard...');
+            setTimeout(() => navigate('/dashboard'), 500);
+          }}
+        />
+
+        <LoadingStateCard progress={34} />
+
+        <ErrorStateCard
+          onRetry={() => showToast('Silakan pilih berkas PDF atau JPG maksimal 15 MB.')}
+        />
+
+        <EditDbgSuratModal
+          inline
+          onClose={() => navigate('/dashboard')}
+          onSave={(updates) => {
+            editSubmissionByDbg('HCD/2026/0418', updates, user.name);
+            showToast('Koreksi surat 024/SK-YYS/XI/26 disimpan & dicatat di Audit Log.');
+          }}
+        />
       </div>
 
-      <div className="notification-title-row">
-        <h1>Pusat Notifikasi, Pencarian Cepat Header &amp; Profil Saya</h1>
-        <p>
-          Tampilan terpusat staff klik ikon lonceng, mencari dokumen via Global Search di navbar,
-          atau membuka Profil Akun.
-        </p>
-      </div>
-
-      <div className="notification-mobile-title">
-        <h1>Notif &amp; Profil</h1>
-      </div>
-
-      <div className="notification-layout">
-        <section className="notification-card notification-list-card">
-          <div className="notification-card-head">
-            <h2>Notifikasi Masuk ({unread.size > 0 ? `${unread.size} Belum Dibaca` : 'Semua Dibaca'})</h2>
-            <button type="button" className="notification-mobile-read" onClick={markAllRead}>
-              {unread.size > 0 ? 'Baca semua' : 'Sudah dibaca'}
-            </button>
-          </div>
-
-          <div className="notification-list">
-            {NOTIFICATIONS.map((item) => (
+      {/* Tablet & Mobile Embedded Drawer + UI States Showcase */}
+      <div className="ui-showcase-tablet-only ui-showcase-tablet-stack">
+        <div className="ui-showcase-tablet-layout">
+          <div className="drawer-card-frame" style={{ backgroundColor: '#ffffff' }}>
+            <div className="drawer-top-row">
+              <span className="drawer-title">Menu Portal HCD</span>
               <button
                 type="button"
-                key={item.id}
-                className={`notification-item is-${item.tone} ${unread.has(item.id) ? 'is-unread' : ''}`}
-                onClick={() => setUnread((prev) => {
-                  const next = new Set(prev);
-                  next.delete(item.id);
-                  return next;
-                })}
+                className="drawer-close-pill"
+                onClick={() => navigate('/dashboard')}
               >
-                <strong>{item.eyebrow}</strong>
-                <span>{item.text}</span>
+                <span>Tutup</span>
+                <X size={14} />
               </button>
+            </div>
+
+            <NavLink
+              to="/profil"
+              className="drawer-profile-card"
+              style={{ textDecoration: 'none', color: 'inherit' }}
+            >
+              <div className="sidebar-user-avatar" aria-hidden="true">
+                {user.initials}
+              </div>
+              <div className="drawer-profile-text">{user.name} (Asmen HCD)</div>
+            </NavLink>
+
+            {DRAWER_PREVIEW_SECTIONS.map((sec) => (
+              <React.Fragment key={sec.heading}>
+                <div className="drawer-section-label">{sec.heading}</div>
+                <div className="drawer-links-list">
+                  {sec.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
+                      >
+                        <Icon size={15} />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
             ))}
-          </div>
-        </section>
 
-        <section className="notification-card search-card">
-          <h2>Hasil Pencarian Cepat Header</h2>
-          <label className="notification-search">
-            <Search size={16} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="0397"
-              aria-label="Cari nomor surat, pemohon, atau PIC"
+            <button
+              type="button"
+              className="drawer-logout-card"
+              onClick={() => {
+                logout();
+                navigate('/login');
+              }}
+            >
+              <LogOut size={15} />
+              <span>Logout</span>
+            </button>
+          </div>
+
+          <div className="ui-showcase-right-col">
+            <EmptyStateCard
+              onReset={() => {
+                showToast('Filter direset. Mengarahkan ke Dashboard...');
+                setTimeout(() => navigate('/dashboard'), 500);
+              }}
             />
-          </label>
 
-          <span className="notification-search-label">Surat Pengajuan Cocok (2 Hasil)</span>
-          <button type="button" className="notification-search-result" onClick={openResult}>
-            <strong>HCD/2026/0397 <i>|</i> Tahap 10 (Review Berkas DBG)</strong>
-            <span>Panti Asuhan Nurul Huda (Unit CAG) - Usulan Rp 25 Jt</span>
-          </button>
-
-          <div className="notification-audit">
-            <strong>Audit Log: Cek Rekening Tahap 10 (0397)</strong>
-            <span>10 Nov 09:15 WIB oleh Pak Hendra (Tim DBG) - Terverifikasi</span>
+            <EditDbgSuratModal
+              inline
+              onClose={() => navigate('/dashboard')}
+              onSave={(updates) => {
+                editSubmissionByDbg('HCD/2026/0418', updates, user.name);
+                showToast('Koreksi surat 024/SK-YYS/XI/26 disimpan & dicatat di Audit Log.');
+              }}
+            />
           </div>
+        </div>
 
-          <div className="notification-portal-link">
-            <span>Pintas Cepat Portal</span>
-            <button type="button" onClick={openResult}>Buka Halaman Detail HCD/2026/0397</button>
-          </div>
-        </section>
-
-        <aside className="notification-card profile-card">
-          <div className="profile-head">
-            <span className="profile-avatar">{user.initials}</span>
-            <div>
-              <h2>{user.name}</h2>
-              <p>{onLeave ? 'Asisten Manager | Sedang Cuti' : 'Asisten Manager | Aktif'}</p>
-              <span>{user.email}</span>
-            </div>
-          </div>
-
-          <button type="button" className="profile-photo-btn">
-            Ganti Foto Profil (PNG / JPG; Max 2MB)
-          </button>
-
-          <div className="leave-status">
-            <h3>{onLeave ? 'Status Cuti Aktif' : 'Status Keberadaan'}</h3>
-            <strong>{onLeave ? 'Status Cuti Aktif: Amil Citra' : 'Aktif Bekerja'}</strong>
-            <p>
-              {onLeave
-                ? 'Delegasikan tugas ke: Amil Citra (Admin HCD).'
-                : 'Aktif dari jabatan Asisten Manager. Tidak ada disposisi cuti aktif.'}
-            </p>
-            <div className="leave-checks">
-              <span><CheckCircle2 size={14} /> Terima pengingat Email Resmi jika berkas SLA overdue</span>
-              <span><CheckCircle2 size={14} /> Tampilkan badge notifikasi untuk disposisi &amp; review baru</span>
-            </div>
-          </div>
-
-          <div className="profile-actions">
-            <button type="button" className="profile-save" onClick={() => setOnLeave((value) => !value)}>
-              {onLeave ? 'Batalkan Status Cuti' : 'Simpan Profil & Cuti'}
-            </button>
-            <button type="button" className="profile-logout" onClick={handleLogout}>
-              <LogOut size={15} /> Logout
-            </button>
-          </div>
-        </aside>
+        <div className="ui-showcase-bottom-pair">
+          <LoadingStateCard progress={34} />
+          <ErrorStateCard
+            onRetry={() => showToast('Silakan pilih berkas PDF atau JPG maksimal 15 MB.')}
+          />
+        </div>
       </div>
 
-      <button type="button" className="notification-mobile-leave" onClick={() => setOnLeave(true)}>
-        <User size={15} /> Atur Profil / Cuti atau Logout
-      </button>
-
-      <footer className="notification-footer">
-        <span>Portal Penyaluran Dana HCD | BSI Maslahat | Contoh data tampilan</span>
-        <strong>Buka Lacak Status Pemohon (Publik)</strong>
-      </footer>
+      {toastMsg ? (
+        <div className="dash-toast" role="status">
+          {toastMsg}
+        </div>
+      ) : null}
     </main>
   );
 }

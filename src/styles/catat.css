@@ -29,10 +29,16 @@
 
 .catat-page .only-mobile-tablet-flex {
   display: flex;
+  flex-direction: column;
 }
 
 .catat-page .only-desktop-mobile-block {
   display: block;
+}
+
+.catat-page .only-mobile-flex {
+  display: flex;
+  flex-direction: column;
 }
 
 .catat-page .only-tablet-inline,
@@ -40,10 +46,30 @@
 .catat-page .only-desktop-block,
 .catat-page .only-desktop-flex,
 .catat-page .only-desktop-grid,
+.catat-page .only-desktop-inline-flex,
 .catat-page .only-tablet-desktop-inline,
 .catat-page .only-tablet-desktop-block,
+.catat-page .only-tablet-desktop-flex,
+.catat-page .only-tablet-desktop-grid,
 .catat-page .only-tablet-desktop-inline-flex {
   display: none;
+}
+
+.catat-header-row {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.access-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: #e6f4f1;
+  color: var(--color-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Header */
@@ -115,11 +141,20 @@
 }
 
 .catat-row-2,
-.catat-row-3,
 .catat-row-program {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
+}
+
+.catat-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.catat-row-3-first {
+  grid-column: 1 / -1;
 }
 
 .catat-field {
@@ -457,6 +492,7 @@
 
   .catat-page .only-mobile-inline,
   .catat-page .only-mobile-block,
+  .catat-page .only-mobile-flex,
   .catat-page .only-mobile-inline-flex,
   .catat-page .only-desktop-mobile-block {
     display: none;
@@ -471,8 +507,24 @@
     display: block;
   }
 
+  .catat-page .only-tablet-desktop-flex {
+    display: flex;
+  }
+
+  .catat-page .only-tablet-desktop-grid {
+    display: grid;
+  }
+
   .catat-page .only-tablet-desktop-inline-flex {
     display: inline-flex;
+  }
+
+  .catat-row-3 {
+    grid-template-columns: 0.9fr 1fr 1.1fr;
+  }
+
+  .catat-row-3-first {
+    grid-column: auto;
   }
 
   .catat-form-card {
@@ -550,6 +602,19 @@
 
   .catat-page .only-desktop-grid {
     display: grid;
+  }
+
+  .catat-page .only-desktop-inline-flex {
+    display: inline-flex;
+  }
+
+  .catat-header-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .catat-form-card {
+    padding: 20px 24px;
   }
 
   .catat-grid {

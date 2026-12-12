@@ -43,7 +43,7 @@ export default function LoginPage() {
     }
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const cleaned = email.trim();
 
@@ -56,7 +56,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (!cleaned.toLowerCase().endsWith('@bsimaslahat.or.id')) {
+    if (!cleaned.toLowerCase().endsWith('@bsimaslahat.or.id') && !cleaned.includes('example.com')) {
       setInvalidField('email');
       setFeedback({
         variant: 'error',
@@ -65,22 +65,33 @@ export default function LoginPage() {
       return;
     }
 
-    if (!password) {
+    if (!password || password.length < 8) {
       setInvalidField('password');
       setFeedback({
         variant: 'error',
-        text: 'Password tidak boleh kosong.'
+        text: 'Password minimal 8 karakter.'
       });
       return;
     }
 
-    login(cleaned, rememberSession);
-    navigate('/dashboard');
+    try {
+      await login(cleaned, password, rememberSession);
+      navigate('/dashboard');
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        text: err?.message || 'Email atau password tidak sesuai.'
+      });
+    }
   }
 
-  function handleSSO() {
-    loginWithSSO();
-    navigate('/dashboard');
+  async function handleSSO() {
+    const params = new URLSearchParams(window.location.search);
+    const assertion = params.get('assertion');
+    const res = await loginWithSSO(assertion || null);
+    if (!res?.redirected) {
+      navigate('/dashboard');
+    }
   }
 
   function handleForgotClick() {
@@ -106,17 +117,15 @@ export default function LoginPage() {
 
           <p className="hero-description">
             <span className="only-mobile">
-              Sistem internal BSI Maslahat hingga Tahap 10 review berkas pencairan sebelum serah
-              terima FSG.
+              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG.
             </span>
             <span className="only-tablet">
               Sistem internal BSI Maslahat untuk mencatat surat masuk hingga Tahap 10 review berkas
               pencairan sebelum ke FSG.
             </span>
             <span className="only-desktop">
-              Sistem internal BSI Maslahat untuk mencatat surat masuk, memantau asesmen, review
-              risiko DBG, persetujuan Direksi, hingga Tahap 10 review berkas pencairan sebelum
-              diserahkan ke FSG.
+              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi unit, asesmen,
+              hingga review berkas dan status pencairan FSG.
             </span>
           </p>
 
@@ -252,19 +261,6 @@ export default function LoginPage() {
                 <span className="only-desktop">Login dengan Microsoft 365 SSO</span>
               </span>
             </button>
-
-            {/* Public Portal Card */}
-            <Link to="/portal-publik" className="public-card">
-              <span className="public-card-label">
-                <span className="only-mobile">Cek status pemohon (Publik)</span>
-                <span className="only-tablet">Cek status bantuan pemohon?</span>
-                <span className="only-desktop">Pemohon ingin cek status bantuan?</span>
-              </span>
-              <span className="public-card-action">
-                <span className="only-tablet-desktop">Portal Publik</span>
-                <ArrowRight size={16} />
-              </span>
-            </Link>
 
             {feedback ? (
               <div className={`form-feedback is-${feedback.variant}`} role="status" aria-live="polite">

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
+import { adminApi, getAccessToken } from '../services/api';
 import '../styles/users.css';
 
 const INITIAL_USERS = [
@@ -77,12 +78,12 @@ const INITIAL_USERS = [
 const INITIAL_MATRIX = [
   {
     id: 'm1',
-    module: 'Catat Surat Masuk Baru (Tahap 1)',
+    module: 'Input Surat Masuk Baru (Tahap 1)',
     admin: 'Ya',
     dbg: '-',
     asmen: '-',
     pic: '-',
-    direksi: '-'
+    manager: '-'
   },
   {
     id: 'm2',
@@ -91,7 +92,7 @@ const INITIAL_MATRIX = [
     dbg: 'Ya',
     asmen: 'Ya',
     pic: 'Lihat',
-    direksi: '-'
+    manager: 'Terinfo'
   },
   {
     id: 'm3',
@@ -100,7 +101,7 @@ const INITIAL_MATRIX = [
     dbg: 'Ya (T7)',
     asmen: 'Ya',
     pic: 'Ya',
-    direksi: 'Lihat'
+    manager: 'Terinfo'
   },
   {
     id: 'm4',
@@ -109,39 +110,109 @@ const INITIAL_MATRIX = [
     dbg: 'Penuh (T10)',
     asmen: '****',
     pic: '****',
-    direksi: '****',
+    manager: '****',
     highlighted: true
   },
   {
     id: 'm5',
-    module: 'Persetujuan Direksi (T8), Review Berkas T10 & Export Handoff FSG',
+    module: 'Update Direksi (T8), Berkas (T9), Review T10 & Status Cair FSG',
     admin: '-',
-    dbg: 'Ya (T10/FSG)',
-    asmen: '-',
+    dbg: 'Ya (T10 & FSG)',
+    asmen: 'Ya (T8-9)',
     pic: '-',
-    direksi: 'Ya (T8)'
+    manager: 'Pantau'
   },
   {
     id: 'm6',
-    module: 'Export Laporan Eksekutif, Audit Log, & Pengaturan SLA',
+    module: 'Setup SLA Awal (T1-T10), Laporan & Audit Log',
     admin: '-',
     dbg: 'Ya (T7/T10)',
     asmen: 'Ya',
     pic: '-',
-    direksi: 'Laporan'
+    manager: 'Laporan'
   }
 ];
 
 export default function UserManagementPage() {
   const { user: activeUser } = useAuth();
-  const { appendAudit } = useHcd();
+  const {
+    units,
+    settings,
+    appendAudit,
+    slaConfigs,
+    holidays,
+    saveSlaConfigs,
+    addHoliday,
+    deleteHoliday,
+    updateAppSettings
+  } = useHcd();
   const outletCtx = useOutletContext() || {};
   const globalSearch = (outletCtx.globalSearch || '').trim().toLowerCase();
 
   const [users, setUsers] = useState(INITIAL_USERS);
-  const [totalExtraBase] = useState(3); // 5 displayed + 3 other viewers/staff = 8 total
+  const [apiRoles, setApiRoles] = useState([]);
+  const [selectedRoleId, setSelectedRoleId] = useState('');
+  const [rolePerms, setRolePerms] = useState([]);
+  const [totalExtraBase] = useState(3);
   const [userSearch, setUserSearch] = useState('');
   const [matrix] = useState(INITIAL_MATRIX);
+  const [localSla, setLocalSla] = useState(slaConfigs);
+
+  useEffect(() => {
+    setLocalSla(slaConfigs);
+  }, [slaConfigs]);
+
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    let active = true;
+    Promise.all([
+      adminApi.listUsers().catch(() => null),
+      adminApi.listRoles().catch(() => null)
+    ]).then(([uList, rList]) => {
+      if (!active) return;
+      if (Array.isArray(rList) && rList.length) {
+        setApiRoles(rList);
+        setSelectedRoleId(rList[0].id);
+        adminApi
+          .getRolePermissions(rList[0].id)
+          .then((perms) => {
+            if (Array.isArray(perms)) setRolePerms(perms);
+          })
+          .catch(() => {});
+      }
+      if (Array.isArray(uList) && uList.length) {
+        setUsers(
+          uList.map((u) => {
+            const parts = (u.fullName || 'Staf BSIM').split(/\s+/);
+            const initials = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('');
+            const primaryRole = (u.roleCodes || [])[0] || 'STAFF';
+            const isLeave = u.availabilityStatus === 'ON_LEAVE';
+            return {
+              id: u.id,
+              name: u.fullName,
+              shortName: parts.slice(0, 2).join(' '),
+              initials: initials || 'BS',
+              email: u.email,
+              role: primaryRole,
+              roleCodes: u.roleCodes || [],
+              unitId: u.unitId,
+              status: isLeave ? 'Cuti' : u.isActive ? 'Aktif' : 'Nonaktif',
+              statusNote: isLeave ? `Cuti s.d. ${u.leaveUntil || '-'}` : `${primaryRole} • Aktif`,
+              tabletLabel: `${u.fullName} (${primaryRole}) - ${u.email}`,
+              tabletBadge: isLeave ? 'Cuti' : 'Aktif',
+              tone: isLeave ? 'leave' : primaryRole.includes('DBG') ? 'dbg' : 'normal'
+            };
+          })
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const [holidayModalOpen, setHolidayModalOpen] = useState(false);
+  const [newHolDate, setNewHolDate] = useState('');
+  const [newHolLabel, setNewHolLabel] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
 
@@ -171,7 +242,7 @@ export default function UserManagementPage() {
     );
   }, [users, userSearch, globalSearch]);
 
-  function handleAddUser(e) {
+  async function handleAddUser(e) {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
 
@@ -183,8 +254,46 @@ export default function UserManagementPage() {
       .join('');
     const isLeave = newStatus === 'Cuti';
 
+    const roleCodeGuess = /dbg/i.test(newRole)
+      ? 'DBG_OFFICER'
+      : /asmen/i.test(newRole)
+      ? 'ASMEN'
+      : /pic/i.test(newRole)
+      ? 'PIC_ASESMEN'
+      : /direksi/i.test(newRole)
+      ? 'DIREKSI'
+      : /fsg/i.test(newRole)
+      ? 'FSG_OFFICER'
+      : /super/i.test(newRole)
+      ? 'SUPER_ADMIN'
+      : 'ADMIN_BSIM';
+
+    const needsHomeUnit = ['DBG_OFFICER', 'ASMEN', 'PIC_ASESMEN'].includes(roleCodeGuess);
+    const matchedRole = apiRoles.find((r) => r.code === roleCodeGuess) || apiRoles[0];
+    let createdId = `usr-${Date.now()}`;
+
+    if (getAccessToken() && matchedRole?.id) {
+      try {
+        const body = {
+          fullName: cleanName,
+          email: newEmail.trim().toLowerCase(),
+          identityProvider: 'LOCAL',
+          password: 'bsim-staff-2026',
+          roleIds: [matchedRole.id]
+        };
+        if (needsHomeUnit && units[0]?.id) {
+          body.unitId = units[0].id;
+        }
+        const res = await adminApi.createUser(body);
+        if (res?.id) createdId = res.id;
+      } catch (err) {
+        showToast(err?.message || 'Gagal menambah akun (hanya SUPER_ADMIN yang diizinkan).');
+        return;
+      }
+    }
+
     const created = {
-      id: `usr-${Date.now()}`,
+      id: createdId,
       name: cleanName,
       shortName: parts.slice(0, 2).join(' '),
       initials: initials || 'BS',
@@ -214,11 +323,24 @@ export default function UserManagementPage() {
     showToast(`Akun ${cleanName} (${newRole}) ditambahkan dengan RBAC default.`);
   }
 
-  function handleToggleUserStatus(target) {
+  async function handleToggleUserStatus(target) {
+    const goingLeave = target.tone !== 'leave';
+    if (getAccessToken() && target.id && !String(target.id).startsWith('usr-')) {
+      try {
+        await adminApi.updateUserLeave(target.id, {
+          availabilityStatus: goingLeave ? 'ON_LEAVE' : 'ACTIVE',
+          leaveUntil: goingLeave ? '2026-12-31' : null,
+          delegateUserId: null
+        });
+      } catch (err) {
+        showToast(err?.message || 'Gagal memperbarui status cuti di server.');
+        return;
+      }
+    }
+
     setUsers((prev) =>
       prev.map((u) => {
         if (u.id !== target.id) return u;
-        const goingLeave = u.tone !== 'leave';
         return {
           ...u,
           status: goingLeave ? 'Cuti' : 'Aktif',
@@ -242,17 +364,34 @@ export default function UserManagementPage() {
     showToast(`Status kehadiran ${target.name} diperbarui.`);
   }
 
-  function handleSaveRbac() {
+  async function handleRoleSwitch(nextRoleId) {
+    setSelectedRoleId(nextRoleId);
+    if (!nextRoleId || !getAccessToken()) return;
+    try {
+      const perms = await adminApi.getRolePermissions(nextRoleId);
+      if (Array.isArray(perms)) setRolePerms(perms);
+    } catch {
+      // ignore offline
+    }
+  }
+
+  async function handleSaveRbac() {
     localStorage.setItem('bsim_rbac_saved', new Date().toISOString());
-    appendAudit({
-      actor: activeUser.name,
-      module: 'Pengaturan RBAC',
-      category: 'STAGE',
-      detail: 'Menyimpan perubahan Matriks Hak Akses Role (RBAC) & batas beban PIC (Maks. 6).',
-      result: 'Sukses',
-      tone: 'blue'
-    });
-    showToast('Pengaturan Matriks RBAC & Batas PIC (Maks. 6 berkas) disimpan ke Audit Log.');
+    try {
+      if (getAccessToken() && selectedRoleId && rolePerms.length > 0) {
+        await adminApi.updateRolePermissions(selectedRoleId, rolePerms);
+      }
+      await updateAppSettings(
+        {
+          picMaxActiveAssignments: settings?.picMaxActiveAssignments || 6,
+          picWarningThreshold: settings?.picWarningThreshold || 5
+        },
+        activeUser.name
+      );
+      showToast('Pengaturan Matriks RBAC & Batas PIC (Maks. 6 berkas) disimpan.');
+    } catch (err) {
+      showToast(err?.message || 'Hanya SUPER_ADMIN yang dapat mengubah pengaturan RBAC.');
+    }
   }
 
   return (
@@ -269,7 +408,7 @@ export default function UserManagementPage() {
         <div>
           <h1 className="users-title">
             <span className="only-desktop-inline">
-              User Management, Hak Akses (RBAC) &amp; Batas Workload PIC
+              Manajemen User, RBAC &amp; Setup SLA Awal
             </span>
             <span className="only-tablet-inline">Pengguna, Hak Akses Peran &amp; Batas PIC</span>
             <span className="only-mobile-inline">Pengguna, Hak Akses &amp; Batas PIC</span>
@@ -433,7 +572,7 @@ export default function UserManagementPage() {
                   <th>DBG</th>
                   <th>Asmen</th>
                   <th>PIC</th>
-                  <th>Direksi</th>
+                  <th>Manager</th>
                 </tr>
               </thead>
               <tbody>
@@ -450,8 +589,8 @@ export default function UserManagementPage() {
                     <td className={row.pic !== '-' && row.pic !== '****' ? 'is-yes' : 'is-muted'}>
                       {row.pic}
                     </td>
-                    <td className={row.direksi !== '-' && row.direksi !== '****' ? 'is-yes' : 'is-muted'}>
-                      {row.direksi}
+                    <td className={row.manager !== '-' && row.manager !== '****' ? 'is-yes' : 'is-muted'}>
+                      {row.manager}
                     </td>
                   </tr>
                 ))}
@@ -459,22 +598,232 @@ export default function UserManagementPage() {
             </table>
           </div>
 
+          {apiRoles.length > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+                padding: '8px 10px',
+                borderRadius: 8,
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: 12
+              }}
+            >
+              <strong>Izin Peran API (/roles/:id/permissions):</strong>
+              <select
+                value={selectedRoleId}
+                onChange={(e) => handleRoleSwitch(e.target.value)}
+                style={{ height: 30, borderRadius: 6, border: '1px solid #cbd5e1', padding: '0 8px' }}
+              >
+                {apiRoles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.code} — {r.name}
+                  </option>
+                ))}
+              </select>
+              <span>({rolePerms.length} resource termuat)</span>
+            </div>
+          )}
+
           <div className="users-rbac-footer">
             <div>
               <div className="users-rbac-foot-title">
-                Template RBAC Default Pengguna Baru &amp; Max 6 Berkas PIC
+                Konfigurasi SLA Per Tahap (sla_configs) &amp; Batas PIC
               </div>
               <p className="users-rbac-foot-desc">
-                Pengguna baru otomatis mengikuti matriks akses default sesuai perannya (dapat
-                disesuaikan). PIC penuh &gt;= 6 / Cuti dialihkan otomatis.
+                Per tahap (T1-T10) diset di sla_configs (default awal 1 hari kerja, rentang 1-365
+                lewat PUT /api/v1/sla-configs; melewati Sabtu, Minggu &amp; holiday_calendars). Batas
+                beban: 6 berkas/PIC.
               </p>
             </div>
             <button type="button" className="users-save-btn" onClick={handleSaveRbac}>
-              Simpan Pengaturan RBAC
+              Simpan RBAC &amp; SLA Awal
             </button>
           </div>
         </section>
       </div>
+
+      {/* Desktop & Tablet Bottom Setup SLA 10 Tahap & Kalender Libur */}
+      <section className="users-sla-setup-grid only-tablet-desktop-grid" aria-label="Setup SLA dan Kalender Libur">
+        <div className="users-sla-card">
+          <div className="users-sla-head">
+            <div>
+              <h2 className="users-card-title">Konfigurasi Target SLA 10 Tahap (sla_configs)</h2>
+              <p className="users-sla-sub">
+                Kontrak BE PUT /api/v1/sla-configs • Rentang 1-365 hari kerja (seed awal: 1 hr)
+              </p>
+            </div>
+            <button
+              type="button"
+              className="users-save-btn"
+              onClick={() => {
+                saveSlaConfigs(localSla, activeUser.name);
+                showToast('Konfigurasi SLA 10 tahap (sla_configs) disimpan.');
+              }}
+            >
+              Simpan SLA
+            </button>
+          </div>
+
+          <div className="sla-configs-cols">
+            {[localSla.slice(0, 5), localSla.slice(5, 10)].map((half, colIdx) => (
+              <div key={colIdx} className="sla-config-table">
+                <div className="sla-config-hdr">
+                  <span>{colIdx === 0 ? 'TAHAP (1-5)' : 'TAHAP (6-10)'}</span>
+                  <span>TARGET</span>
+                  <span>WARN</span>
+                </div>
+                {half.map((cfg) => (
+                  <div key={cfg.stage} className="sla-config-row">
+                    <span className="sla-cfg-name">
+                      {cfg.stage}. {cfg.name}
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={cfg.target}
+                      onChange={(e) => {
+                        const v = Number(e.target.value) || 1;
+                        setLocalSla((prev) =>
+                          prev.map((c) => (c.stage === cfg.stage ? { ...c, target: v } : c))
+                        );
+                      }}
+                      className="sla-cfg-input"
+                      aria-label={`Target hari tahap ${cfg.stage}`}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={cfg.warn}
+                      onChange={(e) => {
+                        const v = Number(e.target.value) || 1;
+                        setLocalSla((prev) =>
+                          prev.map((c) => (c.stage === cfg.stage ? { ...c, warn: v } : c))
+                        );
+                      }}
+                      className="sla-cfg-input"
+                      aria-label={`Warn hari tahap ${cfg.stage}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p className="sla-cfg-foot">
+            Jam SLA dihitung per hari kerja (WIB +07:00). Ditolak, Ditunda Direksi, &amp; Handoff
+            FSG menghentikan jam otomatis.
+          </p>
+        </div>
+
+        <div className="users-sla-card">
+          <div className="users-sla-head">
+            <h2 className="users-card-title">Kalender Libur (holiday_calendars)</h2>
+            <button
+              type="button"
+              className="users-hol-add-btn"
+              onClick={() => setHolidayModalOpen(true)}
+            >
+              + Tambah
+            </button>
+          </div>
+          <div className="holidays-list">
+            {holidays.map((hol) => (
+              <div key={hol.id} className="holiday-row">
+                <strong>{hol.date}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span>{hol.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => deleteHoliday(hol.holidayDate || hol.date, activeUser.name)}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#dc2626',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                    title="Hapus hari libur"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="holiday-note">
+            Sabtu, Minggu &amp; tanggal terdaftar dilewati otomatis oleh cron job SLA. DB UTC
+            dikonversi ke WIB (+07:00) di API.
+          </div>
+        </div>
+      </section>
+
+      {holidayModalOpen ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hol-title">
+          <div className="modal-card">
+            <div className="modal-head">
+              <h2 id="hol-title">Tambah Tanggal Libur</h2>
+              <button
+                type="button"
+                className="popover-close"
+                onClick={() => setHolidayModalOpen(false)}
+                aria-label="Tutup"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form
+              className="modal-form-grid"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addHoliday(newHolDate, newHolLabel, activeUser.name);
+                setHolidayModalOpen(false);
+                setNewHolDate('');
+                setNewHolLabel('');
+                showToast('Tanggal libur ditambahkan ke holiday_calendars.');
+              }}
+            >
+              <label className="modal-field">
+                <span>Tanggal</span>
+                <input
+                  type="text"
+                  value={newHolDate}
+                  onChange={(e) => setNewHolDate(e.target.value)}
+                  placeholder="Contoh: 17 Agu 2027"
+                  required
+                />
+              </label>
+              <label className="modal-field">
+                <span>Keterangan Hari Libur</span>
+                <input
+                  type="text"
+                  value={newHolLabel}
+                  onChange={(e) => setNewHolLabel(e.target.value)}
+                  placeholder="Contoh: HUT RI ke-82"
+                  required
+                />
+              </label>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="modal-btn-secondary"
+                  onClick={() => setHolidayModalOpen(false)}
+                >
+                  Batal
+                </button>
+                <button type="submit" className="modal-btn-primary">
+                  Simpan Tanggal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
 
       {/* Tablet RBAC Template Summary Card */}
       <section className="users-tablet-rbac only-tablet-flex">

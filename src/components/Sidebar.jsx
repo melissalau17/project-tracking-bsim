@@ -2,17 +2,16 @@ import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
-  ListChecks,
   Plus,
-  CheckCircle2,
+  Edit3,
+  Building2,
+  ListChecks,
   ShieldCheck,
-  Upload,
+  FileText,
+  Send,
   BarChart3,
   Users,
   Clock,
-  AlertTriangle,
-  ShieldAlert,
-  ArrowRight,
   Bell,
   LogOut,
   X
@@ -23,42 +22,35 @@ import { useHcd } from '../context/HcdContext';
 
 const DESKTOP_SECTIONS = [
   {
-    heading: 'OPERASIONAL HCD',
+    heading: 'OPERASIONAL',
     items: [
-      { to: '/dashboard', label: 'Dashboard Tracking', icon: Home },
-      { to: '/tugas', label: 'Tugas & Disposisi', icon: ListChecks },
-      { to: '/catat-surat', label: 'Catat Surat Masuk', icon: Plus },
-      { to: '/asesmen', label: 'Asesmen Unit (T5-6)', icon: CheckCircle2, accent: 'teal' },
-      { to: '/risiko-direksi', label: 'Risiko & Direksi (T7-8)', icon: ShieldCheck, accent: 'teal' },
-      { to: '/review-fsg', label: 'Review Berkas & FSG', icon: Upload }
+      { to: '/dashboard', label: 'Dashboard', icon: Home },
+      { to: '/catat-surat', label: 'Input Surat Masuk', icon: Plus },
+      { to: '/disposisi-dbg', label: 'Disposisi DBG', icon: Edit3 },
+      { to: '/unit-cag-crg', label: 'Unit CAG / CRG', icon: Building2 },
+      { to: '/asesmen', label: 'Asesmen & Review', icon: ListChecks },
+      { to: '/review-risiko', label: 'Review Risiko DBG', icon: ShieldCheck },
+      { to: '/direksi-berkas', label: 'Direksi & Berkas', icon: FileText },
+      { to: '/review-fsg', label: 'Review Berkas (T10)', icon: Send }
     ]
   },
   {
-    heading: 'LAPORAN & TATA KELOLA',
+    heading: 'LAPORAN & ADMIN',
     items: [
-      { to: '/laporan', label: 'Laporan Eksekutif', icon: BarChart3 },
-      { to: '/users', label: 'User & RBAC', icon: Users },
+      { to: '/laporan', label: 'Laporan', icon: BarChart3 },
+      { to: '/users', label: 'Manajemen User', icon: Users },
       { to: '/audit-log', label: 'Audit Log', icon: Clock }
-    ]
-  },
-  {
-    heading: 'PENGATURAN & PUBLIK',
-    items: [
-      { to: '/sla-email', label: 'SLA & Email', icon: AlertTriangle, accent: 'amber' },
-      { to: '/wbs-template', label: 'WBS & Template Email', icon: ShieldAlert, accent: 'red' }
     ]
   }
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
-  const { submissions } = useHcd();
+  const { notifications } = useHcd();
   const navigate = useNavigate();
   const location = useLocation();
   const isDetailRoute = location.pathname.startsWith('/pengajuan');
-  const activeTaskCount = submissions.filter(
-    (s) => !s.rejected && !s.completed && !s.excludeFromTaskQueue
-  ).length;
+  const unreadNotifCount = notifications.filter((n) => n.unread).length;
 
   function handleLogout() {
     logout();
@@ -68,7 +60,6 @@ export default function Sidebar({ isOpen, onClose }) {
 
   return (
     <>
-      {/* Backdrop for Tablet & Mobile Drawer */}
       <div
         className={`sidebar-backdrop ${isOpen ? 'is-visible' : ''}`}
         onClick={onClose}
@@ -92,48 +83,39 @@ export default function Sidebar({ isOpen, onClose }) {
               <div key={section.heading} className="sidebar-section">
                 <div className="sidebar-section-title">{section.heading}</div>
                 <ul className="sidebar-menu">
-                  {DESKTOP_SECTIONS &&
-                    section.items.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <li key={item.to}>
-                          <NavLink
-                            to={item.to}
-                            onClick={onClose}
-                            className={({ isActive }) =>
-                              `sidebar-link ${
-                                isActive || (item.to === '/dashboard' && isDetailRoute)
-                                  ? 'is-active'
-                                  : ''
-                              }`
-                            }
-                          >
-                            <Icon
-                              size={16}
-                              className={`sidebar-link-icon ${
-                                item.accent ? `is-${item.accent}` : ''
-                              }`}
-                            />
-                            <span className="sidebar-link-text">{item.label}</span>
-                            {item.to === '/tugas' ? (
-                              <span className="sidebar-link-badge">{activeTaskCount}</span>
-                            ) : null}
-                          </NavLink>
-                        </li>
-                      );
-                    })}
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          onClick={onClose}
+                          className={({ isActive }) =>
+                            `sidebar-link ${
+                              isActive || (item.to === '/dashboard' && isDetailRoute)
+                                ? 'is-active'
+                                : ''
+                            }`
+                          }
+                        >
+                          <Icon size={16} className="sidebar-link-icon" />
+                          <span className="sidebar-link-text">{item.label}</span>
+                        </NavLink>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
-
-            <NavLink to="/portal-publik" onClick={onClose} className="sidebar-public-link">
-              <span>Portal Publik (Pemohon)</span>
-              <ArrowRight size={14} />
-            </NavLink>
           </nav>
 
           <div className="sidebar-footer">
-            <div className="sidebar-user-card">
+            <NavLink
+              to="/profil"
+              onClick={onClose}
+              className="sidebar-user-card"
+              style={{ textDecoration: 'none', color: 'inherit' }}
+            >
               <div className="sidebar-user-avatar" aria-hidden="true">
                 {user.initials}
               </div>
@@ -141,7 +123,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 <div className="sidebar-user-name">{user.name}</div>
                 <div className="sidebar-user-role">{user.role}</div>
               </div>
-            </div>
+            </NavLink>
 
             <button type="button" className="sidebar-logout-btn" onClick={handleLogout}>
               <LogOut size={15} />
@@ -166,128 +148,54 @@ export default function Sidebar({ isOpen, onClose }) {
               </button>
             </div>
 
-            <div className="drawer-profile-card">
+            <NavLink
+              to="/profil"
+              onClick={onClose}
+              className="drawer-profile-card"
+              style={{ textDecoration: 'none', color: 'inherit' }}
+            >
               <div className="sidebar-user-avatar" aria-hidden="true">
                 {user.initials}
               </div>
-              <div className="drawer-profile-text">
-                {user.name} (Asmen HCD)
-              </div>
-            </div>
+              <div className="drawer-profile-text">{user.name} (Profil &amp; Cuti)</div>
+            </NavLink>
 
-            <div className="drawer-section-label">OPERASIONAL HCD</div>
-            <div className="drawer-links-list">
-              <NavLink
-                to="/dashboard"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `drawer-item-btn ${isActive || isDetailRoute ? 'is-active' : ''}`
-                }
-              >
-                <Home size={15} />
-                <span>Dashboard &amp; Grafik Penyaluran</span>
-              </NavLink>
+            {DESKTOP_SECTIONS.map((section) => (
+              <React.Fragment key={section.heading}>
+                <div className="drawer-section-label">{section.heading}</div>
+                <div className="drawer-links-list">
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `drawer-item-btn ${
+                            isActive || (item.to === '/dashboard' && isDetailRoute)
+                              ? 'is-active'
+                              : ''
+                          }`
+                        }
+                      >
+                        <Icon size={15} />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
+            ))}
 
+            <div className="drawer-links-list" style={{ marginTop: '4px' }}>
               <NavLink
-                to="/tugas"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <ListChecks size={15} />
-                <span>Tugas, Disposisi &amp; Arsip Ditolak ({activeTaskCount})</span>
-              </NavLink>
-
-              <NavLink
-                to="/catat-surat"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <Plus size={15} />
-                <span>Catat Surat Masuk Baru</span>
-              </NavLink>
-
-              <NavLink
-                to="/asesmen"
+                to="/notifikasi"
                 onClick={onClose}
                 className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
               >
-                <CheckCircle2 size={15} className="is-teal" />
-                <span>Form Asesmen &amp; Risiko (5-7)</span>
-              </NavLink>
-
-              <NavLink
-                to="/risiko-direksi"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <ShieldCheck size={15} className="is-teal" />
-                <span>Risiko &amp; Direksi (T7-8)</span>
-              </NavLink>
-
-              <NavLink
-                to="/review-fsg"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <Upload size={15} />
-                <span>Review Berkas &amp; Export FSG</span>
-              </NavLink>
-
-              <NavLink
-                to="/sla-email"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <AlertTriangle size={15} className="is-amber" />
-                <span>Pengaturan SLA &amp; Email</span>
-              </NavLink>
-
-              <NavLink
-                to="/portal-publik"
-                onClick={onClose}
-                className="drawer-item-btn is-public-outline"
-              >
-                <ArrowRight size={15} className="is-teal" />
-                <span>Halaman Cek Status (Untuk Pemohon)</span>
-              </NavLink>
-            </div>
-
-            <div className="drawer-section-label">LAPORAN, TATA KELOLA &amp; PENGATURAN</div>
-            <div className="drawer-links-list">
-              <NavLink
-                to="/laporan"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <BarChart3 size={15} />
-                <span>Laporan Penyaluran Pimpinan</span>
-              </NavLink>
-
-              <NavLink
-                to="/users"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <Users size={15} />
-                <span>User Management &amp; RBAC</span>
-              </NavLink>
-
-              <NavLink
-                to="/wbs-template"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <ShieldAlert size={15} className="is-red" />
-                <span>Pengaduan WBS &amp; Template Email</span>
-              </NavLink>
-
-              <NavLink
-                to="/audit-log"
-                onClick={onClose}
-                className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
-              >
-                <Clock size={15} />
-                <span>Audit Log Aktivitas Sistem</span>
+                <Bell size={15} />
+                <span>Pusat Notifikasi ({unreadNotifCount})</span>
               </NavLink>
 
               <NavLink
@@ -295,8 +203,8 @@ export default function Sidebar({ isOpen, onClose }) {
                 onClick={onClose}
                 className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
               >
-                <Bell size={15} />
-                <span>Notifikasi (3), Profil &amp; UI States</span>
+                <FileText size={15} />
+                <span>UI States &amp; Modal Aksi</span>
               </NavLink>
 
               <button type="button" className="drawer-logout-card" onClick={handleLogout}>

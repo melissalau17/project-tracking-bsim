@@ -15,12 +15,16 @@ import PortalPublikPage from './pages/PortalPublikPage';
 import UiStatesPage from './pages/UiStatesPage';
 import UserManagementPage from './pages/UserManagementPage';
 import AuditLogPage from './pages/AuditLogPage';
-import ModulePage from './pages/ModulePage';
-import AsesmenUnitPage from './pages/AsesmenUnitPage';
-import LaporanEksekutifPage from './pages/LaporanEksekutifPage';
+import DisposisiDbgPage from './pages/DisposisiDbgPage';
+import UnitCagCrgPage from './pages/UnitCagCrgPage';
+import AsesmenReviewPage from './pages/AsesmenReviewPage';
+import ReviewRisikoPage from './pages/ReviewRisikoPage';
+import DireksiBerkasPage from './pages/DireksiBerkasPage';
+import LaporanPage from './pages/LaporanPage';
+import NotifikasiPage from './pages/NotifikasiPage';
+import ProfilPage from './pages/ProfilPage';
 import WbsTemplatePage from './pages/WbsTemplatePage';
 import ErrorPagesPage from './pages/ErrorPagesPage';
-import RisikoDireksiPage from './pages/RisikoDireksiPage';
 
 function ProtectedShell() {
   const { isAuthenticated } = useAuth();
@@ -40,37 +44,32 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             <Route element={<ProtectedShell />}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/pengajuan" element={<SubmissionDetailPage />} />
               <Route path="/pengajuan/:slug" element={<SubmissionDetailPage />} />
               <Route path="/tugas" element={<TugasArsipPage />} />
               <Route path="/catat-surat" element={<CatatSuratPage />} />
-            <Route
-              path="/asesmen"
-              element={<AsesmenUnitPage />}
-            />
-            <Route
-              path="/risiko-direksi"
-              element={<RisikoDireksiPage />}
-            />
-            <Route path="/review-fsg" element={<ReviewFsgPage />} />
-            <Route
-              path="/laporan"
-              element={<LaporanEksekutifPage />}
-            />
-            <Route path="/users" element={<UserManagementPage />} />
-            <Route path="/audit-log" element={<AuditLogPage />} />
-            <Route path="/sla-email" element={<SlaEmailPage />} />
-            <Route path="/ui-states" element={<UiStatesPage />} />
-            <Route
-              path="/wbs-template"
-              element={<WbsTemplatePage />}
-            />
-            <Route path="/error-pages" element={<ErrorPagesPage />} />
-            <Route path="/403" element={<ErrorPagesPage />} />
-            <Route path="/404" element={<ErrorPagesPage />} />
-            <Route path="/session-timeout" element={<ErrorPagesPage />} />
-          </Route>
+              <Route path="/disposisi-dbg" element={<DisposisiDbgPage />} />
+              <Route path="/unit-cag-crg" element={<UnitCagCrgPage />} />
+              <Route path="/asesmen" element={<AsesmenReviewPage />} />
+              <Route path="/review-risiko" element={<ReviewRisikoPage />} />
+              <Route path="/direksi-berkas" element={<DireksiBerkasPage />} />
+              <Route path="/risiko-direksi" element={<DireksiBerkasPage />} />
+              <Route path="/review-fsg" element={<ReviewFsgPage />} />
+              <Route path="/laporan" element={<LaporanPage />} />
+              <Route path="/notifikasi" element={<NotifikasiPage />} />
+              <Route path="/profil" element={<ProfilPage />} />
+              <Route path="/users" element={<UserManagementPage />} />
+              <Route path="/audit-log" element={<AuditLogPage />} />
+              <Route path="/sla-email" element={<SlaEmailPage />} />
+              <Route path="/ui-states" element={<UiStatesPage />} />
+              <Route path="/wbs-template" element={<WbsTemplatePage />} />
+              <Route path="/error-pages" element={<ErrorPagesPage />} />
+              <Route path="/403" element={<ErrorPagesPage />} />
+              <Route path="/404" element={<ErrorPagesPage />} />
+              <Route path="/session-timeout" element={<ErrorPagesPage />} />
+            </Route>
 
           <Route path="/portal-publik" element={<PortalPublikPage />} />
 

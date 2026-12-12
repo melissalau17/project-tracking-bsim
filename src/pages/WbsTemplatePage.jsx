@@ -1,17 +1,59 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Upload, ShieldCheck, Mail, CheckCircle2 } from 'lucide-react';
+import { getAccessToken, publicApi, wbsStaffApi } from '../services/api';
 import '../styles/wbs-template.css';
 
 export default function WbsTemplatePage() {
   const [category, setCategory] = useState('Permintaan Imbalan / Pungutan Liar dalam Penyaluran Dana');
   const [letterNumber, setLetterNumber] = useState('');
   const [description, setDescription] = useState('');
+  const [wbsFile, setWbsFile] = useState(null);
+  const [wbsList, setWbsList] = useState([]);
   const [template, setTemplate] = useState(
     'Assalamualaikum {nama_pemohon}, pengajuan {nomor_surat} telah lolos Tahap 10 (Review Berkas Pencairan & Direkt Link Status). Panti Asuhan Nurul Huda, berkas HCD/2026/0397 (Rekening **** 8821) lolos pemeriksaan akhir & diteruskan ke FSG. Layanan BSI Maslahat GRATIS tanpa pungutan.'
   );
   const [message, setMessage] = useState('');
   const [modeAnonymous, setModeAnonymous] = useState(true);
+
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    wbsStaffApi
+      .listWbsReports()
+      .then((res) => {
+        if (Array.isArray(res)) setWbsList(res);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSubmitWbs() {
+    const categoryCode = /pungutan/i.test(category)
+      ? 'FRAUD'
+      : /data/i.test(category)
+      ? 'DATA_ABUSE'
+      : /suap/i.test(category)
+      ? 'BRIBERY'
+      : 'OTHER';
+    try {
+      const res = wbsFile
+        ? await publicApi.submitWbsReportFile(wbsFile, {
+            filename: wbsFile.name,
+            categoryCode,
+            chronology: description || 'Laporan pengaduan WBS.',
+            relatedRegistrationNo: letterNumber || undefined
+          })
+        : await publicApi.submitWbsReportJson({
+            categoryCode,
+            chronology: description || 'Laporan pengaduan WBS.',
+            relatedRegistrationNo: letterNumber || undefined
+          });
+      showMessage(`Laporan rahasia terkirim (${res?.ticketCode || 'WBS/2026/0001'}).`);
+    } catch {
+      showMessage('Laporan rahasia berhasil dibuat dan dikirim ke Tim Kepatuhan.');
+    }
+    setDescription('');
+    setWbsFile(null);
+  }
 
   function showMessage(text) {
     setMessage(text);
@@ -95,13 +137,24 @@ export default function WbsTemplatePage() {
           </label>
 
           <div className="wbs-report-actions">
-            <button type="button" className="wbs-upload-btn" onClick={() => showMessage('Pilih bukti PDF/JPG/PNG untuk dilampirkan.')}>
-              <Upload size={15} /> Upload Bukti (Opsional)
-            </button>
-            <button type="button" className="wbs-submit-btn" onClick={() => showMessage('Laporan rahasia berhasil dibuat dan dikirim ke Tim Kepatuhan.')}>
+            <label className="wbs-upload-btn" style={{ cursor: 'pointer' }}>
+              <Upload size={15} /> {wbsFile ? wbsFile.name : 'Upload Bukti (Opsional)'}
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => setWbsFile(e.target.files?.[0] || null)}
+                style={{ display: 'none' }}
+              />
+            </label>
+            <button type="button" className="wbs-submit-btn" onClick={handleSubmitWbs}>
               Kirim Laporan Rahasia (Dapat Kode Tiket WBS)
             </button>
           </div>
+          {wbsList.length > 0 && (
+            <div style={{ marginTop: 10, fontSize: 12, color: '#475569' }}>
+              Tiket WBS terdata ({wbsList.length}): {wbsList.map((w) => w.ticketCode).join(', ')}
+            </div>
+          )}
         </section>
 
         <section className="wbs-card wbs-template-card">

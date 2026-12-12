@@ -152,6 +152,48 @@
   gap: 8px;
 }
 
+.detail-header-actions .detail-btn-primary {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+.detail-header-actions .detail-btn-teal-outline {
+  flex: 1;
+  order: 2;
+}
+
+.detail-header-actions .detail-btn-danger-outline {
+  flex: 1;
+  order: 3;
+}
+
+.detail-main-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-col-left,
+.detail-col-right {
+  display: contents;
+}
+
+.detail-order-fsg {
+  order: 1;
+}
+
+.detail-order-timeline {
+  order: 2;
+}
+
+.detail-order-info {
+  order: 3;
+}
+
+.detail-order-notes {
+  order: 4;
+}
+
 .detail-btn-primary {
   width: 100%;
   height: 40px;
@@ -192,6 +234,28 @@
 
 .detail-btn-outline:hover {
   background-color: #f8fafc;
+}
+
+.detail-btn-teal-outline {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--color-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.detail-btn-teal-outline:hover {
+  background-color: #f0fdfa;
+}
+
+.info-value.is-teal-text {
+  color: #16a34a;
+  font-weight: 700;
 }
 
 .detail-btn-danger-outline {
@@ -761,42 +825,31 @@
     display: block;
   }
 
-  .detail-page .only-tablet-desktop-flex {
-    display: flex;
+  .detail-page .only-tablet-desktop-block {
+    display: block;
   }
 
-  .detail-docs-card {
-    display: block;
+  .detail-page .only-tablet-desktop-flex {
+    display: flex;
   }
 
   .detail-header-actions {
     flex-wrap: nowrap;
   }
 
-  .detail-btn-primary {
-    flex: 1.25;
-  }
-
-  .detail-btn-outline {
+  .detail-header-actions .detail-btn-teal-outline {
+    order: 1;
     flex: 0.7;
   }
 
-  .stepper-pills-mobile {
-    display: none;
+  .detail-header-actions .detail-btn-primary {
+    order: 2;
+    flex: 1.5;
   }
 
-  .stepper-pills-wide {
-    display: flex;
-  }
-
-  .detail-col-left {
-    display: none;
-  }
-
-  .detail-col-right {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
+  .detail-header-actions .detail-btn-danger-outline {
+    order: 3;
+    flex: 0.75;
   }
 }
 
@@ -843,13 +896,15 @@
 
   .detail-btn-primary,
   .detail-btn-outline,
+  .detail-btn-teal-outline,
   .detail-btn-danger-outline {
     width: auto;
     flex: initial;
     height: 36px;
   }
 
-  /* Desktop button order: Salin Link | Tolak | Selesai Review */
+  /* Desktop button order: Edit Data Surat (DBG) | Tolak Pengajuan | Ajukan / Update FSG */
+  .detail-header-actions .detail-btn-teal-outline,
   .detail-header-actions .detail-btn-outline {
     order: 1;
   }
@@ -863,17 +918,26 @@
   }
 
   .detail-main-grid {
+    display: grid;
     grid-template-columns: 1.45fr 1fr;
     align-items: start;
   }
 
   .detail-col-left {
     display: flex;
+    flex-direction: column;
   }
 
   .detail-col-right {
     display: flex;
     flex-direction: column;
+  }
+
+  .detail-order-fsg,
+  .detail-order-timeline,
+  .detail-order-info,
+  .detail-order-notes {
+    order: initial;
   }
 
   .handoff-btn-amber {

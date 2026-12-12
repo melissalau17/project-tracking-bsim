@@ -1,94 +1,90 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Bell, Plus, Menu, ChevronDown, Clock, LogOut, X } from 'lucide-react';
+import { ArrowLeft, Search, Bell, Plus, Menu, ChevronDown, Clock, LogOut, X, User } from 'lucide-react';
 import Sidebar from './Sidebar';
 import MobileBottomNav from './MobileBottomNav';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
-import { fromSubmissionSlug } from '../data/mockHcdData';
+import { useHcd } from '../context/HcdContext';
+import { fromSubmissionSlug, toSubmissionSlug } from '../data/mockHcdData';
 import '../styles/dashboard.css';
-
-const NOTIFICATIONS = [
-  {
-    id: 1,
-    title: 'HCD/2026/0397 melewati batas SLA',
-    meta: 'Tahap 10 (Tim DBG) • Hari ke-6',
-    tone: 'red'
-  },
-  {
-    id: 2,
-    title: 'HCD/2026/0402 mendekati batas akhir FSG',
-    meta: 'Tahap 10 (Tim DBG) • Hari ke-7',
-    tone: 'red'
-  },
-  {
-    id: 3,
-    title: 'HCD/2026/0411 menunggu Review Risiko',
-    meta: 'Tahap 7 (Amil G) • Hari ke-2',
-    tone: 'amber'
-  }
-];
 
 export default function AppShell() {
   const { user, logout } = useAuth();
+  const { notifications } = useHcd();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const unreadCount = notifications.filter((n) => n.unread).length;
 
   const isDetailRoute = location.pathname.startsWith('/pengajuan');
   const isCatatRoute = location.pathname.startsWith('/catat-surat');
   const isFsgRoute = location.pathname.startsWith('/review-fsg');
-  const isSlaRoute = location.pathname.startsWith('/sla-email');
-  const isUiStatesRoute = location.pathname.startsWith('/ui-states');
   const isUsersRoute = location.pathname.startsWith('/users');
   const isAuditRoute = location.pathname.startsWith('/audit-log');
-  const isAsesmenRoute = location.pathname.startsWith('/asesmen');
+  const isNotifRoute = location.pathname.startsWith('/notifikasi');
   const isLaporanRoute = location.pathname.startsWith('/laporan');
-  const isWbsRoute = location.pathname.startsWith('/wbs-template');
-  const isRisikoRoute = location.pathname.startsWith('/risiko-direksi');
+  const isDisposisiRoute = location.pathname.startsWith('/disposisi-dbg');
+  const isUnitRoute = location.pathname.startsWith('/unit-cag-crg');
+  const isAsesmenRoute = location.pathname.startsWith('/asesmen');
+  const isRisikoRoute = location.pathname.startsWith('/review-risiko');
+  const isDireksiRoute = location.pathname.startsWith('/direksi-berkas');
+  const isProfilRoute = location.pathname.startsWith('/profil');
+  const isUiStatesRoute = location.pathname.startsWith('/ui-states');
   const isErrorRoute =
     location.pathname.startsWith('/error-pages') ||
-    location.pathname.startsWith('/403') ||
-    location.pathname.startsWith('/404') ||
-    location.pathname.startsWith('/session-timeout');
+    location.pathname === '/403' ||
+    location.pathname === '/404' ||
+    location.pathname === '/session-timeout';
+
   const hasMobileBackHeader =
     isDetailRoute ||
     isCatatRoute ||
     isFsgRoute ||
-    isSlaRoute ||
-    isUiStatesRoute ||
     isUsersRoute ||
     isAuditRoute ||
-    isAsesmenRoute ||
+    isNotifRoute ||
     isLaporanRoute ||
-    isWbsRoute ||
+    isUnitRoute ||
+    isAsesmenRoute ||
+    isRisikoRoute ||
+    isDireksiRoute ||
+    isProfilRoute ||
     isErrorRoute ||
-    isRisikoRoute;
+    isUiStatesRoute;
+
   const detailSlug = isDetailRoute ? location.pathname.replace(/^\/pengajuan\/?/, '') : '';
   const mobileBackTitle = isDetailRoute
     ? detailSlug
       ? fromSubmissionSlug(detailSlug)
       : 'HCD/2026/0397'
     : isFsgRoute
-    ? 'Review & Export FSG'
-    : isSlaRoute
-    ? 'SLA & Email Resmi'
-    : isUiStatesRoute
-    ? 'Notif & Profil'
+    ? 'Review Berkas (T10)'
     : isUsersRoute
     ? 'Pengguna & RBAC'
     : isAuditRoute
     ? 'Log Aktivitas'
-    : isAsesmenRoute
-    ? 'Asesmen & Review Unit'
+    : isNotifRoute
+    ? 'Pusat Notifikasi'
     : isLaporanRoute
     ? 'Laporan Pimpinan'
-    : isWbsRoute
-    ? 'WBS & Template'
+    : isDisposisiRoute
+    ? 'Disposisi DBG'
+    : isUnitRoute
+    ? 'Unit CAG / CRG'
+    : isAsesmenRoute
+    ? 'Asesmen (T5-T6)'
     : isRisikoRoute
-    ? 'Risiko & Direksi (T7-8)'
+    ? 'Review Risiko DBG (T7)'
+    : isDireksiRoute
+    ? 'Direksi & Berkas (T8-9)'
+    : isProfilRoute
+    ? 'Profil & Cuti'
     : isErrorRoute
     ? 'Halaman Sistem'
-    : 'Catat Surat Masuk';
+    : isUiStatesRoute
+    ? 'Menu & Info Layar'
+    : 'Input Surat Masuk';
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -98,7 +94,8 @@ export default function AppShell() {
 
   function handleSimulateTimeout() {
     setUserMenuOpen(false);
-    navigate('/session-timeout');
+    logout('timeout');
+    navigate('/reset-password');
   }
 
   function handleLogout() {
@@ -114,7 +111,6 @@ export default function AppShell() {
       <div className="shell-main-wrapper">
         {/* Responsive Top Header */}
         <header className={`shell-topbar ${hasMobileBackHeader ? 'is-mobile-detail-header' : ''}`}>
-          {/* Mobile Subpage Header (<768px) */}
           {hasMobileBackHeader ? (
             <div className="mobile-detail-topbar-left">
               <Link to="/dashboard" className="mobile-detail-back">
@@ -149,7 +145,6 @@ export default function AppShell() {
 
           {/* Right Controls */}
           <div className="topbar-actions">
-            {/* Mobile / Tablet Search Button */}
             <button
               type="button"
               className="icon-square-btn only-mobile-tablet-btn"
@@ -159,26 +154,36 @@ export default function AppShell() {
               <Search size={17} />
             </button>
 
+            {/* Primary CTA: + Input Surat */}
+            <button
+              type="button"
+              className="topbar-cta-btn"
+              onClick={() => navigate('/catat-surat')}
+            >
+              <Plus size={16} />
+              <span className="cta-label-desktop">Input Surat</span>
+              <span className="cta-label-tablet">Catat</span>
+            </button>
+
             {/* Notifications */}
             <div className="popover-anchor">
               <button
                 type="button"
                 className="icon-square-btn"
-                aria-label="Notifikasi SLA (3 baru)"
+                aria-label={`Notifikasi SLA (${unreadCount} belum dibaca)`}
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
                   setUserMenuOpen(false);
-                  navigate('/ui-states');
                 }}
               >
                 <Bell size={17} />
-                <span className="notif-badge">3</span>
+                {unreadCount > 0 ? <span className="notif-badge">{unreadCount}</span> : null}
               </button>
 
               {notifOpen ? (
                 <div className="topbar-popover notif-popover" role="dialog" aria-label="Notifikasi">
                   <div className="popover-header">
-                    <span>Notifikasi SLA</span>
+                    <span>Notifikasi ({unreadCount})</span>
                     <button
                       type="button"
                       className="popover-close"
@@ -189,40 +194,51 @@ export default function AppShell() {
                     </button>
                   </div>
                   <ul className="notif-list">
-                    {NOTIFICATIONS.map((item) => (
-                      <li key={item.id} className="notif-item">
+                    {notifications.slice(0, 3).map((item) => (
+                      <li
+                        key={item.id}
+                        className="notif-item"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate(
+                            item.submissionId
+                              ? `/pengajuan/${toSubmissionSlug(item.submissionId)}`
+                              : '/notifikasi'
+                          );
+                        }}
+                      >
                         <span className={`notif-dot is-${item.tone}`} />
                         <div>
                           <div className="notif-title">{item.title}</div>
-                          <div className="notif-meta">{item.meta}</div>
+                          <div className="notif-meta">{item.time}</div>
                         </div>
                       </li>
                     ))}
                   </ul>
+                  <button
+                    type="button"
+                    className="popover-menu-btn"
+                    style={{ justifyContent: 'center', fontWeight: 700, color: '#006b61' }}
+                    onClick={() => {
+                      setNotifOpen(false);
+                      navigate('/notifikasi');
+                    }}
+                  >
+                    Buka Pusat Notifikasi
+                  </button>
                 </div>
               ) : null}
             </div>
 
-            {/* Primary CTA: Catat Surat Masuk */}
-            <button
-              type="button"
-              className="topbar-cta-btn"
-              onClick={() => navigate('/catat-surat')}
-            >
-              <Plus size={16} />
-              <span className="cta-label-desktop">Catat Surat Masuk</span>
-              <span className="cta-label-tablet">Catat</span>
-            </button>
-
-            {/* User Profile Pill / Avatar */}
+            {/* User Profile Pill */}
             <div className="popover-anchor">
               <button
                 type="button"
                 className="user-pill-btn"
                 onClick={() => {
+                  setUserMenuOpen((prev) => !prev);
                   setNotifOpen(false);
-                  setUserMenuOpen(false);
-                  navigate('/ui-states');
                 }}
                 aria-label="Menu akun pengguna"
               >
@@ -237,6 +253,28 @@ export default function AppShell() {
                     <div className="user-popover-name">{user.name}</div>
                     <div className="user-popover-email">{user.email}</div>
                   </div>
+                  <button
+                    type="button"
+                    className="popover-menu-btn"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/profil');
+                    }}
+                  >
+                    <User size={14} />
+                    <span>Profil Staff &amp; Alih Tugas</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="popover-menu-btn"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/notifikasi');
+                    }}
+                  >
+                    <Bell size={14} />
+                    <span>Pusat Notifikasi ({unreadCount})</span>
+                  </button>
                   <button
                     type="button"
                     className="popover-menu-btn"
@@ -257,7 +295,7 @@ export default function AppShell() {
               ) : null}
             </div>
 
-            {/* Hamburger / Tutup toggle for Tablet & Mobile Sidebar Drawer */}
+            {/* Hamburger / Tutup toggle */}
             <button
               type="button"
               className={`only-mobile-tablet-btn ${
@@ -295,13 +333,11 @@ export default function AppShell() {
           </div>
         ) : null}
 
-        {/* Active Page Content */}
         <div className="shell-content">
           <Outlet context={{ globalSearch, setGlobalSearch }} />
         </div>
       </div>
 
-      {/* Sticky Mobile Bottom Navbar */}
       <MobileBottomNav onOpenDrawer={() => setDrawerOpen(true)} />
     </div>
   );

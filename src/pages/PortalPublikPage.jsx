@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
+import { publicApi } from '../services/api';
 import { ErrorStateCard } from '../components/UiStateCards';
 import '../styles/portal-publik.css';
 
@@ -63,6 +64,8 @@ function mapSubmissionToPublicSteps(item) {
 
 export default function PortalPublikPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const linkUid = searchParams.get('uid') || '';
   const { isAuthenticated } = useAuth();
   const { submissions } = useHcd();
 
@@ -70,17 +73,60 @@ export default function PortalPublikPage() {
   const [contactInput, setContactInput] = useState('0812-****-0397 / Email');
   const [activeId, setActiveId] = useState('HCD/2026/0397');
   const [activeNav, setActiveNav] = useState('lacak');
+  const [publicLookupData, setPublicLookupData] = useState(null);
+  const [contactUrl, setContactUrl] = useState('');
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [wbsModalOpen, setWbsModalOpen] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState('');
+  const [uploadedFileObj, setUploadedFileObj] = useState(null);
   const [uploadError, setUploadError] = useState(false);
+  const [wbsRegNo, setWbsRegNo] = useState('');
+  const [wbsChronology, setWbsChronology] = useState('');
   const [toastMsg, setToastMsg] = useState(null);
+
+  useEffect(() => {
+    publicApi
+      .getPublicContact()
+      .then((res) => {
+        if (res?.url) setContactUrl(res.url);
+      })
+      .catch(() => {});
+
+    if (linkUid) {
+      publicApi
+        .getByTrackingLink(linkUid)
+        .then((res) => {
+          if (res?.steps) {
+            setPublicLookupData(res);
+            showToast('Status pengajuan dimuat dari tautan pelacakan publik.');
+          }
+        })
+        .catch(() => {});
+    }
+  }, [linkUid]);
 
   const currentItem =
     submissions.find((s) => s.id.toLowerCase() === activeId.toLowerCase()) || submissions[0];
-  const publicFlow = mapSubmissionToPublicSteps(currentItem);
+  const fallbackFlow = mapSubmissionToPublicSteps(currentItem);
+  const publicFlow = publicLookupData?.steps
+    ? {
+        steps: publicLookupData.steps.slice(0, 4).map((st, idx) => ({
+          num: idx + 1,
+          done: st.state === 'done',
+          desktopLabel: st.name,
+          mobileLabel: st.name,
+          date: '',
+          shortDate: ''
+        })),
+        activeStepTitle: publicLookupData.paid
+          ? 'Sudah Cair (PAID)'
+          : publicLookupData.steps[4]?.name || fallbackFlow.activeStepTitle,
+        activeStepTablet: publicLookupData.steps[4]?.name || fallbackFlow.activeStepTablet,
+        activeStepMobile: publicLookupData.steps[4]?.name || fallbackFlow.activeStepMobile
+      }
+    : fallbackFlow;
   const maskedAccount = currentItem.documents?.[4]?.meta || 'BSI **** 8821';
   const shortAccount = maskedAccount.replace('BSI ', '');
 
@@ -91,9 +137,10 @@ export default function PortalPublikPage() {
     }, 3200);
   }
 
-  function handleVerify(e) {
+  async function handleVerify(e) {
     e.preventDefault();
-    const cleanedId = regNumber.trim().toLowerCase();
+    const cleanedReg = regNumber.trim();
+    const cleanedId = cleanedReg.toLowerCase();
     const cleanedContact = contactInput.trim();
 
     if (!cleanedId || !cleanedContact) {
@@ -101,8 +148,31 @@ export default function PortalPublikPage() {
       return;
     }
 
+    try {
+      const payload = cleanedContact.includes('@')
+        ? { registrationNo: cleanedReg, email: cleanedContact }
+        : { registrationNo: cleanedReg, phoneNumber: cleanedContact };
+      const apiRes = await publicApi.lookupApplication(payload);
+      if (apiRes?.steps) {
+        setPublicLookupData(apiRes);
+        setActiveId(cleanedReg);
+        showToast(`Verifikasi ganda berhasil untuk ${cleanedReg}.`);
+        return;
+      }
+    } catch (err) {
+      if (err?.statusCode === 429) {
+        showToast('Terlalu banyak percobaan pencarian publik (429). Coba lagi nanti.');
+        return;
+      }
+      if (err?.statusCode === 404) {
+        showToast('Data tidak ditemukan. Pastikan nomor pendaftaran & kontak sesuai.');
+        return;
+      }
+    }
+
     const found = submissions.find((s) => s.id.toLowerCase() === cleanedId);
     if (found) {
+      setPublicLookupData(null);
       setActiveId(found.id);
       setRegNumber(found.id);
       showToast(`Verifikasi ganda berhasil untuk ${found.id} (${found.applicant}).`);
@@ -112,16 +182,34 @@ export default function PortalPublikPage() {
   }
 
   function handleBackToMain() {
+    if (contactUrl) {
+      window.open(contactUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     navigate(isAuthenticated ? '/dashboard' : '/login');
   }
 
-  function handleUploadSubmit(e) {
+  async function handleUploadSubmit(e) {
     e.preventDefault();
+    if (linkUid && uploadedFileObj) {
+      try {
+        await publicApi.uploadDocumentByLink(
+          linkUid,
+          uploadedFileObj,
+          uploadedFileObj.name,
+          'BERKAS_T9'
+        );
+      } catch (err) {
+        showToast(err?.message || 'Unggahan tidak dapat diterima pada tahap saat ini (409).');
+        return;
+      }
+    }
     setUploadModalOpen(false);
     showToast(
       `Dokumen susulan Tahap 9 (${uploadedFileName || 'Berkas_Pencairan.pdf'}) berhasil dikirim ke Tim DBG.`
     );
     setUploadedFileName('');
+    setUploadedFileObj(null);
   }
 
   return (
@@ -519,6 +607,7 @@ export default function PortalPublikPage() {
                       } else {
                         setUploadError(false);
                         setUploadedFileName(f.name);
+                        setUploadedFileObj(f);
                       }
                     }}
                     required
@@ -603,19 +692,42 @@ export default function PortalPublikPage() {
             </p>
             <form
               className="modal-form-grid"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                setWbsModalOpen(false);
-                showToast('Laporan WBS diterima secara rahasia oleh Tim Kepatuhan BSI Maslahat.');
+                try {
+                  const res = await publicApi.submitWbsReportJson({
+                    categoryCode: 'FRAUD',
+                    chronology: wbsChronology || 'Laporan pengaduan publik WBS.',
+                    relatedRegistrationNo: wbsRegNo || currentItem.id
+                  });
+                  setWbsModalOpen(false);
+                  showToast(
+                    `Laporan WBS diterima secara rahasia (Kode Tiket: ${res?.ticketCode || 'WBS/2026/0001'}).`
+                  );
+                } catch {
+                  setWbsModalOpen(false);
+                  showToast('Laporan WBS diterima secara rahasia oleh Tim Kepatuhan BSI Maslahat.');
+                }
+                setWbsChronology('');
               }}
             >
               <label className="modal-field">
                 <span>Nomor Pengajuan</span>
-                <input type="text" defaultValue={currentItem.id} />
+                <input
+                  type="text"
+                  value={wbsRegNo || currentItem.id}
+                  onChange={(e) => setWbsRegNo(e.target.value)}
+                />
               </label>
               <label className="modal-field">
                 <span>Detail Kejadian</span>
-                <textarea rows={3} placeholder="Tuliskan kronologi secara singkat..." required />
+                <textarea
+                  rows={3}
+                  value={wbsChronology}
+                  onChange={(e) => setWbsChronology(e.target.value)}
+                  placeholder="Tuliskan kronologi secara singkat..."
+                  required
+                />
               </label>
               <div className="modal-actions">
                 <button

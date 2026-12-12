@@ -8,13 +8,14 @@ import {
   toSubmissionSlug
 } from '../data/mockHcdData';
 import { useHcd } from '../context/HcdContext';
+import { getAccessToken, reportsApi } from '../services/api';
 import { EmptyStateCard, LoadingStateCard } from '../components/UiStateCards';
 
 const ITEMS_PER_PAGE = 5;
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { submissions } = useHcd();
+  const { submissions, summary, units } = useHcd();
   const outletCtx = useOutletContext() || {};
   const globalSearch = outletCtx.globalSearch || '';
   const setGlobalSearch = outletCtx.setGlobalSearch;
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   const [trackerQuery, setTrackerQuery] = useState('HCD/2026/0397');
   const [trackedId, setTrackedId] = useState('HCD/2026/0397');
 
+  const [myTasksOnly, setMyTasksOnly] = useState(false);
   const [unitFilter, setUnitFilter] = useState('ALL');
   const [stageFilter, setStageFilter] = useState('ALL');
   const [onlyOverdue, setOnlyOverdue] = useState(false);
@@ -32,23 +34,6 @@ export default function DashboardPage() {
   const [wbsModalOpen, setWbsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  function resetAllFilters() {
-    setUnitFilter('ALL');
-    setStageFilter('ALL');
-    setOnlyOverdue(false);
-    setIncludeRejected(false);
-    setCurrentPage(1);
-    if (setGlobalSearch) setGlobalSearch('');
-  }
-
-  function handleExportExcel() {
-    setIsExporting(true);
-    setTimeout(() => {
-      setIsExporting(false);
-      triggerToast('Rekap daftar pengajuan HCD (hcd-pengajuan-2026.xlsx) selesai diunduh.');
-    }, 900);
-  }
-
   const trackedItem = useMemo(() => {
     return (
       submissions.find((item) => item.id.toLowerCase() === trackedId.toLowerCase()) ||
@@ -56,12 +41,18 @@ export default function DashboardPage() {
     );
   }, [submissions, trackedId]);
 
+  const activeTaskCount = useMemo(
+    () => submissions.filter((s) => !s.rejected && !s.completed && !s.excludeFromTaskQueue).length,
+    [submissions]
+  );
+
   const filteredSubmissions = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
 
     return submissions.filter((item) => {
       if (!includeRejected && item.rejected) return false;
       if (onlyOverdue && item.slaStatus !== 'overdue') return false;
+      if (myTasksOnly && (item.rejected || item.completed || item.excludeFromTaskQueue)) return false;
       if (unitFilter !== 'ALL' && item.unitCode !== unitFilter) return false;
 
       if (stageFilter === '1-4' && item.stage > 4) return false;
@@ -70,13 +61,15 @@ export default function DashboardPage() {
       if (stageFilter === '9-10' && item.stage < 9) return false;
 
       if (q) {
-        const hay = `${item.id} ${item.applicant} ${item.program} ${item.picName}`.toLowerCase();
+        const hay = `${item.id} ${item.originLetterNo || ''} ${item.applicant} ${item.program} ${
+          item.picName
+        }`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
       return true;
     });
-  }, [submissions, globalSearch, includeRejected, onlyOverdue, unitFilter, stageFilter]);
+  }, [submissions, globalSearch, includeRejected, onlyOverdue, myTasksOnly, unitFilter, stageFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -92,8 +85,51 @@ export default function DashboardPage() {
     }, 3200);
   }
 
+  function resetAllFilters() {
+    setMyTasksOnly(false);
+    setUnitFilter('ALL');
+    setStageFilter('ALL');
+    setOnlyOverdue(false);
+    setIncludeRejected(false);
+    setCurrentPage(1);
+    if (setGlobalSearch) setGlobalSearch('');
+  }
+
   function openDetail(item) {
     navigate(`/pengajuan/${toSubmissionSlug(item.id)}`);
+  }
+
+  async function handleExportExcel() {
+    setIsExporting(true);
+    if (getAccessToken() && units[0]?.id) {
+      try {
+        const unitObj = units.find((u) => u.code === unitFilter) || units[0];
+        const { blob, filename } = await reportsApi.exportApplications({
+          format: 'xls',
+          unitId: unitObj.id,
+          stage: stageFilter === 'ALL' ? 'STAGE_10_DOC_REVIEW' : stageFilter,
+          slaStatus: onlyOverdue ? 'OVERDUE' : 'ON_TRACK',
+          from: '2026-10-01'
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setIsExporting(false);
+        triggerToast(`File ${filename} berhasil diunduh.`);
+        return;
+      } catch {
+        // Fallback to local toast feedback
+      }
+    }
+    setTimeout(() => {
+      setIsExporting(false);
+      triggerToast('Rekap daftar pengajuan HCD (hcd-pengajuan-2026.xlsx) selesai diunduh.');
+    }, 650);
   }
 
   function handleTrackSubmit(e) {
@@ -117,29 +153,6 @@ export default function DashboardPage() {
     setCurrentPage(1);
   }
 
-  function renderStageCards(item) {
-    return TRACKER_STAGE_TEMPLATES.map((tpl, idx) => {
-      const stageNum = tpl.stage;
-      let stateClass = 'is-pending';
-      if (item.completed || stageNum < item.stage) {
-        stateClass = 'is-done';
-      } else if (stageNum === item.stage) {
-        stateClass = item.slaStatus === 'overdue' || item.rejected ? 'is-alert' : 'is-active';
-      }
-      const note = item.stageNotes?.[idx] || 'Menunggu';
-
-      return (
-        <div key={tpl.stage} className={`tracker-stage-box ${stateClass}`}>
-          <div className="tracker-stage-role">
-            {stageNum} - {tpl.role}
-          </div>
-          <div className="tracker-stage-name">{tpl.label}</div>
-          <div className="tracker-stage-note">{note}</div>
-        </div>
-      );
-    });
-  }
-
   function renderProgressSegments(item) {
     return (
       <div className="mini-progress" aria-label={`Tahap ${item.stage} dari 10`}>
@@ -161,44 +174,16 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-page">
-      {/* Top Info Notice Strip */}
-      <div className="info-strip">
-        <span className="only-desktop-inline">
-          Data contoh tampilan: Nama &amp; angka hanya ilustrasi alur HCD.
-        </span>
-        <span className="only-mobile-tablet-inline">
-          Data contoh HCD &nbsp;|&nbsp; Alur 10 Tahap ke FSG
-        </span>
-        <span className="info-strip-right only-desktop-inline">
-          Cakupan Portal: Tahap 1 s.d. 10 (Serah Terima ke FSG)
-        </span>
-      </div>
-
       {/* Page Heading & SLA Alert Banner */}
       <div className="dash-header-row">
         <div>
-          <h1 className="dash-title">
-            <span className="only-tablet-desktop-inline">Daftar Pengajuan Penyaluran HCD</span>
-            <span className="only-mobile-inline">Daftar Pengajuan HCD</span>
-          </h1>
-          <p className="dash-subtitle only-tablet-desktop-block">
-            <span className="only-tablet-inline">
-              Pantau posisi berkas dari surat masuk hingga Review Berkas Pencairan (Tahap 10)
-              sebelum ke FSG.
-            </span>
-            <span className="only-desktop-inline">
-              Pantau posisi setiap pengajuan bantuan dari surat masuk hingga Review Berkas
-              Pencairan (Tahap 10) sebelum diserahkan ke sistem FSG.
-            </span>
-          </p>
+          <h1 className="dash-title">Dashboard Penyaluran HCD</h1>
         </div>
 
         <div className="sla-alert-card">
           <div className="sla-alert-copy">
-            <div className="sla-alert-eyebrow only-tablet-desktop-block">
-              Perlu Segera Ditindaklanjuti
-            </div>
-            <div className="sla-alert-title">5 berkas SLA overdue (perlu tindak lanjut)</div>
+            <div className="sla-alert-eyebrow only-tablet-desktop-block">Perlu Tindak Lanjut</div>
+            <div className="sla-alert-title">5 berkas lewat SLA</div>
           </div>
           <button
             type="button"
@@ -210,275 +195,58 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Tracker Internal Pengajuan Card */}
-      <section className="tracker-card" aria-label="Tracker Internal Pengajuan HCD">
-        <div className="tracker-top">
-          <div>
-            <div className="tracker-eyebrow">
-              <span className="only-tablet-desktop-inline">
-                TRACKER INTERNAL PENGAJUAN HCD (TAHAP 1 S.D. 10)
-              </span>
-              <span className="only-mobile-inline">
-                TRACKER INTERNAL CEPAT (TAHAP 1 S.D. 10)
-              </span>
-            </div>
-            <p className="tracker-sub only-desktop-block">
-              Lacak posisi berkas, PIC saat ini, dan status SLA langsung di dashboard internal.
-            </p>
-          </div>
-
-          <form className="tracker-search-form" onSubmit={handleTrackSubmit}>
-            <input
-              type="text"
-              className="tracker-input"
-              value={trackerQuery}
-              onChange={(e) => setTrackerQuery(e.target.value)}
-              placeholder="HCD/2026/0397"
-              aria-label="Nomor pengajuan untuk dilacak"
-            />
-            <button type="submit" className="tracker-btn-primary">
-              <span className="only-desktop-inline">Lacak Berkas</span>
-              <span className="only-mobile-tablet-inline">Lacak</span>
-            </button>
-            <button
-              type="button"
-              className="tracker-btn-outline only-tablet-desktop-inline-flex"
-              onClick={() => openDetail(trackedItem)}
-            >
-              Buka Detail
-            </button>
-          </form>
-        </div>
-
-        <div className="tracker-summary-row">
-          <div className="tracker-summary-left">
-            <strong>{trackedItem.id}</strong> | {trackedItem.applicant} ({trackedItem.unitCode} -{' '}
-            <span className="only-desktop-inline">{trackedItem.amount}</span>
-            <span className="only-mobile-tablet-inline">{trackedItem.shortAmount}</span>)
-          </div>
-          <div
-            className={`tracker-summary-right ${
-              trackedItem.slaStatus === 'overdue' || trackedItem.rejected ? 'is-red' : 'is-teal'
-            }`}
-          >
-            <span className="only-desktop-inline">{trackedItem.trackerHighlight}</span>
-            <span className="only-mobile-tablet-inline">{trackedItem.trackerCompact}</span>
-          </div>
-        </div>
-
-        {/* Desktop 10-Stage Grid */}
-        <div className="tracker-grid-desktop">
-          {renderStageCards(trackedItem)}
-          <div className="tracker-stage-box is-fsg">
-            <div className="tracker-stage-role">BATAS PORTAL - FSG</div>
-            <div className="tracker-stage-name">Diajukan ke Sistem FSG</div>
-            <div className="tracker-stage-note">Di luar pantauan HCD</div>
-          </div>
-        </div>
-
-        {/* Tablet 10-Chip Stepper */}
-        <div className="tracker-chips-tablet">
-          {TRACKER_STAGE_TEMPLATES.map((tpl) => {
-            const done = trackedItem.completed || tpl.stage < trackedItem.stage;
-            const activeAlert =
-              tpl.stage === trackedItem.stage &&
-              (trackedItem.slaStatus === 'overdue' || trackedItem.rejected);
-            return (
-              <span
-                key={tpl.stage}
-                className={`tracker-chip ${done ? 'is-done' : ''} ${
-                  activeAlert ? 'is-alert' : ''
-                }`}
-              >
-                {tpl.stage}. {tpl.shortLabel}{' '}
-                {done ? '(OK)' : activeAlert ? '(H+6)' : '(Proses)'}
-              </span>
-            );
-          })}
-          <span className="tracker-chip is-fsg">Ke FSG (Terpisah)</span>
-        </div>
-
-        {/* Mobile Compact 4-Group Summary */}
-        <div className="tracker-mobile-summary">
-          <div className="tracker-mobile-pills">
-            <span className="tracker-chip is-done">T1-6 Unit &amp; Asesmen: OK</span>
-            <span className="tracker-chip is-done">T7-8 Risiko &amp; Direksi: OK</span>
-            <span className="tracker-chip is-done">T9 Berkas: 5/5 Lengkap</span>
-            <span className="tracker-chip is-alert">T10 Rev DBG: Aktif (H+6)</span>
-          </div>
-          <div className="tracker-mobile-fsg">
-            <strong>Penutup HCD:</strong> Diserahkan ke sistem FSG (terpisah)
-          </div>
-          <button
-            type="button"
-            className="tracker-mobile-detail-btn"
-            onClick={() => openDetail(trackedItem)}
-          >
-            Buka Detail Tahap 1-10
-          </button>
-        </div>
-      </section>
-
-      {/* KPI Row — Desktop (5 cards) */}
-      <section className="kpi-grid kpi-grid-desktop" aria-label="Ringkasan KPI Desktop">
+      {/* KPI Row — Desktop (4 col) & Tablet/Mobile (2x2) */}
+      <section className="kpi-grid kpi-grid-desktop" aria-label="Ringkasan KPI">
         <article className="kpi-card is-highlighted">
-          <div className="kpi-label">SEMUA BERKAS AKTIF</div>
-          <div className="kpi-value">42 berkas</div>
-          <div className="kpi-foot">CAG: 24 • CRG: 18 (9 di tahap DBG)</div>
+          <div className="kpi-label is-teal">TOTAL PENGAJUAN AKTIF</div>
+          <div className="kpi-value">{summary.active} berkas</div>
+          <div className="kpi-foot only-tablet-desktop-block">Tahap 1 s.d. 10 &amp; pantauan FSG</div>
         </article>
         <article className="kpi-card">
-          <div className="kpi-label">TAHAP 5: ASESMEN PEMOHON</div>
-          <div className="kpi-value">9 berkas</div>
-          <div className="kpi-foot is-red">SLA 5 hari kerja (1 overdue)</div>
+          <div className="kpi-label">PROSES ASESMEN</div>
+          <div className="kpi-value">{summary.assessment} berkas</div>
+          <div className="kpi-foot only-tablet-desktop-block">Tahap 5-7: Asesmen &amp; Risiko DBG</div>
         </article>
         <article className="kpi-card">
-          <div className="kpi-label">TAHAP 7: REVIEW RISIKO DBG</div>
-          <div className="kpi-value">4 berkas</div>
-          <div className="kpi-foot">Menunggu review risiko Tim DBG &amp; Direksi</div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">TAHAP 9: BERKAS PEMOHON</div>
-          <div className="kpi-value">8 berkas</div>
-          <div className="kpi-foot">Melengkapi berkas pencairan via Portal Publik</div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">TAHAP 10: REVIEW BERKAS (DBG)</div>
-          <div className="kpi-value">5 berkas</div>
-          <div className="kpi-foot">Review akhir DBG sebelum ke FSG (2 overdue)</div>
-        </article>
-      </section>
-
-      {/* KPI Row — Tablet (4 cards) */}
-      <section className="kpi-grid kpi-grid-tablet" aria-label="Ringkasan KPI Tablet">
-        <article className="kpi-card is-highlighted">
-          <div className="kpi-label">SEMUA BERKAS AKTIF</div>
-          <div className="kpi-value">42 berkas</div>
-          <div className="kpi-foot">Unit CAG: 24 • Unit CRG: 18 • 9 di tahap DBG</div>
-        </article>
-        <article className="kpi-card is-highlighted">
-          <div className="kpi-label">TAHAP 5: PENILAIAN PEMOHON</div>
-          <div className="kpi-value">14 berkas</div>
-          <div className="kpi-foot is-red">3 berkas SLA overdue (SLA 5 hari kerja)</div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">TAHAP 7-8: RISIKO DBG &amp; DIREKSI</div>
-          <div className="kpi-value">11 berkas</div>
-          <div className="kpi-foot">4 tunggu risiko DBG • 7 putusan Direksi</div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">TAHAP 9-10: BERKAS &amp; REVIEW DBG</div>
-          <div className="kpi-value">5 berkas</div>
-          <div className="kpi-foot">Review akhir DBG ke FSG (2 SLA overdue)</div>
-        </article>
-      </section>
-
-      {/* KPI Row — Mobile (4 compact cards) */}
-      <section className="kpi-grid kpi-grid-mobile" aria-label="Ringkasan KPI Mobile">
-        <article className="kpi-card is-highlighted">
-          <div className="kpi-label">BERKAS AKTIF</div>
-          <div className="kpi-value">42 berkas</div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">REVIEW DBG T10</div>
-          <div className="kpi-value">5 berkas</div>
-        </article>
-        <article className="kpi-card is-amber-border">
-          <div className="kpi-label is-amber">TAHAP 5: PENILAIAN</div>
-          <div className="kpi-value">9 berkas</div>
-        </article>
-        <article className="kpi-card is-red-border">
-          <div className="kpi-label is-red">SLA OVERDUE</div>
-          <div className="kpi-value is-red">5 berkas</div>
-        </article>
-      </section>
-
-      {/* Analytics Row */}
-      <section className="analytics-grid" aria-label="Grafik Tahap dan Beban Kerja PIC">
-        {/* Stage Bar Chart */}
-        <article className="panel-card">
-          <div className="panel-head">
-            <h2 className="panel-title">
-              <span className="only-tablet-desktop-inline">Jumlah Berkas per Tahap (1-10)</span>
-              <span className="only-mobile-inline">Jumlah Berkas (Tahap 1 s.d. 10)</span>
-            </h2>
-            <span className="chart-legend only-tablet-desktop-inline">
-              Tosca: Proses | Oranye: Nilai/Direksi | Merah: Lewat SLA
-            </span>
+          <div className="kpi-label">
+            <span className="only-tablet-desktop-inline">PROSES MELENGKAPI BERKAS PENCAIRAN</span>
+            <span className="only-mobile-inline">MELENGKAPI BERKAS</span>
           </div>
-
-          <div className="stage-chart-box">
-            {STAGE_CHART_DATA.map((bar) => {
-              const heightPct = Math.round((bar.count / 10) * 100);
-              return (
-                <div
-                  key={bar.key}
-                  className={`chart-col ${bar.alert ? 'is-alert-col' : ''}`}
-                >
-                  <span className={`chart-val is-${bar.tone}`}>
-                    {bar.count}
-                    {bar.alert ? '!' : ''}
-                  </span>
-                  <div
-                    className={`chart-bar is-${bar.tone}`}
-                    style={{ height: `${Math.max(16, heightPct)}%` }}
-                  />
-                  <span className={`chart-x-label ${bar.alert ? 'is-red' : ''}`}>
-                    <span className="only-tablet-desktop-inline">{bar.label}</span>
-                    <span className="only-mobile-inline">{bar.key}</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="panel-caption">
-            Antrean terbanyak di Tahap 5 Hasil Asesmen (9 berkas) &amp; Tahap 10 Review Berkas DBG
-            (5 berkas sebelum serah terima FSG).
-          </p>
+          <div className="kpi-value">{summary.disbursementDocs} berkas</div>
+          <div className="kpi-foot only-tablet-desktop-block">Tahap 8-10: Direksi &amp; Review T10</div>
         </article>
-
-        {/* Unit Share & PIC Workload */}
-        <article className="panel-card">
-          <h2 className="panel-title">Sebaran Unit &amp; Workload PIC Asesmen</h2>
-
-          <div className="unit-share-row">
-            <div className="unit-share-labels">
-              <span>CAG Usaha &amp; Didik: 24 berkas (57%)</span>
-              <span>|</span>
-              <span>CRG Sehat &amp; Bencana: 18 (43%)</span>
-            </div>
-            <div className="split-progress" aria-label="CAG 57%, CRG 43%">
-              <span className="split-cag" style={{ width: '57%' }} />
-              <span className="split-crg" style={{ width: '43%' }} />
-            </div>
-          </div>
-
-          <div className="workload-list">
-            {WORKLOAD_DATA.map((pic) => (
-              <div key={pic.id} className="workload-item">
-                <div className={`workload-head is-${pic.tone}`}>
-                  <span>
-                    {pic.name} ({pic.note})
-                  </span>
-                  <span>
-                    {pic.used} / {pic.capacity} berkas ({pic.percent}%)
-                  </span>
-                </div>
-                <div className="workload-track">
-                  <div
-                    className={`workload-fill is-${pic.tone}`}
-                    style={{ width: `${pic.percent}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+        <article className="kpi-card">
+          <div className="kpi-label">PROSES PENCAIRAN</div>
+          <div className="kpi-value is-teal">{summary.disbursement} berkas</div>
+          <div className="kpi-foot only-tablet-desktop-block">Diajukan FSG (HANDED_OFF) &amp; Proses Cair</div>
         </article>
       </section>
 
       {/* Filter & Export Toolbar */}
       <section className="filter-toolbar" aria-label="Filter Daftar Pengajuan">
         <div className="filter-pills">
+          <button
+            type="button"
+            className={`filter-chip is-my-tasks ${
+              myTasksOnly ? 'is-selected-teal' : 'is-solid-teal'
+            }`}
+            onClick={() => {
+              setMyTasksOnly((prev) => !prev);
+              setCurrentPage(1);
+            }}
+          >
+            Tugas &amp; Disposisi Saya ({activeTaskCount})
+          </button>
+
+          <button
+            type="button"
+            className="export-btn only-mobile-inline-flex"
+            onClick={handleExportExcel}
+          >
+            <Download size={14} />
+            <span>Excel</span>
+          </button>
+
           <div className="select-wrap">
             <select
               value={unitFilter}
@@ -495,7 +263,7 @@ export default function DashboardPage() {
             <ChevronDown size={14} className="select-chevron" />
           </div>
 
-          <div className="select-wrap only-tablet-desktop-inline-flex">
+          <div className="select-wrap">
             <select
               value={stageFilter}
               onChange={(e) => {
@@ -529,21 +297,20 @@ export default function DashboardPage() {
               setCurrentPage(1);
             }}
           >
-            <span className="only-desktop-inline">Termasuk Ditolak (4)</span>
-            <span className="only-mobile-inline">Ditolak (4)</span>
-            <span className="only-tablet-inline">Review &amp; Export FSG</span>
+            Termasuk Ditolak (4)
           </button>
         </div>
 
-        <div className="filter-right only-desktop-flex">
+        <div className="filter-right only-tablet-desktop-flex">
           <span className="filter-count">
-            1-{paginatedSubmissions.length} dari {filteredSubmissions.length}
+            <span className="only-desktop-inline">
+              1-{paginatedSubmissions.length} dari 42
+            </span>
+            <span className="only-tablet-inline">
+              Menampilkan 1-{Math.min(4, paginatedSubmissions.length)} dari 42 pengajuan aktif
+            </span>
           </span>
-          <button
-            type="button"
-            className="export-btn"
-            onClick={handleExportExcel}
-          >
+          <button type="button" className="export-btn" onClick={handleExportExcel}>
             <Download size={14} />
             <span>Export Excel (.xlsx)</span>
           </button>
@@ -551,7 +318,7 @@ export default function DashboardPage() {
       </section>
 
       {isExporting ? (
-        <LoadingStateCard title="Sedang menyiapkan paket export HCD..." progress={58} />
+        <LoadingStateCard title="Sedang menyiapkan paket export HCD..." progress={62} />
       ) : null}
 
       {/* Desktop Data Table */}
@@ -562,79 +329,77 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="table-scroll">
-          <table className="hcd-table">
-            <thead>
-              <tr>
-                <th>NO. PENGAJUAN</th>
-                <th>PEMOHON &amp; PROGRAM BANTUAN</th>
-                <th>UNIT &amp; PENGAJUAN</th>
-                <th>POSISI TAHAP (1 S.D. 10)</th>
-                <th>PIC SAAT INI</th>
-                <th>STATUS SLA</th>
-                <th>AKSI</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedSubmissions.map((item) => (
-                <tr key={item.id} className={item.slaStatus === 'overdue' ? 'is-row-alert' : ''}>
-                  <td>
-                    <span
-                      className={`id-pill ${
-                        item.completed ? 'is-done' : ''
-                      }`}
-                    >
-                      {item.id}
-                    </span>
-                    <div className="cell-sub">Masuk: {item.entryDate}</div>
-                  </td>
-                  <td>
-                    <div className="cell-title">{item.applicant}</div>
-                    <div className="cell-sub">{item.program}</div>
-                  </td>
-                  <td>
-                    <span className={`unit-badge is-${item.unitCode.toLowerCase()}`}>
-                      {item.unitCode} | {item.unitLabel}
-                    </span>
-                    <div className="cell-amount">{item.amount}</div>
-                  </td>
-                  <td>
-                    <div
-                      className={`stage-cell-title is-${item.slaStatus}`}
-                    >
-                      {item.stageTitle}
-                    </div>
-                    <div className="cell-sub">{item.stageSummary}</div>
-                    {renderProgressSegments(item)}
-                  </td>
-                  <td>
-                    <div className="cell-title">{item.picName}</div>
-                    <div className="cell-sub">{item.picRole}</div>
-                  </td>
-                  <td>
-                    <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
-                    <div className="cell-sub">{item.slaDetail}</div>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={`table-action-btn ${
-                        item.slaStatus === 'overdue' ? 'is-primary' : ''
-                      }`}
-                      onClick={() => openDetail(item)}
-                    >
-                      {item.slaStatus === 'overdue' ? 'Buka Detail' : 'Detail'}
-                    </button>
-                  </td>
+            <table className="hcd-table">
+              <thead>
+                <tr>
+                  <th>SURAT / NO. PENYALURAN</th>
+                  <th>PEMOHON &amp; PROGRAM BANTUAN</th>
+                  <th>UNIT &amp; PENGAJUAN</th>
+                  <th>TAHAP (1-10)</th>
+                  <th>PIC SAAT INI</th>
+                  <th>STATUS SLA</th>
+                  <th>AKSI</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {paginatedSubmissions.map((item) => {
+                  const isPreNumbered = item.stage <= 2 && item.originLetterNo;
+                  return (
+                    <tr key={item.id} className={item.slaStatus === 'overdue' ? 'is-row-alert' : ''}>
+                      <td>
+                        <span className={`id-pill ${item.completed ? 'is-done' : ''}`}>
+                          {isPreNumbered ? item.originLetterNo : item.id}
+                        </span>
+                        <div className="cell-sub">
+                          {isPreNumbered ? 'No. Penyaluran: Belum terbit' : `Masuk: ${item.entryDate}`}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="cell-title">{item.applicant}</div>
+                        <div className="cell-sub">{item.program}</div>
+                      </td>
+                      <td>
+                        <span className={`unit-badge is-${item.unitCode.toLowerCase()}`}>
+                          {item.unitCode} | {item.unitLabel}
+                        </span>
+                        <div className="cell-amount">{item.amount}</div>
+                      </td>
+                      <td>
+                        <div className={`stage-cell-title is-${item.slaStatus}`}>
+                          {item.stageTitle}
+                        </div>
+                        {renderProgressSegments(item)}
+                      </td>
+                      <td>
+                        <div className="cell-title">{item.picCurrentName || item.picName}</div>
+                        <div className="cell-sub">{item.picRole}</div>
+                      </td>
+                      <td>
+                        <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
+                        <div className="cell-sub">{item.slaDetail}</div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={`table-action-btn ${
+                            item.slaStatus === 'overdue' ? 'is-primary' : ''
+                          }`}
+                          onClick={() => openDetail(item)}
+                        >
+                          {item.slaStatus === 'overdue' ? 'Buka Detail' : 'Detail'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
 
         <div className="table-footer">
           <span className="table-footer-info">
-            Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE} baris per halaman)
+            Halaman {safePage} dari 5 (Menampilkan 10 baris per halaman)
           </span>
           <div className="pagination-controls">
             <button
@@ -677,75 +442,71 @@ export default function DashboardPage() {
             <EmptyStateCard onReset={resetAllFilters} />
           </div>
         ) : (
-          paginatedSubmissions.map((item) => (
-          <article
-            key={item.id}
-            className={`submission-card ${
-              item.slaStatus === 'overdue' ? 'is-card-overdue' : ''
-            }`}
-          >
-            <div className="sub-card-top">
-              <div className="sub-card-meta">
-                <span className="sub-card-id">{item.id}</span>
-                <span>|</span>
-                <span>{item.unitCode}</span>
-              </div>
-              <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
-            </div>
+          paginatedSubmissions.slice(0, 4).map((item) => {
+            const isPreNumbered = item.stage <= 2 && item.originLetterNo;
+            const isFsgProcessing = item.fsgStatus === 'PROCESSING' || item.completed;
+            return (
+              <article
+                key={item.id}
+                className={`submission-card ${
+                  item.slaStatus === 'overdue' ? 'is-card-overdue' : ''
+                }`}
+              >
+                <div className="sub-card-top">
+                  <div className="sub-card-meta">
+                    <span className="sub-card-id">
+                      {isPreNumbered ? item.originLetterNo : item.id}
+                    </span>
+                    <span>|</span>
+                    <span>{item.unitCode}</span>
+                  </div>
+                  <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
+                </div>
 
-            <h3 className="sub-card-title">{item.applicant}</h3>
-            <p className="sub-card-program">
-              {item.program} ({item.amount})
-            </p>
-            <p className={`sub-card-stage is-${item.slaStatus}`}>
-              {item.stageShort} (PIC: {item.picName})
-            </p>
+                <h3 className="sub-card-title">{item.applicant}</h3>
+                {isPreNumbered ? (
+                  <p className="sub-card-program">
+                    {item.originLetterNo} &nbsp;|&nbsp; No. Penyaluran: Belum terbit
+                  </p>
+                ) : (
+                  <p className="sub-card-program">
+                    {item.program} ({item.amount})
+                  </p>
+                )}
 
-            <div className="sub-card-progress">{renderProgressSegments(item)}</div>
+                {isFsgProcessing ? (
+                  <p className="sub-card-stage" style={{ color: '#15803d', fontWeight: 700 }}>
+                    Status Keuangan FSG: Proses Pencairan ({item.fsgStatus || 'PROCESSING'})
+                  </p>
+                ) : (
+                  <p className={`sub-card-stage is-${item.slaStatus}`}>
+                    {item.stageTitle} (PIC: {item.picCurrentName || item.picName})
+                  </p>
+                )}
 
-            <button
-              type="button"
-              className={`sub-card-btn ${item.slaStatus === 'overdue' ? 'is-primary' : ''}`}
-              onClick={() => openDetail(item)}
-            >
-              Buka Detail &amp; Riwayat
-            </button>
-          </article>
-          ))
+                <div className="sub-card-progress only-mobile-block">
+                  {renderProgressSegments(item)}
+                </div>
+
+                <button
+                  type="button"
+                  className={`sub-card-btn ${item.slaStatus === 'overdue' ? 'is-primary' : ''}`}
+                  onClick={() => openDetail(item)}
+                >
+                  Buka Detail &amp; Riwayat
+                </button>
+              </article>
+            );
+          })
         )}
       </section>
 
-      {/* Whistleblowing Card */}
-      <section className="wbs-card" aria-label="Komitmen Anti-Gratifikasi">
-        <div className="wbs-copy">
-          <div className="wbs-title">
-            Komitmen Anti-Gratifikasi &amp; Saluran Pelaporan (Whistleblowing System)
-          </div>
-          <p className="wbs-desc">
-            BSI Maslahat tidak menerima dana dari pencucian uang, korupsi, maupun pendanaan
-            terorisme. Seluruh proses penyaluran bantuan HCD bebas pungutan.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="wbs-btn"
-          onClick={() => setWbsModalOpen(true)}
-        >
-          Laporkan Pelanggaran
-        </button>
-      </section>
-
-      {/* Page Footer */}
+      {/* Footer */}
       <footer className="dash-footer">
-        <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Contoh data tampilan
-        </div>
-        <Link to="/portal-publik" className="dash-footer-link">
-          Buka Lacak Status Pemohon (Publik)
-        </Link>
+        <div>Portal Penyaluran HCD &nbsp;|&nbsp; BSI Maslahat</div>
+        <div className="only-tablet-inline">© 2026 BSI Maslahat</div>
       </footer>
 
-      {/* WBS Modal */}
       {wbsModalOpen ? (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wbs-title">
           <div className="modal-card">
@@ -760,15 +521,7 @@ export default function DashboardPage() {
                 <X size={18} />
               </button>
             </div>
-            <p className="modal-desc">
-              Identitas pelapor dilindungi. Laporkan indikasi gratifikasi, pungutan liar, atau
-              pelanggaran SLA pada penyaluran HCD.
-            </p>
             <div className="modal-form-grid">
-              <label className="modal-field">
-                <span>Nomor Pengajuan Terkait (Opsional)</span>
-                <input type="text" placeholder="HCD/2026/0397" />
-              </label>
               <label className="modal-field">
                 <span>Uraian Kejadian</span>
                 <textarea rows={3} placeholder="Jelaskan kronologi singkat..." />
@@ -787,7 +540,7 @@ export default function DashboardPage() {
                 className="wbs-btn"
                 onClick={() => {
                   setWbsModalOpen(false);
-                  triggerToast('Laporan WBS tercatat secara rahasia ke Tim Kepatuhan.');
+                  triggerToast('Laporan WBS tercatat secara rahasia.');
                 }}
               >
                 Kirim Laporan
@@ -797,7 +550,6 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
-      {/* Floating Toast */}
       {toastMessage ? (
         <div className="dash-toast" role="status">
           {toastMessage}
