@@ -1,75 +1,100 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { adminApi, getAccessToken } from '../services/api';
+import { adminApi } from '../services/api';
+import { ROLE_LABELS, formatDate, hasAnyRole, roleLabelOf } from '../lib/hcd';
 import '../styles/ops-pages.css';
 
 export default function ProfilPage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { appendAudit } = useHcd();
+  const { users, usersById, unitsById, refresh } = useHcd();
 
-  const [startDate, setStartDate] = useState('20 Nov 2026');
-  const [endDate, setEndDate] = useState('22 Nov 2026');
-  const [delegateTo, setDelegateTo] = useState('Amil Citra Sari (Asmen Cadangan CRG)');
-  const [onLeave, setOnLeave] = useState(false);
-  const [photoLabel, setPhotoLabel] = useState('');
-  const [toastMsg, setToastMsg] = useState('');
+  const record = user?.id ? usersById.get(user.id) : null;
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3000);
-  };
+  const [form, setForm] = useState({
+    availabilityStatus: 'ACTIVE',
+    leaveUntil: '',
+    delegateUserId: ''
+  });
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
-  const handlePhotoUpload = () => {
-    setPhotoLabel('Foto profil diperbarui (avatar-amil.png)');
-    showToast('Foto profil berhasil dipilih dan siap disimpan.');
-  };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    const nextLeave = !onLeave;
-    if (getAccessToken() && user?.id && user.id !== 'demo-user-1') {
-      try {
-        await adminApi.updateUserLeave(user.id, {
-          availabilityStatus: nextLeave ? 'ON_LEAVE' : 'ACTIVE',
-          leaveUntil: nextLeave ? '2026-11-22' : null,
-          delegateUserId: null
-        });
-      } catch (err) {
-        showToast(err?.message || 'Gagal memperbarui status cuti ke server.');
-        return;
-      }
-    }
-    setOnLeave(nextLeave);
-    appendAudit({
-      actor: user?.name || 'Amil Erawan',
-      module: 'Profil & Alih Tugas',
-      category: 'USER',
-      detail: `${user?.name || 'Amil Erawan'} mengaktifkan delegasi tugas cuti (${startDate} – ${endDate}) ke ${delegateTo}.`,
-      result: 'Sukses',
-      tone: 'mint',
+  useEffect(() => {
+    setForm({
+      availabilityStatus: record?.availabilityStatus || 'ACTIVE',
+      leaveUntil: record?.leaveUntil || '',
+      delegateUserId: record?.delegateUserId || ''
     });
-    showToast(
-      `Perubahan profil & delegasi ke ${delegateTo} disimpan (${startDate} - ${endDate}).`
-    );
-  };
+  }, [record?.availabilityStatus, record?.leaveUntil, record?.delegateUserId]);
 
-  const handleResetForm = () => {
-    setStartDate('20 Nov 2026');
-    setEndDate('22 Nov 2026');
-    setDelegateTo('Amil Citra Sari (Asmen Cadangan CRG)');
-    setOnLeave(false);
-    setPhotoLabel('');
-    showToast('Perubahan belum disimpan dibatalkan.');
-  };
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
+  }
 
-  const handleLogout = () => {
+  const unitName = useMemo(() => {
+    if (record?.unitId && unitsById.get(record.unitId)) {
+      return unitsById.get(record.unitId).name;
+    }
+    if (user?.unit) return user.unit.name || user.unit.code || '—';
+    return '—';
+  }, [record?.unitId, unitsById, user?.unit]);
+
+  const roleText = useMemo(() => {
+    const codes = user?.roleCodes || [];
+    if (codes.length === 0) return 'Belum ada peran';
+    return codes.map((code) => ROLE_LABELS[code] || code).join(' · ');
+  }, [user?.roleCodes]);
+
+  const delegates = useMemo(
+    () =>
+      users.filter(
+        (row) =>
+          row.id !== user?.id &&
+          row.isActive !== false &&
+          (row.roleCodes || []).some((code) => (user?.roleCodes || []).includes(code))
+      ),
+    [users, user?.id, user?.roleCodes]
+  );
+
+  const onLeave = form.availabilityStatus === 'ON_LEAVE';
+
+  async function handleSave(event) {
+    event.preventDefault();
+    if (!user?.id) return;
+    if (onLeave && !form.leaveUntil) {
+      setActionError('Tanggal berakhir cuti wajib diisi.');
+      return;
+    }
+    setSaving(true);
+    setActionError(null);
+    try {
+      await adminApi.updateUserLeave(user.id, {
+        availabilityStatus: form.availabilityStatus,
+        leaveUntil: form.leaveUntil || null,
+        delegateUserId: form.delegateUserId || null
+      });
+      await refresh({ silent: true });
+      showToast(
+        onLeave
+          ? `Mode cuti aktif sampai ${formatDate(form.leaveUntil)}. Disposisi baru dialihkan.`
+          : 'Status kehadiran kembali aktif.'
+      );
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menyimpan status kehadiran.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleLogout() {
     logout();
     navigate('/login');
-  };
+  }
 
   return (
     <div className="ops-page">
@@ -77,64 +102,66 @@ export default function ProfilPage() {
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
           <ArrowLeft size={14} /> Kembali ke Dashboard
         </button>
+        <button type="button" className="ops-btn-danger-outline" onClick={handleLogout}>
+          <LogOut size={13} /> Logout
+        </button>
       </div>
-
-      <h1 className="ops-title ops-only-tablet-desktop">Profil Staff &amp; Alih Tugas</h1>
-
-      {toastMsg && (
-        <div
-          style={{
-            padding: '10px 14px',
-            borderRadius: '9px',
-            backgroundColor: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#0f766e',
-            fontSize: '12.5px',
-            fontWeight: 600,
-          }}
-        >
-          {toastMsg}
-        </div>
-      )}
 
       <div>
-        <h1 className="ops-title ops-only-tablet-desktop" style={{ display: 'none' }}>
-          Profil
-        </h1>
+        <h1 className="ops-title">Profil Staf &amp; Status Kehadiran</h1>
+        <p className="ops-subtitle">
+          Status cuti memengaruhi penugasan PIC: petugas yang cuti tidak dapat menerima disposisi
+          baru (mesin menjawab PIC_UNAVAILABLE).
+        </p>
       </div>
+
+      {toast ? (
+        <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
+          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.message}</span>
+        </div>
+      ) : null}
+
+      {actionError ? (
+        <div className="ops-toast is-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{actionError}</span>
+        </div>
+      ) : null}
 
       <div className="prof-grid">
         <section className="prof-card">
           <div className="prof-identity">
             <div className="prof-avatar" aria-hidden="true">
-              {user?.initials || 'AE'}
+              {user?.initials || 'SH'}
             </div>
             <div>
-              <h2 className="prof-name">{user?.name || 'Amil Erawan'}</h2>
-              <div className="prof-role">Asisten Manager Unit CRG</div>
-              <div className="prof-email">{user?.email || 'amil.erawan@bsimaslahat.or.id'}</div>
+              <h2 className="prof-name">{user?.name || 'Staf HCD'}</h2>
+              <div className="prof-role">{roleLabelOf(user)}</div>
+              <div className="prof-email">{user?.email || '—'}</div>
             </div>
           </div>
 
-          <button type="button" className="ops-btn-outline" onClick={handlePhotoUpload}>
-            Ganti Foto Profil (JPG / PNG Maks. 2MB)
-          </button>
-          {photoLabel && (
-            <div style={{ fontSize: 11.5, color: '#0d9488', fontWeight: 600 }}>{photoLabel}</div>
-          )}
-
           <div className="prof-meta-list">
             <div className="prof-meta-row">
-              <span>Unit Kerja</span>
-              <strong>Care &amp; Rescue Group (CRG)</strong>
+              <span>Unit kerja</span>
+              <strong>{unitName}</strong>
             </div>
             <div className="prof-meta-row">
-              <span>Peran RBAC</span>
-              <strong>Asmen Unit (T3, T4, T6, T8, T9)</strong>
+              <span>Peran (roleCodes)</span>
+              <strong>{roleText}</strong>
+            </div>
+            <div className="prof-meta-row">
+              <span>Status kehadiran</span>
+              <strong className={onLeave ? 'is-amber' : 'is-teal'}>
+                {onLeave ? `Cuti sampai ${formatDate(form.leaveUntil)}` : 'Aktif'}
+              </strong>
             </div>
             <div className="prof-meta-row">
               <span>Autentikasi</span>
-              <strong className="is-teal">Microsoft 365 SSO Aktif</strong>
+              <strong className="is-teal">
+                <ShieldCheck size={12} /> Bearer token + refresh cookie
+              </strong>
             </div>
           </div>
 
@@ -145,32 +172,26 @@ export default function ProfilPage() {
               style={{ gridColumn: '1 / -1' }}
               onClick={() => navigate('/reset-password')}
             >
-              Ubah Password
-            </button>
-            <button
-              type="button"
-              className="ops-btn-danger-outline ops-only-tablet-desktop"
-              style={{ gridColumn: '1 / -1', justifyContent: 'center' }}
-              onClick={handleLogout}
-            >
-              Logout
+              Ubah Kata Sandi
             </button>
           </div>
         </section>
 
         <section className="prof-card">
-          <h2 className="rep-panel-title">Status Kehadiran &amp; Delegasi Tugas (Cuti)</h2>
+          <h2 className="rep-panel-title">Status Kehadiran &amp; Delegasi Tugas</h2>
 
           <div className={`prof-status-banner ${onLeave ? 'is-leave' : ''}`}>
             <div>
               <div className="ops-strong" style={{ color: onLeave ? '#b45309' : '#0f766e' }}>
                 {onLeave
-                  ? `Status Saat Ini: Mode Cuti (${startDate} – ${endDate})`
-                  : 'Status Saat Ini: Aktif Bekerja'}
+                  ? `Mode cuti sampai ${formatDate(form.leaveUntil)}`
+                  : 'Aktif menerima penugasan'}
               </div>
               <div className="ops-subline" style={{ color: onLeave ? '#b45309' : '#0f766e' }}>
                 {onLeave
-                  ? `Disposisi & pengingat SLA dialihkan otomatis ke ${delegateTo}`
+                  ? form.delegateUserId
+                    ? `Tugas dialihkan ke ${usersById.get(form.delegateUserId)?.fullName || 'petugas pengganti'}`
+                    : 'Belum ada petugas pengganti yang dipilih'
                   : 'Siap menerima disposisi & review berkas harian'}
               </div>
             </div>
@@ -180,50 +201,58 @@ export default function ProfilPage() {
           </div>
 
           <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="prof-date-grid">
-              <div className="ops-field">
-                <label className="ops-field-label">Tanggal Mulai Cuti</label>
-                <input
-                  type="text"
-                  className="ops-field-input"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-
-              <div className="ops-field">
-                <label className="ops-field-label">Tanggal Selesai Cuti</label>
-                <input
-                  type="text"
-                  className="ops-field-input"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-            </div>
-
             <div className="ops-field">
-              <label className="ops-field-label">Delegasikan Tugas Otomatis saat Cuti ke</label>
+              <label className="ops-field-label">Status</label>
               <select
                 className="ops-field-select"
-                value={delegateTo}
-                onChange={(e) => setDelegateTo(e.target.value)}
+                value={form.availabilityStatus}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, availabilityStatus: e.target.value }))
+                }
               >
-                <option value="Amil Citra Sari (Asmen Cadangan CRG)">
-                  Amil Citra Sari (Asmen Cadangan CRG)
-                </option>
-                <option value="Amil Raka (Asmen Unit CAG)">
-                  Amil Raka (Asmen Unit CAG)
-                </option>
-                <option value="Pak Hendra (Manager Tim DBG)">
-                  Pak Hendra (Manager Tim DBG)
-                </option>
+                <option value="ACTIVE">Aktif — dapat menerima penugasan</option>
+                <option value="ON_LEAVE">Cuti — tidak dapat menerima penugasan</option>
               </select>
             </div>
 
+            {onLeave ? (
+              <div className="prof-date-grid">
+                <div className="ops-field">
+                  <label className="ops-field-label">Cuti sampai</label>
+                  <input
+                    type="date"
+                    className="ops-field-input"
+                    value={form.leaveUntil || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, leaveUntil: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="ops-field">
+                  <label className="ops-field-label">Delegasi tugas ke</label>
+                  <select
+                    className="ops-field-select"
+                    value={form.delegateUserId}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, delegateUserId: e.target.value }))
+                    }
+                  >
+                    <option value="">— tanpa delegasi —</option>
+                    {delegates.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.fullName} — {(row.roleCodes || []).map((c) => ROLE_LABELS[c] || c).join(', ')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ) : null}
+
             <div className="prof-info-box">
-              Selama Mode Cuti aktif, seluruh disposisi baru dan pengingat SLA Overdue dialihkan
-              otomatis ke staf pengganti dan tercatat di Audit Log.
+              Perubahan status dicatat di audit log server. Petugas yang cuti dilewati saat
+              pemilihan PIC pada Tahap 3–4.
+              {hasAnyRole(user, ['SUPER_ADMIN', 'ADMIN_BSIM'])
+                ? ' Sebagai admin, Anda juga dapat mengubah status staf lain dari halaman Pengguna.'
+                : ''}
             </div>
 
             <div className="prof-actions-footer">
@@ -231,29 +260,27 @@ export default function ProfilPage() {
                 type="submit"
                 className="ops-btn-primary"
                 style={{ flex: 1, minWidth: 220, height: 40 }}
+                disabled={saving}
               >
-                Simpan Perubahan Profil &amp; Cuti
+                {saving ? 'Menyimpan…' : 'Simpan status kehadiran'}
               </button>
               <button
                 type="button"
                 className="ops-btn-outline"
                 style={{ height: 40, padding: '0 20px' }}
-                onClick={handleResetForm}
+                onClick={() =>
+                  setForm({
+                    availabilityStatus: record?.availabilityStatus || 'ACTIVE',
+                    leaveUntil: record?.leaveUntil || '',
+                    delegateUserId: record?.delegateUserId || ''
+                  })
+                }
               >
-                Batal
+                Reset
               </button>
             </div>
           </form>
         </section>
-
-        <button
-          type="button"
-          className="ops-btn-danger-outline ops-only-mobile"
-          style={{ width: '100%', height: 42, justifyContent: 'center' }}
-          onClick={handleLogout}
-        >
-          Logout Akun Staff BSIM
-        </button>
       </div>
     </div>
   );

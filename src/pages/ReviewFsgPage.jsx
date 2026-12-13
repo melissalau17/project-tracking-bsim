@@ -1,27 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { ChevronDown, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
-import { financeApi, getAccessToken } from '../services/api';
-import { EmptyStateCard } from '../components/UiStateCards';
+import { financeApi } from '../services/api';
+import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
+import Modal from '../components/Modal';
+import { formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
 import '../styles/review-fsg.css';
-
-const FILTER_PILLS = [
-  { key: 'ALL', label: 'Semua (5)' },
-  { key: 'WAIT', label: 'Menunggu Review' },
-  { key: 'PASSED', label: 'Lolos Review DBG' },
-  { key: 'REVISION', label: 'Revisi ke Asmen' },
-  { key: 'HANDED_OFF', label: 'Diajukan ke FSG' },
-  { key: 'PROCESSING', label: 'Proses Pencairan' },
-  { key: 'PAID', label: 'Sudah Cair (PAID)' }
-];
 
 export default function ReviewFsgPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { submissions, updateFsgStatus } = useHcd();
+  const {
+    submissions,
+    handOffFsg,
+    markDisbursed,
+    verifyDocs,
+    loading,
+    error,
+    refresh
+  } = useHcd();
   const outletCtx = useOutletContext() || {};
   const globalSearch = (outletCtx.globalSearch || '').trim().toLowerCase();
 
@@ -31,54 +30,15 @@ export default function ReviewFsgPage() {
   const [statusTab, setStatusTab] = useState('ALL');
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importPreview, setImportPreview] = useState(null);
+  const [importRows, setImportRows] = useState([]);
+  const [importFilename, setImportFilename] = useState('');
+  const [importError, setImportError] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
+  const fileRef = useRef(null);
 
-  async function handlePreviewBaiqcore() {
-    const sampleRows = [
-      {
-        'Nomor Surat': 'HCD/2026/0397',
-        Status: 'Cair',
-        Nominal: '85000000',
-        Tanggal: '2026-12-08',
-        Referensi: 'REF-0397'
-      }
-    ];
-    try {
-      if (getAccessToken()) {
-        const res = await financeApi.previewImport('baiqcore.csv', sampleRows);
-        setImportPreview(res);
-        showToast('Pratinjau import Baiqcore berhasil dibuat.');
-        return;
-      }
-    } catch (err) {
-      showToast(err?.message || 'Gagal mempratinjau file Baiqcore.');
-      return;
-    }
-    setImportPreview({
-      id: 'preview-local',
-      status: 'PREVIEW',
-      totalRows: 1,
-      matchedRows: 1,
-      updatedRows: 1
-    });
-  }
-
-  async function handleCommitBaiqcore() {
-    if (!importPreview) return;
-    try {
-      if (getAccessToken() && importPreview.id !== 'preview-local') {
-        const res = await financeApi.commitImport(importPreview.id);
-        showToast(`Commit Baiqcore selesai (${res?.updatedRows ?? 0} baris PAID).`);
-      } else {
-        await updateFsgStatus('HCD/2026/0397', 'PAID', user.name);
-        showToast('Commit Baiqcore (demo): status diperbarui ke Sudah Cair (PAID).');
-      }
-      setImportModalOpen(false);
-      setImportPreview(null);
-    } catch (err) {
-      showToast(err?.message || 'Gagal commit import Baiqcore (409).');
-    }
-  }
+  const canReviewDocs = hasAnyRole(user, ['DBG_OFFICER']);
+  const canMarkPaid = hasAnyRole(user, ['FSG_OFFICER']);
 
   function showToast(msg) {
     setToastMsg(msg);
@@ -87,41 +47,127 @@ export default function ReviewFsgPage() {
     }, 3200);
   }
 
+  /** Reads a Baiqcore CSV export into the string-to-string rows the API expects. */
+  async function handleFileSelected(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportError(null);
+    setImportPreview(null);
+    try {
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter((line) => line.trim().length);
+      if (lines.length < 2) {
+        setImportError('Berkas CSV harus memiliki baris header dan minimal satu baris data.');
+        return;
+      }
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      const headers = lines[0].split(delimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
+      const rows = lines.slice(1).map((line) => {
+        const cells = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
+        const row = {};
+        headers.forEach((header, index) => {
+          row[header] = cells[index] ?? '';
+        });
+        return row;
+      });
+      setImportFilename(file.name);
+      setImportRows(rows);
+    } catch {
+      setImportError('Berkas tidak dapat dibaca. Pastikan format CSV Baiqcore.');
+    }
+  }
+
+  async function handlePreviewBaiqcore() {
+    if (!importRows.length) {
+      setImportError('Pilih berkas CSV Baiqcore terlebih dahulu.');
+      return;
+    }
+    setBusy(true);
+    setImportError(null);
+    try {
+      const res = await financeApi.previewImport(importFilename || 'baiqcore.csv', importRows);
+      setImportPreview(res);
+      showToast(
+        `Pratinjau dibuat: ${res.totalRows} baris, ${res.matchedRows} cocok, ${res.updatedRows} akan diperbarui.`
+      );
+    } catch (err) {
+      setImportError(err?.message || 'Gagal mempratinjau file Baiqcore.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCommitBaiqcore() {
+    if (!importPreview?.id) return;
+    setBusy(true);
+    try {
+      const res = await financeApi.commitImport(importPreview.id);
+      showToast(`Commit Baiqcore selesai (${res?.updatedRows ?? 0} baris diterapkan).`);
+      setImportModalOpen(false);
+      setImportPreview(null);
+      setImportRows([]);
+      setImportFilename('');
+      await refresh({ silent: true });
+    } catch (err) {
+      setImportError(err?.message || 'Gagal commit import Baiqcore.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runAction(fn, message, errorMessage) {
+    setBusy(true);
+    try {
+      await fn();
+      showToast(message);
+    } catch (err) {
+      showToast(err?.message || errorMessage);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const rows = useMemo(() => {
-    const targetIds = ['HCD/2026/0397', 'HCD/2026/0485', 'HCD/2026/0372', 'HCD/2026/0419', 'HCD/2026/0358'];
     const base = submissions.filter(
-      (item) => targetIds.includes(item.id) || (item.stage >= 9 && !item.rejected)
+      (item) =>
+        item.recordStatus === 'ACTIVE' &&
+        (item.stage === 10 || (item.financeStatus && item.financeStatus !== 'NONE'))
     );
-    const ordered = [...base].sort((a, b) => {
-      const ia = targetIds.indexOf(a.id);
-      const ib = targetIds.indexOf(b.id);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
 
     const q = (query || globalSearch).trim().toLowerCase();
-    return ordered.filter((item) => {
+    return base.filter((item) => {
       if (unitFilter !== 'ALL' && item.unitCode !== unitFilter) return false;
       if (slaFilter === 'OVERDUE' && item.slaStatus !== 'overdue') return false;
-      if (slaFilter === 'STOPPED' && !item.completed) return false;
+      if (slaFilter === 'STOPPED' && item.financeStatus === 'NONE') return false;
 
-      const fsg = item.fsgStatus || 'NONE';
-      if (statusTab === 'WAIT' && item.stage !== 9) return false;
+      const fsg = item.financeStatus || 'NONE';
+      if (statusTab === 'WAIT' && item.stage !== 10) return false;
       if (statusTab === 'PASSED' && fsg !== 'NONE') return false;
-      if (statusTab === 'REVISION' && item.id !== 'HCD/2026/0419') return false;
       if (statusTab === 'HANDED_OFF' && fsg !== 'HANDED_OFF') return false;
       if (statusTab === 'PROCESSING' && fsg !== 'PROCESSING') return false;
       if (statusTab === 'PAID' && fsg !== 'PAID') return false;
 
       if (q) {
-        const hay = `${item.id} ${item.applicant} ${item.unitCode}`.toLowerCase();
+        const hay = `${item.displayNo} ${item.applicantName} ${item.unitCode || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   }, [submissions, query, globalSearch, unitFilter, slaFilter, statusTab]);
 
+  const filterPills = useMemo(
+    () => [
+      { key: 'ALL', label: `Semua (${submissions.filter((s) => s.recordStatus === 'ACTIVE' && (s.stage === 10 || s.financeStatus !== 'NONE')).length})` },
+      { key: 'WAIT', label: `Menunggu Review (${submissions.filter((s) => s.recordStatus === 'ACTIVE' && s.stage === 10 && s.financeStatus === 'NONE').length})` },
+      { key: 'HANDED_OFF', label: `Diajukan ke FSG (${submissions.filter((s) => s.financeStatus === 'HANDED_OFF').length})` },
+      { key: 'PROCESSING', label: `Proses Pencairan (${submissions.filter((s) => s.financeStatus === 'PROCESSING').length})` },
+      { key: 'PAID', label: `Sudah Cair (${submissions.filter((s) => s.financeStatus === 'PAID').length})` }
+    ],
+    [submissions]
+  );
+
   function openDetail(item) {
-    navigate(`/pengajuan/${toSubmissionSlug(item.id)}`);
+    navigate(`/pengajuan/${item.slug}`);
   }
 
   function resetFilters() {
@@ -132,12 +178,12 @@ export default function ReviewFsgPage() {
   }
 
   function renderFsgBadge(item) {
-    const fsg = item.fsgStatus || 'NONE';
+    const fsg = item.financeStatus || 'NONE';
     if (fsg === 'PAID') {
       return {
         pill: 'Sudah Cair (PAID)',
         pillClass: 'is-green',
-        sub: 'MARK_DISBURSED • SLA Berhenti',
+        sub: 'MARK_DISBURSED · SLA berhenti',
         subClass: 'is-green-text'
       };
     }
@@ -145,7 +191,7 @@ export default function ReviewFsgPage() {
       return {
         pill: 'Proses Pencairan (PROCESSING)',
         pillClass: 'is-amber',
-        sub: 'Status keuangan (Non-SLA)',
+        sub: 'Status keuangan (tanpa SLA)',
         subClass: ''
       };
     }
@@ -160,7 +206,7 @@ export default function ReviewFsgPage() {
     return {
       pill: 'Belum Diajukan (NONE)',
       pillClass: 'is-gray',
-      sub: item.slaStatus === 'overdue' ? 'SLA T10 Overdue (29 Okt WIB)' : 'Jatuh tempo 13 Nov WIB',
+      sub: item.stageDueDate ? `Jatuh tempo ${formatDate(item.stageDueDate)}` : 'Belum diajukan ke FSG',
       subClass: item.slaStatus === 'overdue' ? 'is-red-text' : ''
     };
   }
@@ -230,7 +276,7 @@ export default function ReviewFsgPage() {
 
         <div className="fsg-pills-row">
           <span className="fsg-pills-label fsg-only-desktop-inline">HASIL REVIEW &amp; FSG:</span>
-          {FILTER_PILLS.map((p) => (
+          {filterPills.map((p) => (
             <button
               key={p.key}
               type="button"
@@ -245,7 +291,24 @@ export default function ReviewFsgPage() {
 
       {/* Desktop Table */}
       <section className="fsg-table-card fsg-only-desktop-block" aria-label="Tabel Review Berkas Tahap 10">
-        {rows.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '16px' }}>
+            <LoadingStateCard
+              title="Memuat berkas Tahap 10…"
+              description="Mengambil surat tahap 10 dan status pencairan FSG."
+              progress={44}
+            />
+          </div>
+        ) : error ? (
+          <div style={{ padding: '16px' }}>
+            <ErrorStateCard
+              title="Berkas gagal dimuat"
+              description={error}
+              actionLabel="Coba Lagi"
+              onRetry={refresh}
+            />
+          </div>
+        ) : rows.length === 0 ? (
           <div style={{ padding: '16px' }}>
             <EmptyStateCard onReset={resetFilters} />
           </div>
@@ -263,8 +326,7 @@ export default function ReviewFsgPage() {
               </thead>
               <tbody>
                 {rows.map((item) => {
-                  const isRevision = item.id === 'HCD/2026/0419';
-                  const fsg = item.fsgStatus || 'NONE';
+                  const fsg = item.financeStatus || 'NONE';
                   const badge = renderFsgBadge(item);
 
                   return (
@@ -275,28 +337,24 @@ export default function ReviewFsgPage() {
                           className="fsg-id-link"
                           onClick={() => openDetail(item)}
                         >
-                          {item.id}
+                          {item.displayNo}
                         </button>
-                        <div className="fsg-applicant-name">{item.applicant}</div>
+                        <div className="fsg-applicant-name">{item.applicantName}</div>
                       </td>
                       <td>
                         <div className="fsg-unit-sub">
-                          Unit {item.unitCode} • {item.entryDate} WIB
+                          Unit {item.unitCode || '—'} • {formatDate(item.receivedDate)}
                         </div>
-                        <div className="fsg-amount">{item.amount}</div>
+                        <div className="fsg-amount">{formatRupiah(item.requestedAmount)}</div>
                       </td>
                       <td>
-                        <span
-                          className={`fsg-status-pill ${isRevision ? 'is-amber' : 'is-green'}`}
-                        >
-                          {isRevision ? 'Revisi ke Asmen (T9)' : 'Lolos Review DBG'}
+                        <span className="fsg-status-pill is-green">
+                          {item.stage === 10 ? 'Di Tahap 10: Review Berkas' : 'Lolos Review DBG'}
                         </span>
                         <div className="fsg-sub-note">
-                          {isRevision
-                            ? 'Perlu pembaruan dokumen Asmen'
-                            : item.documents?.[4]?.meta
-                            ? `Rekening ${item.documents[4].meta} terverifikasi`
-                            : 'Terverifikasi DBG (Tahap 10)'}
+                          {item.disbursementNo
+                            ? `No. penyaluran ${item.disbursementNo}`
+                            : 'No. penyaluran belum tersimpan'}
                         </div>
                       </td>
                       <td>
@@ -305,66 +363,38 @@ export default function ReviewFsgPage() {
                       </td>
                       <td>
                         <div className="fsg-action-group">
-                          {isRevision ? (
-                            <button
-                              type="button"
-                              className="fsg-btn-outline-sm"
-                              onClick={() => openDetail(item)}
-                            >
-                              Buka Detail
-                            </button>
-                          ) : fsg === 'NONE' ? (
+                          {fsg === 'NONE' && item.stage === 10 ? (
                             <>
                               <button
                                 type="button"
                                 className="fsg-btn-primary-sm"
-                                onClick={() => {
-                                  updateFsgStatus(item.id, 'HANDED_OFF', user.name);
-                                  showToast(`${item.id} diajukan ke FSG (HANDED_OFF).`);
-                                }}
+                                disabled={!canReviewDocs || busy}
+                                onClick={() =>
+                                  runAction(
+                                    () => handOffFsg(item.id),
+                                    `${item.displayNo} diajukan ke FSG (HANDED_OFF).`,
+                                    'Gagal mengajukan ke FSG.'
+                                  )
+                                }
                               >
                                 Ajukan ke FSG
                               </button>
                               <button
                                 type="button"
                                 className="fsg-btn-outline-sm"
-                                onClick={() => openDetail(item)}
+                                disabled={!canReviewDocs || busy}
+                                onClick={() =>
+                                  runAction(
+                                    () => verifyDocs(item.id),
+                                    `${item.displayNo} dikembalikan ke Tahap 9 untuk perbaikan berkas.`,
+                                    'Gagal mengembalikan berkas.'
+                                  )
+                                }
                               >
-                                Detail
+                                Kembalikan (T9)
                               </button>
                             </>
-                          ) : fsg === 'HANDED_OFF' ? (
-                            <>
-                              <button
-                                type="button"
-                                className="fsg-btn-teal-outline-sm"
-                                onClick={() => {
-                                  updateFsgStatus(item.id, 'PROCESSING', user.name);
-                                  showToast(`${item.id} diperbarui ke Proses Pencairan (PROCESSING).`);
-                                }}
-                              >
-                                Proses Cair
-                              </button>
-                              <button
-                                type="button"
-                                className="fsg-btn-outline-sm"
-                                onClick={() => openDetail(item)}
-                              >
-                                Detail
-                              </button>
-                            </>
-                          ) : fsg === 'PROCESSING' ? (
-                            <button
-                              type="button"
-                              className="fsg-btn-primary-sm"
-                              onClick={() => {
-                                updateFsgStatus(item.id, 'PAID', user.name);
-                                showToast(`${item.id} ditandai Sudah Cair (PAID).`);
-                              }}
-                            >
-                              Tandai Sudah Cair
-                            </button>
-                          ) : (
+                          ) : fsg === 'PAID' ? (
                             <button
                               type="button"
                               className="fsg-btn-outline-sm"
@@ -372,6 +402,32 @@ export default function ReviewFsgPage() {
                             >
                               Lihat Riwayat
                             </button>
+                          ) : (
+                            <>
+                              {canMarkPaid ? (
+                                <button
+                                  type="button"
+                                  className="fsg-btn-primary-sm"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    runAction(
+                                      () => markDisbursed(item.id),
+                                      `${item.displayNo} ditandai Sudah Cair (PAID).`,
+                                      'Gagal menandai pencairan.'
+                                    )
+                                  }
+                                >
+                                  Tandai Sudah Cair
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="fsg-btn-outline-sm"
+                                onClick={() => openDetail(item)}
+                              >
+                                Detail
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -397,89 +453,106 @@ export default function ReviewFsgPage() {
 
       {/* Mobile & Tablet Card Stack */}
       <section className="fsg-cards-responsive fsg-only-mobile-tablet" aria-label="Daftar Kartu FSG">
-        {rows.length === 0 ? (
+        {loading ? (
+          <LoadingStateCard
+            title="Memuat berkas Tahap 10…"
+            description="Mengambil surat tahap 10 dan status pencairan FSG."
+            progress={44}
+          />
+        ) : error ? (
+          <ErrorStateCard
+            title="Berkas gagal dimuat"
+            description={error}
+            actionLabel="Coba Lagi"
+            onRetry={refresh}
+          />
+        ) : rows.length === 0 ? (
           <EmptyStateCard onReset={resetFilters} />
         ) : (
           rows.map((item) => {
-            const isRevision = item.id === 'HCD/2026/0419';
-            const fsg = item.fsgStatus || 'NONE';
+            const fsg = item.financeStatus || 'NONE';
             const badge = renderFsgBadge(item);
             return (
               <article key={item.id} className="fsg-mobile-card">
                 <div className="fsg-mc-top">
                   <div className="fsg-mc-id">
-                    <span>{item.id}</span>
+                    <span>{item.displayNo}</span>
                     <span className="fsg-mc-sep">|</span>
                     <span className="fsg-mc-meta">
-                      {item.unitCode} · {item.amount}
+                      {item.unitCode || '—'} · {formatRupiah(item.requestedAmount)}
                     </span>
                   </div>
-                  <span className={`fsg-status-pill ${badge.pillClass}`}>
-                    {isRevision
-                      ? 'Revisi ke Asmen (T9)'
-                      : fsg === 'NONE'
-                      ? 'Lolos Review DBG · Siap ke FSG'
-                      : badge.pill}
-                  </span>
+                  <span className={`fsg-status-pill ${badge.pillClass}`}>{badge.pill}</span>
                 </div>
 
-                <h3 className="fsg-mc-title">{item.applicant}</h3>
+                <h3 className="fsg-mc-title">{item.applicantName}</h3>
                 <p className="fsg-mc-sub">
                   {fsg === 'PAID'
-                    ? 'Update manual MARK_DISBURSED selesai · SLA berhenti · Riwayat permanen di Audit Log'
+                    ? 'Sudah cair (PAID) · SLA berhenti · riwayat permanen di audit log'
                     : fsg === 'PROCESSING'
-                    ? 'Lolos Review DBG · Sedang diproses pencairan FSG (Non-SLA) · Siap ditandai Sudah Cair'
+                    ? 'Sedang diproses pencairan FSG (tanpa SLA)'
                     : fsg === 'HANDED_OFF'
-                    ? `Lolos Review DBG · Rekening ${item.documents?.[4]?.meta || 'BSI **** 4410'} terverifikasi · SLA berhenti (HAND_OFF_FSG)`
-                    : `Status FSG: Belum Diajukan (NONE) · Rekening ${item.documents?.[4]?.meta || 'BSI **** 8821'} terverifikasi · ${badge.sub}`}
+                    ? 'Diserahkan ke FSG (HAND_OFF_FSG) · SLA berhenti'
+                    : `Tahap 10 · ${badge.sub}`}
                 </p>
 
-                {fsg !== 'PAID' && (
-                  <div className="fsg-mc-actions">
-                    {fsg === 'NONE' ? (
+                <div className="fsg-mc-actions">
+                  {fsg === 'NONE' && item.stage === 10 ? (
+                    <>
                       <button
                         type="button"
                         className="fsg-btn-primary-sm"
-                        onClick={() => {
-                          updateFsgStatus(item.id, 'HANDED_OFF', user.name);
-                          showToast(`${item.id} diajukan ke FSG (HANDED_OFF).`);
-                        }}
+                        disabled={!canReviewDocs || busy}
+                        onClick={() =>
+                          runAction(
+                            () => handOffFsg(item.id),
+                            `${item.displayNo} diajukan ke FSG (HANDED_OFF).`,
+                            'Gagal mengajukan ke FSG.'
+                          )
+                        }
                       >
                         Ajukan ke FSG
                       </button>
-                    ) : fsg === 'HANDED_OFF' ? (
                       <button
                         type="button"
-                        className="fsg-btn-teal-outline-sm"
-                        onClick={() => {
-                          updateFsgStatus(item.id, 'PROCESSING', user.name);
-                          showToast(`${item.id} diperbarui ke Proses Pencairan (PROCESSING).`);
-                        }}
+                        className="fsg-btn-outline-sm"
+                        disabled={!canReviewDocs || busy}
+                        onClick={() =>
+                          runAction(
+                            () => verifyDocs(item.id),
+                            `${item.displayNo} dikembalikan ke Tahap 9.`,
+                            'Gagal mengembalikan berkas.'
+                          )
+                        }
                       >
-                        Proses Cair (PROCESSING)
+                        Kembalikan (T9)
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="fsg-btn-primary-sm"
-                        onClick={() => {
-                          updateFsgStatus(item.id, 'PAID', user.name);
-                          showToast(`${item.id} ditandai Sudah Cair (PAID).`);
-                        }}
-                      >
-                        Tandai Sudah Cair (PAID)
-                      </button>
-                    )}
-
+                    </>
+                  ) : fsg !== 'PAID' && canMarkPaid ? (
                     <button
                       type="button"
-                      className="fsg-btn-outline-sm"
-                      onClick={() => openDetail(item)}
+                      className="fsg-btn-primary-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        runAction(
+                          () => markDisbursed(item.id),
+                          `${item.displayNo} ditandai Sudah Cair (PAID).`,
+                          'Gagal menandai pencairan.'
+                        )
+                      }
                     >
-                      {fsg === 'NONE' ? 'Buka Detail' : 'Detail'}
+                      Tandai Sudah Cair (PAID)
                     </button>
-                  </div>
-                )}
+                  ) : null}
+
+                  <button
+                    type="button"
+                    className="fsg-btn-outline-sm"
+                    onClick={() => openDetail(item)}
+                  >
+                    Detail
+                  </button>
+                </div>
               </article>
             );
           })
@@ -495,59 +568,90 @@ export default function ReviewFsgPage() {
       </footer>
 
       {importModalOpen ? (
-        <div className="modal-backdrop" onClick={() => setImportModalOpen(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h2>Import Keuangan Baiqcore (/finance/imports)</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setImportModalOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className="modal-desc">
-              Pratinjau baris pencairan CSV Baiqcore sebelum diterapkan secara permanen ke surat HCD.
-            </p>
-            {importPreview ? (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  background: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
-                  fontSize: 12.5
-                }}
-              >
-                <div>
-                  Status: <strong>{importPreview.status}</strong>
-                </div>
-                <div>
-                  Total: {importPreview.totalRows} · Cocok: {importPreview.matchedRows} · Terbarui:{' '}
-                  {importPreview.updatedRows}
-                </div>
-              </div>
-            ) : null}
-            <div className="modal-actions">
+        <Modal
+          title="Import Keuangan Baiqcore"
+          eyebrow="Tahap 10 · FSG"
+          subtitle="Unggah CSV Baiqcore, pratinjau baris yang cocok, lalu commit untuk menerapkan baris UPDATED."
+          onClose={() => {
+            if (busy) return;
+            setImportModalOpen(false);
+            setImportPreview(null);
+            setImportRows([]);
+            setImportFilename('');
+            setImportError(null);
+          }}
+          footer={
+            <>
               <button
                 type="button"
                 className="modal-btn-secondary"
                 onClick={handlePreviewBaiqcore}
+                disabled={busy || !importRows.length}
               >
-                Pratinjau File Contoh
+                {busy ? 'Memproses…' : 'Pratinjau'}
               </button>
               <button
                 type="button"
                 className="modal-btn-primary"
-                disabled={!importPreview}
                 onClick={handleCommitBaiqcore}
+                disabled={busy || !importPreview?.id}
               >
                 Commit Import FSG
               </button>
+            </>
+          }
+        >
+          <label className="modal-field">
+            <span>Berkas CSV Baiqcore</span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleFileSelected}
+              disabled={busy}
+            />
+            <span className="modal-field-hint">
+              {importFilename
+                ? `${importFilename} · ${importRows.length} baris terbaca`
+                : 'Kolom harus sesuai peta Baiqcore: Nomor Surat, Status, Nominal, Tanggal, Referensi.'}
+            </span>
+          </label>
+
+          {importPreview ? (
+            <div className="modal-summary">
+              <div className="modal-summary-item">
+                <dt>Status</dt>
+                <dd>{importPreview.status}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Total baris</dt>
+                <dd>{importPreview.totalRows}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Cocok</dt>
+                <dd>{importPreview.matchedRows}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Akan diperbarui</dt>
+                <dd>{importPreview.updatedRows}</dd>
+              </div>
             </div>
-          </div>
-        </div>
+          ) : (
+            <div className="modal-alert is-info">
+              <Search size={15} />
+              <span>
+                Pratinjau tidak mengubah surat. Hanya baris berstatus UPDATED yang diterapkan saat
+                commit.
+              </span>
+            </div>
+          )}
+
+          {importError ? (
+            <div className="modal-alert is-danger">
+              <span>{importError}</span>
+            </div>
+          ) : null}
+        </Modal>
       ) : null}
 
       {toastMsg ? (

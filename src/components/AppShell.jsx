@@ -6,12 +6,12 @@ import MobileBottomNav from './MobileBottomNav';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { fromSubmissionSlug, toSubmissionSlug } from '../data/mockHcdData';
+import { fromSubmissionSlug, toSubmissionSlug } from '../lib/hcd';
 import '../styles/dashboard.css';
 
 export default function AppShell() {
   const { user, logout } = useAuth();
-  const { notifications } = useHcd();
+  const { notifications, markNotificationRead } = useHcd();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,7 +30,6 @@ export default function AppShell() {
   const isRisikoRoute = location.pathname.startsWith('/review-risiko');
   const isDireksiRoute = location.pathname.startsWith('/direksi-berkas');
   const isProfilRoute = location.pathname.startsWith('/profil');
-  const isUiStatesRoute = location.pathname.startsWith('/ui-states');
   const isErrorRoute =
     location.pathname.startsWith('/error-pages') ||
     location.pathname === '/403' ||
@@ -50,14 +49,13 @@ export default function AppShell() {
     isRisikoRoute ||
     isDireksiRoute ||
     isProfilRoute ||
-    isErrorRoute ||
-    isUiStatesRoute;
+    isErrorRoute;
 
   const detailSlug = isDetailRoute ? location.pathname.replace(/^\/pengajuan\/?/, '') : '';
   const mobileBackTitle = isDetailRoute
     ? detailSlug
       ? fromSubmissionSlug(detailSlug)
-      : 'HCD/2026/0397'
+      : 'Detail Pengajuan'
     : isFsgRoute
     ? 'Review Berkas (T10)'
     : isUsersRoute
@@ -82,8 +80,6 @@ export default function AppShell() {
     ? 'Profil & Cuti'
     : isErrorRoute
     ? 'Halaman Sistem'
-    : isUiStatesRoute
-    ? 'Menu & Info Layar'
     : 'Input Surat Masuk';
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -201,6 +197,9 @@ export default function AppShell() {
                         style={{ cursor: 'pointer' }}
                         onClick={() => {
                           setNotifOpen(false);
+                          if (item.unread) {
+                            markNotificationRead(item.id).catch(() => null);
+                          }
                           navigate(
                             item.submissionId
                               ? `/pengajuan/${toSubmissionSlug(item.submissionId)}`

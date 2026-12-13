@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TRACKER_STAGE_TEMPLATES } from '../data/mockHcdData';
+import { STAGES } from '../lib/hcd';
 import '../styles/ui-states.css';
 
 export function EmptyStateCard({
@@ -94,9 +94,9 @@ export function QuickStageModalCard({
           aria-label="Pilih tahap baru"
         >
           <option value="10">Tahap Baru: Tahap 10 Selesai Review DBG ke FSG</option>
-          {TRACKER_STAGE_TEMPLATES.map((tpl) => (
-            <option key={tpl.stage} value={tpl.stage}>
-              Tahap {tpl.stage}: {tpl.label} ({tpl.role})
+          {STAGES.map((stage) => (
+            <option key={stage.code} value={stage.order}>
+              Tahap {stage.order}: {stage.name} ({stage.roleLabel})
             </option>
           ))}
         </select>

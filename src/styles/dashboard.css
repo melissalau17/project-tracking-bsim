@@ -1215,6 +1215,7 @@
 
 .kpi-card.is-highlighted {
   border-color: #0d9488;
+  background-color: #f0fdfa;
 }
 
 .kpi-card.is-amber-border {

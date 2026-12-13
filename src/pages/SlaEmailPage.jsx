@@ -1,500 +1,646 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X } from 'lucide-react';
-import { toSubmissionSlug } from '../data/mockHcdData';
+import { AlertTriangle, CalendarDays, CheckCircle2, Mail, Plus, Send, Trash2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useHcd } from '../context/HcdContext';
+import { notificationsApi } from '../services/api';
+import Modal from '../components/Modal';
+import { formatDate, hasAnyRole, isSuperAdmin } from '../lib/hcd';
 import '../styles/sla-email.css';
 
-const INITIAL_RULES = [
-  {
-    id: 'rule-1',
-    stage: 'Tahap 1 s.d. 4: Input Admin BSIM hingga Disposisi PIC Asesmen',
-    sla: '1 hari kerja',
-    recipients: 'Admin BSIM, Tim DBG, Asmen CAG/CRG',
-    status: 'Aktif'
-  },
-  {
-    id: 'rule-2',
-    stage: 'Tahap 5 s.d. 6: Hasil Asesmen PIC & Review Asmen Unit',
-    sla: '5 hari kerja',
-    recipients: 'PIC Asesmen & Asmen CAG/CRG',
-    status: 'Aktif'
-  },
-  {
-    id: 'rule-3',
-    stage: 'Tahap 7 s.d. 8: Review Risiko DBG & Persetujuan Direksi',
-    sla: '2 + 3 hari kerja',
-    recipients: 'Tim DBG, Direksi, & Asmen Unit',
-    status: 'Aktif'
-  },
-  {
-    id: 'rule-4',
-    stage: 'Tahap 9 s.d. 10: Kelengkapan Berkas Pemohon & Review Berkas DBG (Handoff FSG)',
-    sla: '5 hari kerja',
-    recipients: 'Tim DBG, Pemohon (Email + Direct Link)',
-    status: 'Email & Dashboard (Terkirim)'
-  }
+const EVENT_CODES = [
+  { value: 'APPLICATION_SUBMITTED', label: 'APPLICATION_SUBMITTED — surat diajukan' },
+  { value: 'APPLICATION_TRANSITION', label: 'APPLICATION_TRANSITION — perpindahan tahap' },
+  { value: 'ASSIGN_PIC', label: 'ASSIGN_PIC — penugasan PIC' },
+  { value: 'REVIEW_RISK', label: 'REVIEW_RISK — hasil review risiko' },
+  { value: 'BOARD_DECIDE', label: 'BOARD_DECIDE — keputusan Direksi' },
+  { value: 'HAND_OFF_FSG', label: 'HAND_OFF_FSG — serah terima FSG' },
+  { value: 'MARK_DISBURSED', label: 'MARK_DISBURSED — dana cair' },
+  { value: 'SLA_OVERDUE', label: 'SLA_OVERDUE — pengingat SLA' }
 ];
 
-const DEFAULT_APPLICANT_TEMPLATE =
-  "Assalamu'alaikum Bapak/Ibu Lembaga Pemohon C, pengajuan HCD/2026/0397 telah lolos pemeriksaan akhir berkas dan diteruskan ke bagian pencairan FSG. Cek status: bsim.id/lacak/0397";
+const EMPTY_TEMPLATE = { subject: '', body: '', isActive: true };
 
 export default function SlaEmailPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const {
+    slaConfigs,
+    holidays,
+    settings,
+    loading,
+    error,
+    refresh,
+    saveSlaConfigs,
+    addHoliday,
+    deleteHoliday,
+    updateAppSettings
+  } = useHcd();
 
-  const [rules, setRules] = useState(INITIAL_RULES);
-  const [bouncedResolved, setBouncedResolved] = useState(false);
-  const [bounceModalOpen, setBounceModalOpen] = useState(false);
-  const [bounceEmail, setBounceEmail] = useState('humas@komunitasd.org');
+  const canManageSla = isSuperAdmin(user);
+  const canManageHoliday = hasAnyRole(user, ['ADMIN_BSIM']);
 
-  const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [applicantTemplate, setApplicantTemplate] = useState(DEFAULT_APPLICANT_TEMPLATE);
-  const [toastMsg, setToastMsg] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [savingSla, setSavingSla] = useState(false);
+  const [settingsForm, setSettingsForm] = useState({
+    picMaxActiveAssignments: 6,
+    picWarningThreshold: 5,
+    staffSessionHours: 8,
+    publicLookupLimit: 5
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
 
-  function showToast(msg) {
-    setToastMsg(msg);
-    setTimeout(() => {
-      setToastMsg((prev) => (prev === msg ? null : prev));
-    }, 3200);
+  const [holidayOpen, setHolidayOpen] = useState(false);
+  const [holidayForm, setHolidayForm] = useState({ holidayDate: '', description: '' });
+  const [holidayBusy, setHolidayBusy] = useState(false);
+
+  const [eventCode, setEventCode] = useState(EVENT_CODES[0].value);
+  const [template, setTemplate] = useState(EMPTY_TEMPLATE);
+  const [templateMeta, setTemplateMeta] = useState({ audience: null, exists: false });
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateSaving, setTemplateSaving] = useState(false);
+  const [templateMessage, setTemplateMessage] = useState(null);
+
+  const [toast, setToast] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
   }
 
-  function toggleRuleStatus(id) {
-    setRules((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r;
-        const isOff = r.status === 'Nonaktif';
-        return { ...r, status: isOff ? 'Aktif' : 'Nonaktif' };
-      })
+  useEffect(() => {
+    setRows(
+      (slaConfigs || []).map((row) => ({
+        stageCode: row.stageCode,
+        stageOrder: row.stage ?? row.stageOrder,
+        stageName: row.name || row.stageName,
+        targetBusinessDays: String(row.target ?? row.targetBusinessDays ?? ''),
+        warningThresholdDays: String(row.warn ?? row.warningThresholdDays ?? ''),
+        escalateToRole: row.escalateToRole || '',
+        publicStepName: row.publicStepName || ''
+      }))
     );
+  }, [slaConfigs]);
+
+  useEffect(() => {
+    setSettingsForm({
+      picMaxActiveAssignments: Number(settings.picMaxActiveAssignments) || 6,
+      picWarningThreshold: Number(settings.picWarningThreshold) || 5,
+      staffSessionHours: Number(settings.staffSessionHours) || 8,
+      publicLookupLimit: Number(settings.publicLookupLimit) || 5
+    });
+  }, [settings]);
+
+  const loadTemplate = useCallback(async (code) => {
+    setTemplateLoading(true);
+    setTemplateMessage(null);
+    try {
+      const res = await notificationsApi.getTemplate(code);
+      setTemplate({
+        subject: res?.subject || '',
+        body: res?.body || '',
+        isActive: res?.isActive !== false
+      });
+      setTemplateMeta({ audience: res?.audience || null, exists: true });
+    } catch (err) {
+      if (/tidak ditemukan|not found|404/i.test(err?.message || '')) {
+        setTemplate(EMPTY_TEMPLATE);
+        setTemplateMeta({ audience: null, exists: false });
+        setTemplateMessage(
+          'Template untuk event ini belum ada di server. Isi lalu simpan untuk membuatnya.'
+        );
+      } else {
+        setTemplate(EMPTY_TEMPLATE);
+        setTemplateMeta({ audience: null, exists: false });
+        setTemplateMessage(err?.message || 'Gagal memuat template.');
+      }
+    } finally {
+      setTemplateLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTemplate(eventCode);
+  }, [eventCode, loadTemplate]);
+
+  const totalTarget = useMemo(
+    () =>
+      rows.reduce((sum, row) => {
+        const value = Number(row.targetBusinessDays);
+        return sum + (Number.isFinite(value) ? value : 0);
+      }, 0),
+    [rows]
+  );
+
+  function updateRow(stageCode, patch) {
+    setRows((prev) => prev.map((row) => (row.stageCode === stageCode ? { ...row, ...patch } : row)));
   }
 
-  function handleSaveRules() {
-    localStorage.setItem('bsim_sla_rules', JSON.stringify(rules));
-    showToast('Perubahan aturan SLA & notifikasi email resmi berhasil disimpan.');
+  async function handleSaveSla() {
+    setActionError(null);
+    const invalid = rows.find((row) => {
+      const target = Number(row.targetBusinessDays);
+      const warn = Number(row.warningThresholdDays);
+      return (
+        !Number.isFinite(target) ||
+        target < 1 ||
+        target > 365 ||
+        !Number.isFinite(warn) ||
+        warn < 1 ||
+        warn > 365
+      );
+    });
+    if (invalid) {
+      setActionError(
+        `Batas SLA tahap ${invalid.stageOrder} tidak valid. Target dan peringatan harus 1–365 hari kerja.`
+      );
+      return;
+    }
+    setSavingSla(true);
+    try {
+      await saveSlaConfigs(
+        rows.map((row) => ({
+          stageCode: row.stageCode,
+          targetBusinessDays: Number(row.targetBusinessDays),
+          warningThresholdDays: Number(row.warningThresholdDays),
+          escalateToRole: row.escalateToRole || null
+        }))
+      );
+      showToast('Konfigurasi SLA tersimpan di server.');
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menyimpan konfigurasi SLA.');
+    } finally {
+      setSavingSla(false);
+    }
   }
 
-  function handleResendBounce(e) {
-    e.preventDefault();
-    if (!bounceEmail.trim() || !bounceEmail.includes('@')) return;
-    setBouncedResolved(true);
-    setBounceModalOpen(false);
-    showToast(`Email verifikasi berhasil dikirim ulang ke ${bounceEmail.trim()}.`);
+  async function handleSaveSettings(event) {
+    event.preventDefault();
+    setSavingSettings(true);
+    setActionError(null);
+    try {
+      await updateAppSettings({
+        picMaxActiveAssignments: Number(settingsForm.picMaxActiveAssignments),
+        picWarningThreshold: Number(settingsForm.picWarningThreshold),
+        staffSessionHours: Number(settingsForm.staffSessionHours),
+        publicLookupLimit: Number(settingsForm.publicLookupLimit)
+      });
+      showToast('Pengaturan sistem tersimpan.');
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menyimpan pengaturan sistem.');
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
-  function handleSaveTemplate(e) {
-    e.preventDefault();
-    setTemplateModalOpen(false);
-    showToast('Template email resmi pemohon berhasil diperbarui.');
+  async function handleAddHoliday(event) {
+    event.preventDefault();
+    setHolidayBusy(true);
+    setActionError(null);
+    try {
+      await addHoliday(holidayForm.holidayDate, holidayForm.description.trim());
+      setHolidayOpen(false);
+      setHolidayForm({ holidayDate: '', description: '' });
+      showToast('Hari libur ditambahkan. Perhitungan hari kerja SLA langsung mengikuti.');
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menambah hari libur.');
+    } finally {
+      setHolidayBusy(false);
+    }
+  }
+
+  async function handleDeleteHoliday(holidayDate) {
+    setHolidayBusy(true);
+    setActionError(null);
+    try {
+      await deleteHoliday(holidayDate);
+      showToast(`Hari libur ${formatDate(holidayDate)} dihapus.`);
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menghapus hari libur.');
+    } finally {
+      setHolidayBusy(false);
+    }
+  }
+
+  async function handleSaveTemplate(event) {
+    event.preventDefault();
+    if (!template.subject.trim() || !template.body.trim()) {
+      setTemplateMessage('Subjek dan isi email wajib diisi.');
+      return;
+    }
+    setTemplateSaving(true);
+    setTemplateMessage(null);
+    try {
+      await notificationsApi.saveTemplate(eventCode, {
+        subject: template.subject.trim(),
+        body: template.body.trim(),
+        isActive: Boolean(template.isActive)
+      });
+      await loadTemplate(eventCode);
+      showToast(`Template ${eventCode} tersimpan.`);
+    } catch (err) {
+      setTemplateMessage(err?.message || 'Gagal menyimpan template.');
+    } finally {
+      setTemplateSaving(false);
+    }
+  }
+
+  async function handleTestSend() {
+    setTemplateSaving(true);
+    setTemplateMessage(null);
+    try {
+      const res = await notificationsApi.testSend(eventCode);
+      setTemplateMessage(`Email uji dikirim ke ${res?.to || user?.email || 'akun Anda'}.`);
+    } catch (err) {
+      setTemplateMessage(err?.message || 'Gagal mengirim email uji.');
+    } finally {
+      setTemplateSaving(false);
+    }
   }
 
   return (
     <main className="sla-page">
-      {/* Desktop & Tablet Header */}
-      <header className="sla-header only-tablet-desktop-flex">
+      <header className="sla-header">
         <div>
-          <h1 className="sla-title">
-            <span className="only-desktop-inline">
-              Pengaturan SLA (Tahap 1-10) &amp; Notifikasi Email Resmi
-            </span>
-            <span className="only-tablet-inline">
-              Pengaturan SLA (1-10) &amp; Notifikasi Email Resmi
-            </span>
-          </h1>
-          <p className="sla-subtitle only-desktop-block">
-            Atur batas SLA tiap tahap serta pengingat Email Resmi &amp; Notifikasi In-App Dashboard
-            agar proses berjalan tepat waktu.
+          <h1 className="sla-title">Pengaturan SLA (Tahap 1–10) &amp; Template Email</h1>
+          <p className="sla-subtitle">
+            Batas SLA dihitung dalam hari kerja dan melewati hari libur di bawah. Total target saat
+            ini {totalTarget} hari kerja untuk 10 tahap.
           </p>
         </div>
-
         <button
           type="button"
-          className="sla-save-btn only-desktop-inline-flex"
-          onClick={handleSaveRules}
+          className="sla-save-btn"
+          onClick={handleSaveSla}
+          disabled={!canManageSla || savingSla || rows.length === 0}
         >
-          Simpan Perubahan Aturan
+          {savingSla ? 'Menyimpan…' : 'Simpan Perubahan SLA'}
         </button>
       </header>
 
-      {/* Mobile Subtitle */}
-      <p className="sla-mobile-subtitle only-mobile-block">
-        Atur batas SLA Tahap 1-10 agar berkas tidak tertahan &amp; pemohon menerima kabar lewat
-        Email Resmi serta Direct Link.
-      </p>
-
-      {/* Desktop Top Comparison Pills */}
-      <div className="sla-desktop-pills only-desktop-grid">
-        <div className="sla-pill-banner is-teal">
-          Tahap 1 s.d. 4 (Input, Disposisi DBG, Unit, PIC) = Maks 1 Hari Kerja
+      {toast ? (
+        <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
+          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.message}</span>
         </div>
-        <div className="sla-pill-banner is-amber">
-          Tahap 5 s.d. 10 (Asesmen, Risiko DBG, Direksi, Berkas s.d. FSG) = Maks 5 Hari Kerja
-        </div>
-      </div>
+      ) : null}
 
-      {/* Tablet Top 2 Summary Cards */}
-      <div className="sla-tablet-cards only-tablet-grid">
-        <article className="sla-summary-card">
-          <div className="sla-card-eyebrow is-teal">Tahap 1 s.d. 4 (Disposisi ke PIC)</div>
-          <div className="sla-card-big">Maks 1 hari kerja (Email &amp; In-App ke DBG &amp; Asmen)</div>
-        </article>
-        <article className="sla-summary-card">
-          <div className="sla-card-eyebrow is-amber">
-            Tahap 5 s.d. 10 (Asesmen, Risiko DBG, Direksi, Berkas)
-          </div>
-          <div className="sla-card-big">Maks 5 hari kerja / tahap (Email pengingat otomatis)</div>
-        </article>
-      </div>
-
-      {/* Tablet & Mobile SLA Comparison Ratio Bar */}
-      <section className="sla-compare-card only-mobile-tablet-block" aria-label="Perbandingan Batas SLA">
-        <div className="sla-compare-eyebrow">
-          <span className="only-tablet-inline">
-            PERBANDINGAN BATAS SLA (1 HARI DISPOSISI VS 2-5 HARI ASESMEN &amp; REVIEW DBG)
-          </span>
-          <span className="only-mobile-inline">PERBANDINGAN BATAS SLA (HARI KERJA)</span>
+      {actionError ? (
+        <div className="ops-toast is-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{actionError}</span>
         </div>
-        <div className="sla-compare-bars">
-          <span className="sla-bar-teal">
-            <span className="only-tablet-inline">Tahap 1-4: 1 Hari</span>
-            <span className="only-mobile-inline">T1-4: 1 Hari</span>
-          </span>
-          <span className="sla-bar-amber">
-            <span className="only-tablet-inline">Tahap 5 s.d. 10: Maks 5 Hari Kerja per Tahap</span>
-            <span className="only-mobile-inline">T5-10: Maks 5 Hari Kerja</span>
+      ) : null}
+
+      {!canManageSla ? (
+        <div className="modal-alert is-info">
+          <CheckCircle2 size={15} />
+          <span>
+            Hanya Super Admin yang dapat mengubah SLA, pengaturan sistem, dan template email. Nilai
+            di bawah ditampilkan sebagai referensi.
           </span>
         </div>
+      ) : null}
+
+      <section className="sla-table-card" aria-label="Tabel Aturan SLA">
+        {loading ? (
+          <p className="sla-subtitle" style={{ padding: 16 }}>
+            Memuat konfigurasi SLA…
+          </p>
+        ) : error ? (
+          <p className="sla-subtitle" style={{ padding: 16 }}>
+            Gagal memuat SLA: {error}{' '}
+            <button type="button" className="sla-outline-btn" onClick={() => refresh()}>
+              Coba lagi
+            </button>
+          </p>
+        ) : (
+          <table className="sla-table">
+            <thead>
+              <tr>
+                <th>TAHAP PROSES</th>
+                <th>TARGET (HARI KERJA)</th>
+                <th>PERINGATAN (HARI KERJA)</th>
+                <th>ESKALASI</th>
+                <th>LANGKAH PUBLIK</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.stageCode}>
+                  <td className="sla-td-bold">
+                    Tahap {row.stageOrder}: {row.stageName}
+                    <div className="sla-td-muted" style={{ fontWeight: 500 }}>
+                      {row.stageCode}
+                    </div>
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      max="365"
+                      className="ui-modal-input"
+                      value={row.targetBusinessDays}
+                      onChange={(e) =>
+                        updateRow(row.stageCode, { targetBusinessDays: e.target.value })
+                      }
+                      disabled={!canManageSla}
+                      aria-label={`Target hari kerja tahap ${row.stageOrder}`}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      max="365"
+                      className="ui-modal-input"
+                      value={row.warningThresholdDays}
+                      onChange={(e) =>
+                        updateRow(row.stageCode, { warningThresholdDays: e.target.value })
+                      }
+                      disabled={!canManageSla}
+                      aria-label={`Peringatan hari kerja tahap ${row.stageOrder}`}
+                    />
+                  </td>
+                  <td className="sla-td-muted">{row.escalateToRole || '—'}</td>
+                  <td className="sla-td-muted">{row.publicStepName || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
-      {/* Mobile 2 Stacked Stage Rule Cards */}
-      <section className="sla-mobile-rules only-mobile-flex" aria-label="Aturan SLA Tahap 1-10">
-        <article className="sla-mob-rule-card">
-          <div className="sla-mob-rule-top">
-            <span className="sla-mob-rule-title">TAHAP 1 s.d. 4 (DISPOSISI AWAL)</span>
-            <span className="sla-mob-badge is-teal">Maks 1 Hari Kerja</span>
+      <div className="sla-bottom-grid">
+        {/* Holidays */}
+        <section className="sla-card" aria-label="Hari libur nasional">
+          <div className="sla-card-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>
+              <CalendarDays size={14} /> Hari Libur (Dikecualikan dari SLA)
+            </span>
+            <button
+              type="button"
+              className="sla-outline-btn"
+              disabled={!canManageHoliday}
+              onClick={() => {
+                setActionError(null);
+                setHolidayOpen(true);
+              }}
+            >
+              <Plus size={13} /> Tambah
+            </button>
           </div>
-          <p className="sla-mob-rule-desc">
-            Resepsionis, DBG, Admin HCD, dan Asmen ke PIC wajib meneruskan surat dalam 1 hari kerja.
-          </p>
-        </article>
 
-        <article className="sla-mob-rule-card">
-          <div className="sla-mob-rule-top">
-            <span className="sla-mob-rule-title">TAHAP 5-10 (ASESMEN &amp; DBG)</span>
-            <span className="sla-mob-badge is-amber">Maks 5 Hari Kerja</span>
-          </div>
-          <p className="sla-mob-rule-desc">
-            Pengingat Email otomatis dikirim ke PIC, DBG &amp; Direksi jika asesmen atau review
-            berkas lewat batas SLA.
-          </p>
-        </article>
-      </section>
-
-      {/* Desktop SLA Rules Table */}
-      <section className="sla-table-card only-desktop-block" aria-label="Tabel Aturan SLA">
-        <table className="sla-table">
-          <thead>
-            <tr>
-              <th>TAHAP PROSES PENYALURAN</th>
-              <th>BATAS SLA</th>
-              <th>PENERIMA NOTIFIKASI EMAIL &amp; IN-APP</th>
-              <th>STATUS OTOMATIS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rules.map((rule) => (
-              <tr key={rule.id}>
-                <td className="sla-td-bold">{rule.stage}</td>
-                <td className="sla-td-bold">{rule.sla}</td>
-                <td className="sla-td-muted">{rule.recipients}</td>
-                <td>
+          {holidays.length === 0 ? (
+            <p className="sla-subtitle">
+              Belum ada hari libur terdaftar. Tambahkan tanggal libur nasional agar perhitungan hari
+              kerja SLA akurat.
+            </p>
+          ) : (
+            <div className="sla-history-list">
+              {holidays.map((holiday) => (
+                <div key={holiday.holidayDate} className="sla-history-row">
+                  <span className="sla-history-text">
+                    <strong>{formatDate(holiday.holidayDate)}</strong> — {holiday.label}
+                  </span>
                   <button
                     type="button"
-                    className={`sla-status-btn ${rule.status === 'Nonaktif' ? 'is-off' : ''}`}
-                    onClick={() => toggleRuleStatus(rule.id)}
+                    className="sla-bounce-btn"
+                    disabled={!canManageHoliday || holidayBusy}
+                    onClick={() => handleDeleteHoliday(holiday.holidayDate)}
                   >
-                    {rule.status}
+                    <Trash2 size={12} /> Hapus
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      {/* Desktop Bottom 2-Col Section / Tablet Email Card / Mobile Template & Bounce Cards */}
-      <div className="sla-bottom-grid">
-        {/* Email Template Preview Card */}
-        <section
-          className={`sla-card sla-template-card`}
-          aria-label="Contoh Email Notifikasi Resmi"
-        >
-          <h2 className="sla-card-title">
-            <span className="only-desktop-inline">
-              Contoh Email Notifikasi Resmi &amp; Direct Link Status
-            </span>
-            <span className="only-tablet-inline">Contoh Email Notifikasi Resmi &amp; Status Kirim</span>
-            <span className="only-mobile-inline">Contoh Email Resmi ke Pemohon</span>
-          </h2>
-
-          <p className="sla-mob-sub only-mobile-block">
-            Ditulis dengan bahasa sederhana untuk masyarakat umum.
-          </p>
-
-          <div className="sla-smtp-badge only-mobile-tablet-inline-flex">
-            <span className="only-tablet-inline">
-              BSI Maslahat Official &nbsp;|&nbsp; Email SMTP Resmi (noreply-hcd)
-            </span>
-            <span className="only-mobile-inline">BSI Maslahat Official (Email Resmi)</span>
-          </div>
-
-          {/* Internal PIC Disposition Sample (Desktop & Tablet) */}
-          <div className="sla-sample-box is-teal only-tablet-desktop-block">
-            <div className="sla-sample-title is-teal only-desktop-block">
-              Saat Disposisi ke PIC Asesmen (Tahap 4) - Email Resmi &amp; In-App
+                </div>
+              ))}
             </div>
-            <p className="sla-sample-text">
-              [Portal HCD] Halo Amil B, ada disposisi baru{' '}
-              <button
-                type="button"
-                className="sla-inline-link"
-                onClick={() => navigate(`/pengajuan/${toSubmissionSlug('HCD/2026/0420')}`)}
-              >
-                HCD/2026/0420
-              </button>{' '}
-              (Pondok Pesantren Contoh H) untuk asesmen. Batas SLA: 16 Nov 2026.{' '}
-              <span className="only-desktop-inline">Buka tugas di Dashboard Internal.</span>
-              <span className="only-tablet-inline">Cek Dashboard Internal.</span>
-            </p>
-          </div>
-
-          {/* Applicant Handoff Sample (Desktop & Mobile) */}
-          <div className="sla-sample-box is-amber-desktop-teal-mobile only-desktop-mobile-block">
-            <div className="sla-sample-title is-amber only-desktop-block">
-              Saat Berkas Lolos Review DBG &amp; Diserahkan ke FSG (Tahap 10) - Email Pemohon
-            </div>
-            <p className="sla-sample-text">{applicantTemplate}</p>
-          </div>
-
-          {/* Mobile Edit Template Button */}
-          <button
-            type="button"
-            className="sla-outline-btn only-mobile-inline-flex"
-            onClick={() => setTemplateModalOpen(true)}
-          >
-            Ubah Template Email Resmi
-          </button>
-
-          {/* Tablet Bounced Alert Row inside same card */}
-          <div
-            className={`sla-bounce-row only-tablet-flex ${
-              bouncedResolved ? 'is-resolved' : ''
-            }`}
-          >
-            <span className="sla-bounce-text">
-              {bouncedResolved
-                ? `Email status HCD/2026/0390 berhasil dikirim ulang ke ${bounceEmail}.`
-                : 'Email status HCD/2026/0390 ke pemohon memantul (alamat email perlu diperbarui)'}
-            </span>
-            <button
-              type="button"
-              className="sla-bounce-btn"
-              onClick={() => setBounceModalOpen(true)}
-            >
-              {bouncedResolved ? 'Terkirim Ulang' : 'Kirim Ulang Email'}
-            </button>
-          </div>
+          )}
         </section>
 
-        {/* Desktop Delivery History Card */}
-        <section className="sla-card only-desktop-block" aria-label="Riwayat Pengiriman Email">
-          <h2 className="sla-card-title">Riwayat Pengiriman Email &amp; Notifikasi In-App Terbaru</h2>
-
-          <div className="sla-history-list">
-            <div className="sla-history-row">
-              <span className="sla-history-text">
-                03 Nov 2026, 09.05 WIB &nbsp;|&nbsp; Pengingat Email SLA Overdue{' '}
-                <button
-                  type="button"
-                  className="sla-inline-link"
-                  onClick={() => navigate(`/pengajuan/${toSubmissionSlug('HCD/2026/0397')}`)}
-                >
-                  HCD/2026/0397
-                </button>{' '}
-                ke Tim DBG
-              </span>
-              <span className="sla-sent-pill">Terkirim</span>
+        {/* Settings */}
+        <section className="sla-card" aria-label="Pengaturan sistem">
+          <h2 className="sla-card-title">Pengaturan Sistem</h2>
+          <form className="modal-form-grid" onSubmit={handleSaveSettings}>
+            <div className="modal-grid-2">
+              <label className="modal-field">
+                <span>Batas surat aktif per PIC</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={settingsForm.picMaxActiveAssignments}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({
+                      ...prev,
+                      picMaxActiveAssignments: e.target.value
+                    }))
+                  }
+                  disabled={!canManageSla}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Ambang peringatan beban PIC</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={settingsForm.picWarningThreshold}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({ ...prev, picWarningThreshold: e.target.value }))
+                  }
+                  disabled={!canManageSla}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Batas sesi staf (jam)</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="24"
+                  value={settingsForm.staffSessionHours}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({ ...prev, staffSessionHours: e.target.value }))
+                  }
+                  disabled={!canManageSla}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Batas pencarian publik / 10 menit</span>
+                <input
+                  type="number"
+                  min="1"
+                  value={settingsForm.publicLookupLimit}
+                  onChange={(e) =>
+                    setSettingsForm((prev) => ({ ...prev, publicLookupLimit: e.target.value }))
+                  }
+                  disabled={!canManageSla}
+                />
+              </label>
             </div>
-
-            <div className="sla-history-row">
-              <span className="sla-history-text">
-                02 Nov 2026, 14.12 WIB &nbsp;|&nbsp; Tugas asesmen baru{' '}
-                <button
-                  type="button"
-                  className="sla-inline-link"
-                  onClick={() => navigate(`/pengajuan/${toSubmissionSlug('HCD/2026/0420')}`)}
-                >
-                  HCD/2026/0420
-                </button>{' '}
-                ke Amil F
-              </span>
-              <span className="sla-sent-pill">Terkirim</span>
-            </div>
-
-            <div className={`sla-bounce-row ${bouncedResolved ? 'is-resolved' : ''}`}>
-              <span className="sla-bounce-text">
-                {bouncedResolved
-                  ? `Baru saja | Email verifikasi berkas HCD/2026/0390 dikirim ulang ke ${bounceEmail}`
-                  : '02 Nov 2026, 10.30 WIB | Email verifikasi berkas HCD/2026/0390 ke Pemohon memantul (bounced)'}
-              </span>
-              <button
-                type="button"
-                className="sla-bounce-btn"
-                onClick={() => setBounceModalOpen(true)}
-              >
-                {bouncedResolved ? 'Terkirim Ulang' : 'Kirim Ulang Email'}
+            <div className="modal-actions">
+              <button type="submit" className="modal-btn-primary" disabled={!canManageSla || savingSettings}>
+                {savingSettings ? 'Menyimpan…' : 'Simpan pengaturan'}
               </button>
             </div>
-          </div>
-        </section>
-
-        {/* Mobile Bounced Card */}
-        <section
-          className={`sla-mob-bounce-card only-mobile-flex ${
-            bouncedResolved ? 'is-resolved' : ''
-          }`}
-          aria-label="Email Terpental"
-        >
-          <div className="sla-mob-bounce-top">
-            <button
-              type="button"
-              className="sla-mob-bounce-id"
-              onClick={() => navigate(`/pengajuan/${toSubmissionSlug('HCD/2026/0411')}`)}
-            >
-              HCD/2026/0411
-            </button>
-            <span className="sla-mob-bounce-badge">
-              {bouncedResolved ? 'Terkirim Ulang' : 'Email Terpental (1)'}
-            </span>
-          </div>
-
-          <p className="sla-mob-bounce-desc">
-            {bouncedResolved
-              ? `Email berhasil dikirim ulang ke ${bounceEmail} untuk kabar kelengkapan berkas Tahap 9.`
-              : 'Email humas@contoh.or.id memantul (bounced) saat mengirim kabar kelengkapan berkas Tahap 9.'}
-          </p>
-
-          <button
-            type="button"
-            className="sla-bounce-btn sla-btn-full"
-            onClick={() => setBounceModalOpen(true)}
-          >
-            {bouncedResolved ? 'Kirim Ulang Lagi' : 'Perbaiki Email & Kirim Ulang'}
-          </button>
+          </form>
         </section>
       </div>
 
-      {/* Desktop Footer */}
+      {/* Email template */}
+      <section className="sla-card" aria-label="Template email notifikasi">
+        <h2 className="sla-card-title">
+          <Mail size={14} /> Template Email Notifikasi
+        </h2>
+        <p className="sla-subtitle">
+          Template disimpan per kode event. Email hanya dikirim ke akun yang sedang masuk saat uji
+          kirim.
+        </p>
+
+        <form className="modal-form-grid" onSubmit={handleSaveTemplate}>
+          <div className="modal-grid-2">
+            <label className="modal-field">
+              <span>Kode event</span>
+              <select value={eventCode} onChange={(e) => setEventCode(e.target.value)}>
+                {EVENT_CODES.map((event) => (
+                  <option key={event.value} value={event.value}>
+                    {event.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="modal-field">
+              <span>Status</span>
+              <select
+                value={template.isActive ? 'AKTIF' : 'NONAKTIF'}
+                onChange={(e) =>
+                  setTemplate((prev) => ({ ...prev, isActive: e.target.value === 'AKTIF' }))
+                }
+                disabled={!canManageSla}
+              >
+                <option value="AKTIF">Aktif — email dikirim</option>
+                <option value="NONAKTIF">Nonaktif — tidak dikirim</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="modal-field">
+            <span>Subjek (1–200 karakter)</span>
+            <input
+              type="text"
+              maxLength={200}
+              value={template.subject}
+              onChange={(e) => setTemplate((prev) => ({ ...prev, subject: e.target.value }))}
+              placeholder="Surat diperbarui"
+              disabled={!canManageSla || templateLoading}
+            />
+          </label>
+
+          <label className="modal-field">
+            <span>Isi email</span>
+            <textarea
+              rows={5}
+              value={template.body}
+              onChange={(e) => setTemplate((prev) => ({ ...prev, body: e.target.value }))}
+              placeholder="Pengajuan {{registrationNo}} telah diperbarui."
+              disabled={!canManageSla || templateLoading}
+            />
+            <span className="modal-field-hint">
+              Template milik server. {templateMeta.exists ? 'Template ditemukan.' : 'Belum ada template tersimpan.'}
+              {templateMeta.audience ? ` Audiens: ${templateMeta.audience}.` : ''}
+            </span>
+          </label>
+
+          {templateMessage ? (
+            <div className="modal-alert is-info">
+              <CheckCircle2 size={15} />
+              <span>{templateMessage}</span>
+            </div>
+          ) : null}
+
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="modal-btn-secondary"
+              disabled={!canManageSla || templateSaving}
+              onClick={handleTestSend}
+            >
+              <Send size={13} /> Kirim uji
+            </button>
+            <button type="submit" className="modal-btn-primary" disabled={!canManageSla || templateSaving}>
+              {templateSaving ? 'Menyimpan…' : 'Simpan template'}
+            </button>
+          </div>
+        </form>
+
+        <p className="sla-subtitle" style={{ marginTop: 10 }}>
+          Riwayat pengiriman email tidak diekspos oleh API. Notifikasi dalam aplikasi dapat dilihat
+          di{' '}
+          <Link to="/notifikasi" className="sla-inline-link">
+            Pusat Notifikasi
+          </Link>
+          .
+        </p>
+      </section>
+
       <footer className="dash-footer only-desktop-flex">
-        <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Contoh data tampilan
-        </div>
+        <div>Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat</div>
         <Link to="/portal-publik" className="dash-footer-link">
           Buka Lacak Status Pemohon (Publik)
         </Link>
       </footer>
 
-      {/* Fix Bounced Email Modal */}
-      {bounceModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bounce-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="bounce-title">Perbaiki Email &amp; Kirim Ulang</h2>
+      {holidayOpen ? (
+        <Modal
+          title="Tambah hari libur"
+          subtitle="Tanggal ini dikecualikan dari perhitungan hari kerja SLA."
+          eyebrow="Kalender SLA"
+          size="narrow"
+          onClose={() => setHolidayOpen(false)}
+        >
+          <form className="modal-form-grid" onSubmit={handleAddHoliday}>
+            <label className="modal-field">
+              <span>Tanggal</span>
+              <input
+                type="date"
+                value={holidayForm.holidayDate}
+                onChange={(e) =>
+                  setHolidayForm((prev) => ({ ...prev, holidayDate: e.target.value }))
+                }
+                required
+              />
+            </label>
+            <label className="modal-field">
+              <span>Keterangan (1–150 karakter)</span>
+              <input
+                type="text"
+                maxLength={150}
+                value={holidayForm.description}
+                onChange={(e) =>
+                  setHolidayForm((prev) => ({ ...prev, description: e.target.value }))
+                }
+                placeholder="Hari libur nasional"
+                required
+              />
+            </label>
+            {actionError ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{actionError}</span>
+              </div>
+            ) : null}
+            <div className="modal-actions">
               <button
                 type="button"
-                className="popover-close"
-                onClick={() => setBounceModalOpen(false)}
-                aria-label="Tutup"
+                className="modal-btn-secondary"
+                onClick={() => setHolidayOpen(false)}
               >
-                <X size={18} />
+                Batal
+              </button>
+              <button type="submit" className="modal-btn-primary" disabled={holidayBusy}>
+                {holidayBusy ? 'Menyimpan…' : 'Tambah hari libur'}
               </button>
             </div>
-            <p className="modal-desc">
-              Perbarui alamat email pemohon yang memantul lalu kirim ulang notifikasi resmi Portal
-              HCD.
-            </p>
-            <form onSubmit={handleResendBounce} className="modal-form-grid">
-              <label className="modal-field">
-                <span>Alamat Email Pemohon</span>
-                <input
-                  type="email"
-                  value={bounceEmail}
-                  onChange={(e) => setBounceEmail(e.target.value)}
-                  required
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setBounceModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="modal-btn-primary">
-                  Kirim Ulang Sekarang
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Edit Template Modal */}
-      {templateModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="tpl-title">Ubah Template Email Resmi</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setTemplateModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleSaveTemplate} className="modal-form-grid">
-              <label className="modal-field">
-                <span>Isi Email ke Pemohon (Tahap 10 ke FSG)</span>
-                <textarea
-                  rows={4}
-                  value={applicantTemplate}
-                  onChange={(e) => setApplicantTemplate(e.target.value)}
-                  required
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setTemplateModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="modal-btn-primary">
-                  Simpan Template
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Toast */}
-      {toastMsg ? (
-        <div className="dash-toast" role="status">
-          {toastMsg}
-        </div>
+          </form>
+        </Modal>
       ) : null}
     </main>
   );

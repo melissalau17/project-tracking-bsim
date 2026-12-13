@@ -698,3 +698,59 @@
     max-width: 560px;
   }
 }
+
+/* ==========================================================================
+   Public document list (returned by /public/applications/lookup)
+   ========================================================================== */
+
+.publik-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.publik-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background-color: #f8fafc;
+}
+
+.publik-doc-row > svg {
+  flex: none;
+  color: #0f766e;
+}
+
+.publik-doc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.publik-doc-body strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.publik-doc-body span {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.publik-doc-row .publik-btn-outline {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
+import { DEV_BYPASS_ACCOUNT, DEV_BYPASS_AUTH } from '../lib/devAuth';
 import '../styles/login.css';
 
 export default function LoginPage() {
@@ -13,15 +14,25 @@ export default function LoginPage() {
     setAuthNotice,
     updatePrefillEmail,
     login,
-    loginWithSSO
+    loginWithSSO,
+    isAuthenticated
   } = useAuth();
 
-  const [email, setEmail] = useState(prefillEmail || 'amil.erawan@bsimaslahat.or.id');
-  const [password, setPassword] = useState('bsim-staff-2026');
+  const [email, setEmail] = useState(
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.email : prefillEmail || 'amil.erawan@bsimaslahat.or.id'
+  );
+  const [password, setPassword] = useState(
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.password : 'bsim-staff-2026'
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
   const [invalidField, setInvalidField] = useState(null);
   const [feedback, setFeedback] = useState(authNotice);
+
+  // QA bypass: never sit on the login form once a session exists.
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true });
+  }, [isAuthenticated, navigate]);
 
   function handleEmailChange(e) {
     const val = e.target.value;
@@ -56,7 +67,11 @@ export default function LoginPage() {
       return;
     }
 
-    if (!cleaned.toLowerCase().endsWith('@bsimaslahat.or.id') && !cleaned.includes('example.com')) {
+    if (
+      !DEV_BYPASS_AUTH &&
+      !cleaned.toLowerCase().endsWith('@bsimaslahat.or.id') &&
+      !cleaned.includes('example.com')
+    ) {
       setInvalidField('email');
       setFeedback({
         variant: 'error',

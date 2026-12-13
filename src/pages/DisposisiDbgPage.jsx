@@ -1,202 +1,144 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Pencil, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
-import { EditDbgSuratModal, EmptyStateCard } from '../components/UiStateCards';
+import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
+import Modal from '../components/Modal';
+import {
+  CHANNELS,
+  channelLabel,
+  formatDate,
+  formatRupiah,
+  hasAnyRole,
+  isSuperAdmin
+} from '../lib/hcd';
 import '../styles/ops-pages.css';
 
-function formatCurrency(val) {
-  return `Rp ${Number(val || 0).toLocaleString('id-ID')}`;
+function toDateInput(value) {
+  if (!value) return '';
+  return String(value).slice(0, 10);
 }
-
-const DEFAULT_DBG_ROWS = [
-  {
-    id: '024/SK-YYS/XI/26',
-    linkId: 'HCD/2026/0418',
-    applicant: 'Yayasan Pemohon A',
-    dateText: 'Input Admin: 10 Nov WIB',
-    amount: 45000000,
-    unitLabel: 'Pilih Unit (CAG / CRG)',
-    unitSub: 'Notif CC Manager otomatis saat disimpan',
-    unitTone: 'is-amber',
-    slaLabel: 'ON_TRACK (11 Nov WIB)',
-    slaSub: 'Target T2 via sla_configs',
-    slaTone: '',
-    statusKey: 'pending',
-    needsEdit: false,
-    overdue: false,
-  },
-  {
-    id: '019/YYS-BSM/XI/26',
-    linkId: 'HCD/2026/0411',
-    applicant: 'Paguyuban Tani Sejahtera',
-    dateText: 'Input Admin: 10 Nov WIB',
-    amount: 30000000,
-    unitLabel: 'Unit CRG (Kandidat)',
-    unitSub: 'Perlu koreksi data surat Admin',
-    unitTone: 'is-teal',
-    slaLabel: 'WARNING (11 Nov WIB)',
-    slaSub: 'Mendekati jatuh tempo T2',
-    slaTone: 'is-warn',
-    statusKey: 'edit',
-    needsEdit: true,
-    overdue: false,
-  },
-  {
-    id: '017/KOP-M/XI/26',
-    linkId: 'HCD/2026/0416',
-    applicant: 'Koperasi Syariah Mandiri',
-    dateText: 'Disposisi: 08 Nov WIB',
-    amount: 25000000,
-    unitLabel: 'Sudah Didisposisi (Unit CAG)',
-    unitSub: 'Manager & Asmen CAG terinfo',
-    unitTone: 'is-teal',
-    slaLabel: 'Selesai T2 (Lanjut T3)',
-    slaSub: 'Jam T3 mulai dihitung',
-    slaTone: 'is-teal',
-    statusKey: 'done',
-    needsEdit: false,
-    overdue: false,
-  },
-  {
-    id: '014/LMB-X/XI/26',
-    linkId: 'HCD/2026/0381',
-    applicant: 'Yayasan Arsip Contoh',
-    dateText: 'Arsip: 05 Nov WIB',
-    amount: 18000000,
-    unitLabel: 'Ditolak Tim DBG',
-    unitSub: 'Berkas non-syarat · alasan tercatat',
-    unitTone: 'is-danger',
-    slaLabel: 'SLA Berhenti (REJECTED)',
-    slaSub: 'Aman dari penandaan overdue',
-    slaTone: 'is-danger',
-    statusKey: 'rejected',
-    needsEdit: false,
-    overdue: false,
-  },
-];
 
 export default function DisposisiDbgPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { submissions, editSubmissionByDbg, dispatchUnit } = useHcd();
+  const {
+    submissions,
+    units,
+    patchApplication,
+    addNote,
+    dispatchUnit,
+    loading,
+    error,
+    refresh
+  } = useHcd();
 
-  const [rows, setRows] = useState(DEFAULT_DBG_ROWS);
   const [search, setSearch] = useState('');
   const [chipFilter, setChipFilter] = useState('all');
   const [editingRow, setEditingRow] = useState(null);
   const [dispatchRow, setDispatchRow] = useState(null);
-  const [dispatchUnitChoice, setDispatchUnitChoice] = useState('CAG');
-  const [toastMsg, setToastMsg] = useState('');
+  const [dispatchUnitId, setDispatchUnitId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  // Merge any newly submitted T1/T2 items from HcdContext
-  const mergedRows = useMemo(() => {
-    const existingIds = new Set(rows.map((r) => r.id));
-    const extras = submissions
-      .filter((s) => s.stage <= 2 && !existingIds.has(s.originLetterNo || s.id))
-      .map((s) => ({
-        id: s.originLetterNo || s.id,
-        linkId: s.id,
-        applicant: s.applicant,
-        dateText: `Input Admin: ${s.entryDate}`,
-        amount: s.amount,
-        unitLabel: s.unit ? `Sudah Didisposisi (Unit ${s.unit})` : 'Pilih Unit (CAG / CRG)',
-        unitSub: 'Notif CC Manager otomatis saat disimpan',
-        unitTone: s.unit ? 'is-teal' : 'is-amber',
-        slaLabel: s.slaTone === 'danger' ? 'SLA OVERDUE' : 'ON_TRACK',
-        slaSub: 'Target T2 via sla_configs',
-        slaTone: s.slaTone === 'danger' ? 'is-danger' : '',
-        statusKey: s.stage === 2 && s.unit ? 'done' : 'pending',
-        needsEdit: false,
-        overdue: s.slaTone === 'danger',
-      }));
-    return [...extras, ...rows];
-  }, [rows, submissions]);
+  const canDispatch = hasAnyRole(user, ['DBG_OFFICER']);
+  const canEdit = isSuperAdmin(user) || hasAnyRole(user, ['ADMIN_BSIM']);
 
-  const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return mergedRows.filter((row) => {
-      if (chipFilter === 'pending' && row.statusKey !== 'pending') return false;
-      if (chipFilter === 'edit' && !row.needsEdit) return false;
-      if (chipFilter === 'overdue' && !row.overdue) return false;
-      if (q) {
-        return `${row.id} ${row.applicant} ${row.unitLabel}`.toLowerCase().includes(q);
-      }
-      return true;
+  const rows = useMemo(() => {
+    return submissions.filter((s) => {
+      if (s.recordStatus === 'REJECTED') return true;
+      if (s.recordStatus === 'DRAFT') return true;
+      if (s.stage === 2) return true;
+      if (s.stage >= 3 && s.stage <= 4) return true;
+      return false;
     });
-  }, [mergedRows, chipFilter, search]);
+  }, [submissions]);
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2800);
-  };
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (chipFilter === 'pending' && !(row.stage === 2 && row.recordStatus === 'ACTIVE')) return false;
+      if (chipFilter === 'draft' && row.recordStatus !== 'DRAFT') return false;
+      if (chipFilter === 'done' && !(row.stage >= 3 && row.recordStatus === 'ACTIVE')) return false;
+      if (chipFilter === 'overdue' && row.slaStatus !== 'overdue') return false;
+      if (!q) return true;
+      const hay = `${row.displayNo} ${row.applicantName} ${row.unitCode || ''} ${row.subject}`;
+      return hay.toLowerCase().includes(q);
+    });
+  }, [rows, search, chipFilter]);
 
-  const handleSaveEdit = ({ applicant, amount, reason }) => {
-    if (!editingRow) return;
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === editingRow.id
-          ? {
-              ...r,
-              applicant,
-              amount,
-              unitSub: `Koreksi DBG: ${reason}`,
-              needsEdit: false,
-            }
-          : r
-      )
-    );
-    editSubmissionByDbg(
-      editingRow.linkId || editingRow.id,
-      { applicant, amount, reason },
-      user?.name || 'Tim DBG'
-    );
-    showToast(`Data surat ${editingRow.id} diperbarui & dicatat ke Audit Log.`);
-    setEditingRow(null);
-  };
-
-  const handleConfirmDispatch = () => {
+  useEffect(() => {
     if (!dispatchRow) return;
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === dispatchRow.id
-          ? {
-              ...r,
-              unitLabel: `Sudah Didisposisi (Unit ${dispatchUnitChoice})`,
-              unitSub: `Manager & Asmen ${dispatchUnitChoice} terinfo`,
-              unitTone: 'is-teal',
-              slaLabel: 'Selesai T2 (Lanjut T3)',
-              slaSub: 'Jam T3 mulai dihitung',
-              slaTone: 'is-teal',
-              statusKey: 'done',
-            }
-          : r
-      )
-    );
-    dispatchUnit(dispatchRow.linkId || dispatchRow.id, dispatchUnitChoice, user?.name || 'Tim DBG');
-    showToast(`Surat ${dispatchRow.id} didisposisikan ke Unit ${dispatchUnitChoice} (CC Manager terkirim).`);
-    setDispatchRow(null);
-  };
+    const preferred = dispatchRow.unitId || units.find((u) => u.code === 'CAG')?.id || units[0]?.id;
+    setDispatchUnitId(preferred || '');
+  }, [dispatchRow, units]);
+
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
+  }
+
+  async function handleConfirmDispatch() {
+    if (!dispatchRow || !dispatchUnitId) return;
+    setSaving(true);
+    try {
+      await dispatchUnit(dispatchRow.id, dispatchUnitId);
+      const unit = units.find((u) => u.id === dispatchUnitId);
+      showToast(
+        `${dispatchRow.displayNo} didisposisikan ke ${unit?.name || 'unit tujuan'} (Tahap 3). Notifikasi terkirim.`
+      );
+      setDispatchRow(null);
+    } catch (err) {
+      showToast(err?.message || 'Gagal mendisposisikan surat.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveEdit(payload) {
+    if (!editingRow) return;
+    setSaving(true);
+    try {
+      await patchApplication(editingRow.id, payload.values);
+      if (payload.reason) {
+        await addNote(
+          editingRow.id,
+          `Koreksi data intake oleh ${user?.name || 'staf'}: ${payload.reason}`
+        );
+      }
+      showToast(`Data surat ${editingRow.displayNo} diperbarui dan tercatat pada audit log.`);
+      setEditingRow(null);
+    } catch (err) {
+      showToast(err?.message || 'Gagal menyimpan koreksi surat.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function rowState(row) {
+    if (row.recordStatus === 'REJECTED') return { key: 'rejected', label: 'Ditolak', tone: 'is-danger' };
+    if (row.recordStatus === 'DRAFT') return { key: 'draft', label: 'Draft', tone: 'is-amber' };
+    if (row.stage === 2) return { key: 'pending', label: 'Menunggu disposisi', tone: 'is-amber' };
+    return {
+      key: 'done',
+      label: `Sudah didisposisi (Unit ${row.unitCode || '—'})`,
+      tone: 'is-teal'
+    };
+  }
 
   return (
     <div className="ops-page">
-      {toastMsg && (
+      {toast ? (
         <div
-          style={{
-            padding: '10px 14px',
-            borderRadius: '9px',
-            backgroundColor: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#0f766e',
-            fontSize: '12.5px',
-            fontWeight: 600,
-          }}
+          className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
+          role="status"
+          aria-live="polite"
         >
-          {toastMsg}
+          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.message}</span>
         </div>
-      )}
+      ) : null}
 
       <div className="ops-header-row">
         <div>
@@ -223,34 +165,54 @@ export default function DisposisiDbgPage() {
             className={`ops-chip ${chipFilter === 'all' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('all')}
           >
-            Semua ({mergedRows.length})
+            Semua ({rows.length})
           </button>
           <button
             type="button"
             className={`ops-chip ${chipFilter === 'pending' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('pending')}
           >
-            Menunggu Disposisi
+            Menunggu Disposisi (
+            {rows.filter((r) => r.stage === 2 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
-            className={`ops-chip ${chipFilter === 'edit' ? 'is-active' : ''}`}
-            onClick={() => setChipFilter('edit')}
+            className={`ops-chip ${chipFilter === 'draft' ? 'is-active' : ''}`}
+            onClick={() => setChipFilter('draft')}
           >
-            Perlu Edit Data
+            Draft ({rows.filter((r) => r.recordStatus === 'DRAFT').length})
           </button>
           <button
             type="button"
             className={`ops-chip is-danger ${chipFilter === 'overdue' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('overdue')}
           >
-            SLA Overdue
+            SLA Overdue ({rows.filter((r) => r.slaStatus === 'overdue').length})
           </button>
         </div>
       </div>
 
-      {filteredRows.length === 0 ? (
+      {loading ? (
+        <LoadingStateCard
+          title="Memuat surat masuk tahap 2…"
+          description="Mengambil antrean disposisi dari server HCD."
+          progress={40}
+        />
+      ) : error ? (
+        <ErrorStateCard
+          title="Antrean disposisi gagal dimuat"
+          description={error}
+          actionLabel="Coba Lagi"
+          onRetry={refresh}
+        />
+      ) : filtered.length === 0 ? (
         <EmptyStateCard
+          title={rows.length === 0 ? 'Belum ada surat masuk' : 'Tidak ada surat yang cocok'}
+          description={
+            rows.length === 0
+              ? 'Surat baru akan muncul di sini setelah Admin BSIM mencatat surat masuk pada Tahap 1.'
+              : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
+          }
           onReset={() => {
             setSearch('');
             setChipFilter('all');
@@ -270,220 +232,520 @@ export default function DisposisiDbgPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <div className="ops-code is-teal">{row.id}</div>
-                      <div className="ops-strong">{row.applicant}</div>
-                    </td>
-                    <td>
-                      <div className="ops-subline" style={{ marginTop: 0 }}>
-                        {row.dateText}
-                      </div>
-                      <div className="ops-strong">{formatCurrency(row.amount)}</div>
-                    </td>
-                    <td>
-                      <span className={`ops-pill ${row.unitTone}`}>{row.unitLabel}</span>
-                      <div className="ops-subline">{row.unitSub}</div>
-                    </td>
-                    <td>
-                      <div
-                        className="ops-strong"
-                        style={{
-                          color:
-                            row.slaTone === 'is-danger'
-                              ? '#dc2626'
-                              : row.slaTone === 'is-warn'
-                              ? '#d97706'
-                              : row.slaTone === 'is-teal'
-                              ? '#0d9488'
-                              : '#0f172a',
-                        }}
-                      >
-                        {row.slaLabel}
-                      </div>
-                      <div className="ops-subline">{row.slaSub}</div>
-                    </td>
-                    <td>
-                      <div className="ops-actions-cell">
-                        {row.statusKey === 'done' ? (
-                          <button
-                            type="button"
-                            className="ops-btn-outline"
-                            onClick={() => navigate(`/pengajuan/${toSubmissionSlug(row.linkId)}`)}
-                          >
-                            Detail
-                          </button>
-                        ) : row.statusKey === 'rejected' ? (
-                          <button
-                            type="button"
-                            className="ops-btn-outline"
-                            onClick={() => navigate(`/pengajuan/${toSubmissionSlug(row.linkId)}`)}
-                          >
-                            Riwayat
-                          </button>
-                        ) : (
-                          <>
+                {filtered.map((row) => {
+                  const state = rowState(row);
+                  return (
+                    <tr key={row.id}>
+                      <td>
+                        <div className="ops-code is-teal">{row.displayNo}</div>
+                        <div className="ops-strong">{row.applicantName}</div>
+                        <div className="ops-subline">
+                          Asal: {row.applicantLetterNo || '—'} · {channelLabel(row.receivedChannel)}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ops-subline" style={{ marginTop: 0 }}>
+                          Masuk {formatDate(row.receivedDate)}
+                        </div>
+                        <div className="ops-strong">{formatRupiah(row.requestedAmount)}</div>
+                      </td>
+                      <td>
+                        <span className={`ops-pill ${state.tone}`}>{state.label}</span>
+                        <div className="ops-subline">
+                          {row.unitCode
+                            ? `Manager & Asmen ${row.unitCode} terinfo`
+                            : 'Notif CC Manager otomatis saat disimpan'}
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          className="ops-strong"
+                          style={{
+                            color:
+                              row.slaStatus === 'overdue'
+                                ? '#dc2626'
+                                : row.slaStatus === 'warning'
+                                ? '#d97706'
+                                : row.slaStatus === 'done'
+                                ? '#0d9488'
+                                : '#0f172a'
+                          }}
+                        >
+                          {row.slaBadge}
+                        </div>
+                        <div className="ops-subline">{row.slaDetail}</div>
+                      </td>
+                      <td>
+                        <div className="ops-actions-cell">
+                          {state.key === 'pending' && (
+                            <>
+                              <button
+                                type="button"
+                                className="ops-btn-outline"
+                                disabled={!canEdit}
+                                title={
+                                  canEdit
+                                    ? 'Koreksi data intake (PATCH /applications/:id)'
+                                    : 'Hanya Admin BSIM yang dapat mengoreksi data intake'
+                                }
+                                onClick={() => setEditingRow(row)}
+                              >
+                                Edit Data
+                              </button>
+                              <button
+                                type="button"
+                                className="ops-btn-primary"
+                                disabled={!canDispatch}
+                                title={
+                                  canDispatch
+                                    ? 'Disposisi ke unit CAG / CRG'
+                                    : 'Hanya Tim DBG yang dapat mendisposisikan surat'
+                                }
+                                onClick={() => setDispatchRow(row)}
+                              >
+                                Disposisi Unit
+                              </button>
+                            </>
+                          )}
+                          {state.key === 'draft' && (
                             <button
                               type="button"
                               className="ops-btn-outline"
-                              onClick={() => setEditingRow(row)}
+                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
                             >
-                              Edit Data
+                              Lengkapi Draft
                             </button>
+                          )}
+                          {state.key === 'done' && (
                             <button
                               type="button"
-                              className="ops-btn-primary"
-                              onClick={() => {
-                                setDispatchUnitChoice(
-                                  row.unitLabel.includes('CRG') ? 'CRG' : 'CAG'
-                                );
-                                setDispatchRow(row);
-                              }}
+                              className="ops-btn-outline"
+                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
                             >
-                              Disposisi Unit
+                              Detail
                             </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          )}
+                          {state.key === 'rejected' && (
+                            <button
+                              type="button"
+                              className="ops-btn-outline"
+                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
+                            >
+                              Riwayat
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           <div className="ops-mobile-cards">
-            {filteredRows.map((row) => (
-              <div
-                key={row.id}
-                className={`ops-mobile-card ${
-                  row.statusKey === 'done'
-                    ? 'is-done-bg'
-                    : row.statusKey === 'pending'
-                    ? 'is-amber'
-                    : ''
-                }`}
-              >
-                <div className="ops-mobile-top">
-                  <div>
-                    <div className="ops-code is-teal">
-                      {row.id} &nbsp;|&nbsp; {row.dateText}
+            {filtered.map((row) => {
+              const state = rowState(row);
+              return (
+                <div
+                  key={row.id}
+                  className={`ops-mobile-card ${
+                    state.key === 'done' ? 'is-done-bg' : state.key === 'pending' ? 'is-amber' : ''
+                  }`}
+                >
+                  <div className="ops-mobile-top">
+                    <div>
+                      <div className="ops-code is-teal">
+                        {row.displayNo} &nbsp;|&nbsp; {formatDate(row.receivedDate)}
+                      </div>
+                      <div className="ops-strong" style={{ marginTop: 4 }}>
+                        {row.applicantName} &nbsp;|&nbsp; {formatRupiah(row.requestedAmount)}
+                      </div>
                     </div>
-                    <div className="ops-strong" style={{ marginTop: 4 }}>
-                      {row.applicant} &nbsp;|&nbsp; {formatCurrency(row.amount)}
-                    </div>
+                    <span className={`ops-pill ${state.tone}`}>{state.label}</span>
                   </div>
-                  <span
-                    className={`ops-pill ${
-                      row.slaTone === 'is-warn'
-                        ? 'is-amber'
-                        : row.slaTone === 'is-teal'
-                        ? 'is-teal'
-                        : row.slaTone === 'is-danger'
-                        ? 'is-danger'
-                        : 'is-slate'
-                    }`}
-                  >
-                    {row.slaLabel}
-                  </span>
-                </div>
-                <div className="ops-mobile-meta">
-                  <span>
-                    {row.unitLabel} · {row.unitSub} · {row.slaSub}
-                  </span>
-                </div>
-                {row.statusKey !== 'done' && (
-                  <div className="ops-mobile-actions">
-                    {row.statusKey !== 'rejected' && (
+                  <div className="ops-mobile-meta">
+                    <span>
+                      {row.unitCode ? `Unit ${row.unitCode}` : 'Unit belum ditentukan'} ·{' '}
+                      {row.slaBadge}
+                    </span>
+                    <span>{row.slaDetail}</span>
+                  </div>
+                  {state.key === 'pending' && (
+                    <div className="ops-mobile-actions">
                       <button
                         type="button"
                         className="ops-btn-primary"
-                        style={{
-                          flex: 1,
-                          backgroundColor: row.slaTone === 'is-warn' ? '#d97706' : undefined,
-                        }}
-                        onClick={() => {
-                          setDispatchUnitChoice(row.unitLabel.includes('CRG') ? 'CRG' : 'CAG');
-                          setDispatchRow(row);
-                        }}
+                        style={{ flex: 1 }}
+                        disabled={!canDispatch}
+                        onClick={() => setDispatchRow(row)}
                       >
-                        {row.unitLabel.includes('CRG')
-                          ? 'Teruskan ke Unit CRG'
-                          : 'Disposisi Unit (CAG / CRG)'}
+                        Disposisi Unit (CAG / CRG)
                       </button>
-                    )}
-                    {row.statusKey !== 'rejected' && (
                       <button
                         type="button"
                         className="ops-btn-outline"
+                        disabled={!canEdit}
                         onClick={() => setEditingRow(row)}
                       >
                         Edit Data
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="ops-btn-outline"
-                      onClick={() => navigate(`/pengajuan/${toSubmissionSlug(row.linkId)}`)}
-                    >
-                      Detail
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+                    </div>
+                  )}
+                  {state.key !== 'pending' && (
+                    <div className="ops-mobile-actions">
+                      <button
+                        type="button"
+                        className="ops-btn-outline"
+                        onClick={() => navigate(`/pengajuan/${row.slug}`)}
+                      >
+                        {state.key === 'rejected' ? 'Riwayat' : 'Detail'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </>
       )}
 
-      {editingRow && (
-        <EditDbgSuratModal
-          letterId={editingRow.id}
-          initialApplicant={editingRow.applicant}
-          initialAmount={editingRow.amount}
-          onClose={() => setEditingRow(null)}
+      {editingRow ? (
+        <EditLetterModal
+          row={editingRow}
+          units={units}
+          canEdit={canEdit}
+          saving={saving}
+          onClose={() => (saving ? null : setEditingRow(null))}
           onSave={handleSaveEdit}
         />
-      )}
+      ) : null}
 
-      {dispatchRow && (
-        <div className="modal-backdrop" onClick={() => setDispatchRow(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title" style={{ margin: '0 0 8px' }}>
-              Disposisi Unit Pelaksana ({dispatchRow.id})
-            </h3>
-            <p className="modal-subtitle" style={{ margin: '0 0 14px', fontSize: 13 }}>
-              Pilih unit tujuan untuk <strong>{dispatchRow.applicant}</strong>. Manager &amp; Asmen unit terkait akan menerima notifikasi CC otomatis.
-            </p>
-            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-              {['CAG', 'CRG'].map((u) => (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => setDispatchUnitChoice(u)}
-                  className={dispatchUnitChoice === u ? 'ops-btn-primary' : 'ops-btn-outline'}
-                  style={{ flex: 1, height: 40 }}
-                >
-                  Unit {u} ({u === 'CAG' ? 'Charity Group' : 'Care & Rescue'})
-                </button>
-              ))}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+      {dispatchRow ? (
+        <Modal
+          title={`Disposisi Unit Pelaksana (${dispatchRow.displayNo})`}
+          eyebrow="Tahap 2 · Distribusi"
+          subtitle={
+            <>
+              Pilih unit tujuan untuk <strong>{dispatchRow.applicantName}</strong>. Manager &amp;
+              Asmen unit terkait menerima notifikasi otomatis.
+            </>
+          }
+          onClose={() => (saving ? null : setDispatchRow(null))}
+          footer={
+            <>
               <button
                 type="button"
-                className="ops-btn-outline"
+                className="modal-btn-secondary"
                 onClick={() => setDispatchRow(null)}
+                disabled={saving}
               >
                 Batal
               </button>
-              <button type="button" className="ops-btn-primary" onClick={handleConfirmDispatch}>
-                Konfirmasi Disposisi → T3
+              <button
+                type="button"
+                className="modal-btn-primary"
+                onClick={handleConfirmDispatch}
+                disabled={!dispatchUnitId || saving || !canDispatch}
+              >
+                {saving ? 'Menyimpan…' : 'Konfirmasi Disposisi → T3'}
               </button>
+            </>
+          }
+        >
+          <div className="modal-summary">
+            <div className="modal-summary-item">
+              <dt>Pemohon</dt>
+              <dd>{dispatchRow.applicantName}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>Nominal usulan</dt>
+              <dd>{formatRupiah(dispatchRow.requestedAmount)}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>Perihal</dt>
+              <dd>{dispatchRow.subject}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>Jatuh tempo T2</dt>
+              <dd>{dispatchRow.stageDueDate ? formatDate(dispatchRow.stageDueDate) : '—'}</dd>
             </div>
           </div>
-        </div>
-      )}
+
+          <div className="modal-choice-list">
+            {units.map((unit) => (
+              <button
+                key={unit.id}
+                type="button"
+                className={`modal-choice ${dispatchUnitId === unit.id ? 'is-selected' : ''}`}
+                onClick={() => setDispatchUnitId(unit.id)}
+              >
+                <span className="modal-choice-name">
+                  <strong>Unit {unit.code}</strong>
+                  <span>{unit.name}</span>
+                </span>
+                <span className="modal-choice-meta">
+                  {dispatchUnitId === unit.id ? 'Dipilih' : 'Pilih'}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {!canDispatch ? (
+            <div className="modal-alert is-warning">
+              <AlertTriangle size={15} />
+              <span>
+                Peran Anda tidak memiliki aksi <code>ROUTE_UNIT</code>. Masuk sebagai Tim DBG untuk
+                mendisposisikan surat.
+              </span>
+            </div>
+          ) : (
+            <div className="modal-alert is-info">
+              <CheckCircle2 size={15} />
+              <span>
+                Disposisi mengirim transisi <code>ROUTE_UNIT</code> dan memindahkan surat ke Tahap 3
+                (Terima unit).
+              </span>
+            </div>
+          )}
+        </Modal>
+      ) : null}
     </div>
+  );
+}
+
+function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
+  const [form, setForm] = useState({
+    applicantName: row.applicantName || '',
+    applicantLetterNo: row.applicantLetterNo || '',
+    applicantPhone: row.applicantPhone || '',
+    applicantEmail: row.applicantEmail || '',
+    subject: row.subject === '—' ? '' : row.subject || '',
+    requestedAmount: row.requestedAmount || 0,
+    letterDate: toDateInput(row.letterDate),
+    receivedDate: toDateInput(row.receivedDate),
+    receivedChannel: row.receivedChannel || 'EMAIL',
+    unitId: row.unitId || ''
+  });
+  const [reason, setReason] = useState('');
+  const [validation, setValidation] = useState(null);
+
+  function update(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!reason.trim()) {
+      setValidation('Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.');
+      return;
+    }
+    const amount = Number(String(form.requestedAmount).replace(/[^0-9]/g, ''));
+    if (!amount) {
+      setValidation('Nominal pengajuan wajib berupa angka lebih besar dari 0.');
+      return;
+    }
+    if (!form.unitId) {
+      setValidation('Unit tujuan wajib dipilih agar surat dapat disubmit.');
+      return;
+    }
+    setValidation(null);
+
+    onSave({
+      values: {
+        applicantName: form.applicantName.trim(),
+        applicantLetterNo: form.applicantLetterNo.trim() || null,
+        applicantPhone: form.applicantPhone.trim() || null,
+        applicantEmail: form.applicantEmail.trim(),
+        subject: form.subject.trim(),
+        requestedAmount: amount,
+        letterDate: form.letterDate || null,
+        receivedDate: form.receivedDate || null,
+        receivedChannel: form.receivedChannel,
+        unitId: form.unitId
+      },
+      reason: reason.trim()
+    });
+  }
+
+  return (
+    <Modal
+      title={`Edit Data Surat ${row.displayNo}`}
+      eyebrow="Koreksi intake · Tahap 2"
+      size="wide"
+      subtitle="Perubahan dikirim sebagai PATCH /applications/:id dan dicatat pada audit log."
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="modal-btn-secondary" onClick={onClose} disabled={saving}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            form="edit-letter-form"
+            className="modal-btn-primary"
+            disabled={saving || !canEdit}
+          >
+            {saving ? 'Menyimpan…' : 'Simpan Koreksi & Catat Log'}
+          </button>
+        </>
+      }
+    >
+      <form id="edit-letter-form" className="modal-form-grid" onSubmit={handleSubmit}>
+        <div className="modal-grid-2">
+          <label className="modal-field">
+            <span>Nama pemohon</span>
+            <input
+              type="text"
+              value={form.applicantName}
+              onChange={(e) => update('applicantName', e.target.value)}
+              disabled={!canEdit}
+              required
+            />
+          </label>
+          <label className="modal-field">
+            <span>Nomor surat asal</span>
+            <input
+              type="text"
+              value={form.applicantLetterNo}
+              onChange={(e) => update('applicantLetterNo', e.target.value)}
+              disabled={!canEdit}
+              placeholder="024/SK-YYS/XI/2026"
+            />
+          </label>
+        </div>
+
+        <label className="modal-field">
+          <span>Perihal / program bantuan</span>
+          <input
+            type="text"
+            value={form.subject}
+            onChange={(e) => update('subject', e.target.value)}
+            disabled={!canEdit}
+            required
+          />
+        </label>
+
+        <div className="modal-grid-2">
+          <label className="modal-field">
+            <span>Nominal usulan (Rp)</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={form.requestedAmount}
+              onChange={(e) => update('requestedAmount', e.target.value)}
+              disabled={!canEdit}
+              required
+            />
+            <span className="modal-field-hint">{formatRupiah(form.requestedAmount)}</span>
+          </label>
+          <label className="modal-field">
+            <span>Unit tujuan</span>
+            <select
+              value={form.unitId}
+              onChange={(e) => update('unitId', e.target.value)}
+              disabled={!canEdit}
+              required
+            >
+              <option value="">— Pilih unit —</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.code} · {unit.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="modal-grid-2">
+          <label className="modal-field">
+            <span>Telepon pemohon</span>
+            <input
+              type="tel"
+              value={form.applicantPhone}
+              onChange={(e) => update('applicantPhone', e.target.value)}
+              disabled={!canEdit}
+              placeholder="08123456789"
+            />
+          </label>
+          <label className="modal-field">
+            <span>Email pemohon</span>
+            <input
+              type="email"
+              value={form.applicantEmail}
+              onChange={(e) => update('applicantEmail', e.target.value)}
+              disabled={!canEdit}
+              required
+            />
+          </label>
+        </div>
+
+        <div className="modal-grid-2">
+          <label className="modal-field">
+            <span>Tanggal surat</span>
+            <input
+              type="date"
+              value={form.letterDate}
+              onChange={(e) => update('letterDate', e.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
+          <label className="modal-field">
+            <span>Tanggal diterima</span>
+            <input
+              type="date"
+              value={form.receivedDate}
+              onChange={(e) => update('receivedDate', e.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
+        </div>
+
+        <label className="modal-field">
+          <span>Kanal surat masuk</span>
+          <select
+            value={form.receivedChannel}
+            onChange={(e) => update('receivedChannel', e.target.value)}
+            disabled={!canEdit}
+          >
+            {CHANNELS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="modal-field">
+          <span>Alasan koreksi (wajib, masuk audit log)</span>
+          <textarea
+            rows={2}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            disabled={!canEdit}
+            placeholder="Contoh: Koreksi nominal sesuai RAB pada lampiran surat asli."
+            required
+          />
+        </label>
+
+        {validation ? (
+          <div className="modal-alert is-danger">
+            <AlertTriangle size={15} />
+            <span>{validation}</span>
+          </div>
+        ) : null}
+
+        {!canEdit ? (
+          <div className="modal-alert is-warning">
+            <AlertTriangle size={15} />
+            <span>
+              Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data intake. Hubungi Admin
+              BSIM untuk perubahan ini.
+            </span>
+          </div>
+        ) : null}
+      </form>
+    </Modal>
   );
 }

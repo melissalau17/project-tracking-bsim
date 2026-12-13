@@ -1,21 +1,39 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ChevronDown, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ExternalLink, Inbox } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
+import Modal from '../components/Modal';
+import { STAGE_BY_ORDER, formatDate, formatRupiah, hasAnyRole, relativeTime } from '../lib/hcd';
 import '../styles/tugas.css';
 
-const PIC_OPTIONS = [
-  { value: 'Amil F', labelDesktop: 'Disposisi PIC: Amil F (Workload 2 dari 6 berkas)', labelTablet: 'Disposisi PIC: Amil F (Workload 2/6)' },
-  { value: 'Amil E', labelDesktop: 'Disposisi PIC: Amil E (Workload 4 dari 6 berkas)', labelTablet: 'Disposisi PIC: Amil E (Workload 4/6)' },
-  { value: 'Amil B', labelDesktop: 'Disposisi PIC: Amil B (Workload 5 dari 6 berkas)', labelTablet: 'Disposisi PIC: Amil B (Workload 5/6)' }
+const REJECTION_REASONS = [
+  { value: 'SYARAT_TIDAK_TERPENUHI', label: 'Persyaratan administrasi tidak terpenuhi' },
+  { value: 'DOKUMEN_TIDAK_VALID', label: 'Dokumen pendukung tidak valid' },
+  { value: 'PROPOSAL_GANDA', label: 'Proposal ganda pada tahun berjalan' },
+  { value: 'TIDAK_SESUAI_PROGRAM', label: 'Tidak sesuai kriteria program' },
+  { value: 'TIDAK_SESUAI_KEBIJAKAN', label: 'Tidak sesuai kebijakan penyaluran' }
 ];
 
-const UNIT_OPTIONS = [
-  { value: 'CRG', label: 'Teruskan ke: Unit CRG (Bantuan Kesehatan & Kemanusiaan)', short: 'Unit CRG' },
-  { value: 'CAG', label: 'Teruskan ke: Unit CAG (Bantuan Usaha, Pendidikan & Dakwah)', short: 'Unit CAG' }
+const TABS = [
+  { key: 'ALL', label: 'Semua Tugas', test: () => true },
+  { key: 'T12', label: 'Disposisi DBG', test: (s) => s.stage <= 2 },
+  { key: 'T34', label: 'Unit & PIC', test: (s) => s.stage === 3 || s.stage === 4 },
+  { key: 'T56', label: 'PIC & Asmen', test: (s) => s.stage === 5 || s.stage === 6 },
+  { key: 'T7', label: 'Risiko DBG', test: (s) => s.stage === 7 },
+  { key: 'T8', label: 'Direksi', test: (s) => s.stage === 8 },
+  { key: 'T910', label: 'Berkas & FSG', test: (s) => s.stage >= 9 }
 ];
+
+// Where a stage is actually worked on, when the queue itself only needs to
+// point the officer at the right workspace.
+const WORKSPACE_BY_STAGE = {
+  5: { to: '/asesmen', label: 'Buka Asesmen' },
+  6: { to: '/asesmen', label: 'Buka Review Asesmen' },
+  7: { to: '/review-risiko', label: 'Buka Review Risiko' },
+  8: { to: '/direksi-berkas', label: 'Buka Keputusan Direksi' },
+  9: { to: '/direksi-berkas', label: 'Buka Berkas Pencairan' }
+};
 
 export default function TugasArsipPage() {
   const navigate = useNavigate();
@@ -25,665 +43,611 @@ export default function TugasArsipPage() {
 
   const {
     submissions,
-    approveAsmenToDbg,
-    requestPicRevision,
+    units,
+    picCandidates,
+    settings,
+    loading,
+    error,
+    refresh,
+    transition,
     assignPic,
     dispatchUnit,
+    submitAssessment,
+    forwardToBoard,
+    handOffFsg,
+    markDisbursed,
     rejectSubmission,
-    reopenSubmission,
-    handoffToFsg
+    reopenApplication
   } = useHcd();
 
   const [activeTab, setActiveTab] = useState('ALL');
-  const [selectedPics, setSelectedPics] = useState({});
-  const [selectedUnits, setSelectedUnits] = useState({});
+  const [unitChoice, setUnitChoice] = useState({});
+  const [picChoice, setPicChoice] = useState({});
+  const [busyId, setBusyId] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
   const [rejectTarget, setRejectTarget] = useState(null);
-  const [rejectReason, setRejectReason] = useState('');
-  const [toastMsg, setToastMsg] = useState(null);
+  const [rejectForm, setRejectForm] = useState({
+    reasonCode: REJECTION_REASONS[0].value,
+    notes: ''
+  });
+  const [reopenTarget, setReopenTarget] = useState(null);
+  const [reopenReason, setReopenReason] = useState('');
 
-  function showToast(msg) {
-    setToastMsg(msg);
-    setTimeout(() => {
-      setToastMsg((prev) => (prev === msg ? null : prev));
-    }, 3200);
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
   }
 
-  const activeQueue = useMemo(() => {
-    return submissions.filter((item) => {
-      if (item.rejected || item.completed || item.excludeFromTaskQueue) return false;
+  const queue = useMemo(() => {
+    return submissions.filter((row) => {
+      if (row.recordStatus !== 'ACTIVE') return false;
+      if (row.financeStatus === 'PAID') return false;
       if (globalSearch) {
-        const hay = `${item.id} ${item.applicant} ${item.program} ${item.picName}`.toLowerCase();
+        const hay = `${row.displayNo} ${row.applicantName} ${row.subject} ${row.picName || ''}`.toLowerCase();
         if (!hay.includes(globalSearch)) return false;
       }
       return true;
     });
   }, [submissions, globalSearch]);
 
-  const rejectedArchive = useMemo(() => {
-    return submissions.filter((item) => {
-      if (!item.rejected) return false;
+  const archive = useMemo(() => {
+    return submissions.filter((row) => {
+      if (row.recordStatus !== 'REJECTED') return false;
       if (globalSearch) {
-        const hay = `${item.id} ${item.applicant} ${item.program}`.toLowerCase();
+        const hay = `${row.displayNo} ${row.applicantName} ${row.subject}`.toLowerCase();
         if (!hay.includes(globalSearch)) return false;
       }
       return true;
     });
   }, [submissions, globalSearch]);
 
-  const visibleActiveTasks = useMemo(() => {
-    if (activeTab === 'ARCHIVE') return [];
-    if (activeTab === 'DBG_UNIT') return activeQueue.filter((i) => i.stage <= 2);
-    if (activeTab === 'RISIKO') return activeQueue.filter((i) => i.stage === 7);
-    if (activeTab === 'ASMEN_PIC') return activeQueue.filter((i) => i.stage >= 4 && i.stage <= 6);
-    if (activeTab === 'DBG_ADMIN') return activeQueue.filter((i) => i.stage <= 2 || i.stage === 7 || i.stage === 10);
-    if (activeTab === 'T10') return activeQueue.filter((i) => i.stage === 10);
-    return activeQueue;
-  }, [activeQueue, activeTab]);
+  const activeTabDef = TABS.find((tab) => tab.key === activeTab);
+  const visible = activeTab === 'ARCHIVE' ? [] : queue.filter(activeTabDef?.test || (() => true));
 
-  const countDbgUnit = activeQueue.filter((i) => i.stage <= 2).length;
-  const countRisiko = activeQueue.filter((i) => i.stage === 7).length;
-  const countAsmenPic = activeQueue.filter((i) => i.stage >= 4 && i.stage <= 6).length;
-  const countT10 = activeQueue.filter((i) => i.stage === 10).length;
-  const countDbgAdmin = activeQueue.filter((i) => i.stage <= 2 || i.stage === 7 || i.stage === 10).length;
-
-  function openDetail(item) {
-    navigate(`/pengajuan/${toSubmissionSlug(item.id)}`);
+  function countsFor(test) {
+    return queue.filter(test).length;
   }
 
-  function handleConfirmReject(e) {
-    e.preventDefault();
+  function canWork(stage) {
+    const meta = STAGE_BY_ORDER.get(stage);
+    return meta ? hasAnyRole(user, [meta.role]) : false;
+  }
+
+  async function run(id, fn, successMessage) {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await fn();
+      if (successMessage) showToast(successMessage);
+    } catch (err) {
+      setActionError(err?.message || 'Tindakan ditolak server.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function openDetail(row) {
+    navigate(`/pengajuan/${row.slug}`);
+  }
+
+  async function handleReject(event) {
+    event.preventDefault();
     if (!rejectTarget) return;
-    rejectSubmission(rejectTarget.id, user.name, rejectReason);
-    showToast(`${rejectTarget.id} dipindahkan ke Arsip Pengajuan Ditolak.`);
-    setRejectTarget(null);
-    setRejectReason('');
+    if (!rejectForm.notes.trim()) {
+      setActionError('Catatan penolakan wajib diisi.');
+      return;
+    }
+    const target = rejectTarget;
+    setBusyId(target.id);
+    setActionError(null);
+    try {
+      await rejectSubmission(target.id, user?.fullName, rejectForm.notes.trim(), rejectForm.reasonCode);
+      setRejectTarget(null);
+      setRejectForm({ reasonCode: REJECTION_REASONS[0].value, notes: '' });
+      showToast(`${target.displayNo} dipindahkan ke arsip ditolak.`);
+    } catch (err) {
+      setActionError(err?.message || 'Penolakan ditolak server.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  function renderTaskCard(item) {
-    // Tahap 6 / 5 Asmen Approval Card (Amber highlight style matching reference)
-    if (item.stage === 6 || item.id === 'HCD/2026/0411') {
+  async function handleReopen(event) {
+    event.preventDefault();
+    if (!reopenTarget) return;
+    if (!reopenReason.trim()) {
+      setActionError('Alasan buka kembali wajib diisi.');
+      return;
+    }
+    const target = reopenTarget;
+    setBusyId(target.id);
+    setActionError(null);
+    try {
+      await reopenApplication(target.id, reopenReason.trim());
+      setReopenTarget(null);
+      setReopenReason('');
+      showToast(`${target.displayNo} dibuka kembali ke Tahap 5.`);
+    } catch (err) {
+      setActionError(err?.message || 'Buka kembali ditolak server.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function renderActions(row) {
+    const stage = row.stage;
+    const busy = busyId === row.id;
+    const allowed = canWork(stage);
+
+    if (stage === 1) {
       return (
-        <article key={item.id} className="task-card is-priority">
-          <div className="task-card-top">
-            <div className="task-badges">
-              <button type="button" className="task-id-link" onClick={() => openDetail(item)}>
-                {item.id}
-              </button>
-              <span className="task-stage-pill is-amber">
-                <span className="only-desktop-inline">Tahap 6: Perlu Persetujuan Asmen</span>
-                <span className="only-tablet-inline">
-                  Tahap 6: Perlu Persetujuan Asisten Manajer (Hari ke-2)
-                </span>
-                <span className="only-mobile-inline">Persetujuan Asmen</span>
-              </span>
-            </div>
-            <span className="task-time-note is-amber only-desktop-inline">
-              Hari ke-2 dari batas 2 hari
-            </span>
-          </div>
-
-          <h2 className="task-title" onClick={() => openDetail(item)}>
-            <span className="only-desktop-inline">
-              {item.applicant} | {item.program} ({item.unitCode})
-            </span>
-            <span className="only-tablet-inline">
-              {item.applicant} | {item.shortProgram} ({item.amount})
-            </span>
-            <span className="only-mobile-inline">{item.applicant}</span>
-          </h2>
-
-          <p className="task-mobile-sub only-mobile-block">
-            {item.shortProgram} | {item.amount} [Contoh]
-          </p>
-
-          <p className="task-desc">
-            <span className="only-desktop-inline">
-              Catatan Amil B (PIC Asesmen): Sumur dan pipa air rusak, hasil survei menyatakan layak
-              dibantu sebesar {item.amount} [Contoh].
-            </span>
-            <span className="only-mobile-inline">
-              Hasil asesmen diisi {item.picName}. Menunggu persetujuan Anda sebelum masuk review
-              risiko DBG (Tahap 7).
-            </span>
-          </p>
-
-          <div className="task-actions-row">
-            <button
-              type="button"
-              className="task-btn-primary"
-              onClick={() => {
-                approveAsmenToDbg(item.id, user.name);
-                showToast(`${item.id} disetujui & diajukan ke Review Risiko DBG (Tahap 7).`);
-              }}
-            >
-              <span className="only-desktop-inline">
-                Setujui &amp; Ajukan Review Risiko DBG (Tahap 7)
-              </span>
-              <span className="only-tablet-inline">
-                Setujui &amp; Ajukan Risiko DBG (Tahap 7)
-              </span>
-              <span className="only-mobile-inline">Setujui Hasil</span>
-            </button>
-
-            <button
-              type="button"
-              className="task-btn-outline only-desktop-mobile-inline-flex"
-              onClick={() => {
-                requestPicRevision(item.id, user.name);
-                showToast(`Permintaan revisi untuk ${item.id} dikirim ke PIC.`);
-              }}
-            >
-              <span className="only-desktop-inline">Minta Revisi ke PIC</span>
-              <span className="only-mobile-inline">Minta Revisi</span>
-            </button>
-
-            <button
-              type="button"
-              className="task-btn-danger only-tablet-desktop-inline-flex"
-              onClick={() => setRejectTarget(item)}
-            >
-              Tolak Pengajuan
-            </button>
-          </div>
-        </article>
+        <button
+          type="button"
+          className="task-btn-primary"
+          disabled={busy || !allowed}
+          onClick={() =>
+            run(row.id, () => transition(row.id, { action: 'RECEIVE_UNIT' }), `${row.displayNo} masuk Tahap 2.`)
+          }
+        >
+          {busy ? 'Memproses…' : 'Terima surat → Tahap 2'}
+        </button>
       );
     }
 
-    // Tahap 4 Assign PIC Card
-    if (item.stage === 4) {
-      const picVal = selectedPics[item.id] || 'Amil F';
+    if (stage === 2) {
+      const value = unitChoice[row.id] || row.unitId || '';
       return (
-        <article key={item.id} className="task-card">
-          <div className="task-card-top">
-            <div className="task-badges">
-              <button type="button" className="task-id-link" onClick={() => openDetail(item)}>
-                {item.id}
-              </button>
-              <span className="task-stage-pill is-teal">
-                <span className="only-desktop-inline">Tahap 4: Perlu Tunjuk PIC Asesmen</span>
-                <span className="only-tablet-inline">
-                  Tahap 4: Tunjuk PIC Asesmen (Masuk hari ini)
-                </span>
-                <span className="only-mobile-inline">Pilih PIC</span>
-              </span>
-            </div>
-            <span className="task-time-note only-desktop-inline">
-              {item.taskTimeLabel || 'Masuk unit hari ini, 09.40 WIB'}
-            </span>
-          </div>
-
-          <h2 className="task-title" onClick={() => openDetail(item)}>
-            <span className="only-desktop-inline">
-              {item.applicant} | {item.program} ({item.unitCode})
-            </span>
-            <span className="only-tablet-inline">
-              {item.applicant} | {item.shortProgram} ({item.amount})
-            </span>
-            <span className="only-mobile-inline">{item.applicant}</span>
-          </h2>
-
-          <p className="task-mobile-sub only-mobile-block">
-            {item.shortProgram} | {item.amount} [Contoh]
-          </p>
-
-          <p className="task-desc only-desktop-block">
-            {item.taskDescription ||
-              `Pengajuan ${item.amount} [Contoh]. Pilih petugas yang bebannya masih longgar lalu kirim tugas beserta notifikasi Email & Dashboard otomatis.`}
-          </p>
-
-          <div className="task-control-row">
-            <div className="task-select-wrap only-tablet-desktop-block">
-              <select
-                value={picVal}
-                onChange={(e) =>
-                  setSelectedPics((prev) => ({ ...prev, [item.id]: e.target.value }))
-                }
-                aria-label="Pilih PIC Asesmen"
-              >
-                {PIC_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.labelDesktop}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} className="task-select-chevron" />
-            </div>
-
-            <button
-              type="button"
-              className="task-btn-primary"
-              onClick={() => {
-                assignPic(item.id, picVal, user.name);
-                showToast(`${item.id} ditugaskan ke ${picVal} & notifikasi email dikirim.`);
-              }}
+        <div className="task-control-row">
+          <div className="task-select-wrap">
+            <select
+              value={value}
+              onChange={(e) => setUnitChoice((prev) => ({ ...prev, [row.id]: e.target.value }))}
+              aria-label="Pilih unit tujuan"
+              disabled={!allowed}
             >
-              <span className="only-tablet-desktop-inline">Tugaskan &amp; Kirim Email</span>
-              <span className="only-mobile-inline">Tentukan PIC Asesmen (Tahap 4)</span>
-            </button>
+              <option value="">— pilih unit —</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.code} — {unit.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} className="task-select-chevron" />
           </div>
-        </article>
-      );
-    }
-
-    // Tahap 2 DBG Unit Dispatch Card
-    if (item.stage <= 2) {
-      const unitVal = selectedUnits[item.id] || item.unitCode || 'CRG';
-      const selectedUnitObj = UNIT_OPTIONS.find((u) => u.value === unitVal) || UNIT_OPTIONS[0];
-      return (
-        <article key={item.id} className="task-card">
-          <div className="task-card-top">
-            <div className="task-badges">
-              <button type="button" className="task-id-link" onClick={() => openDetail(item)}>
-                <span className="only-tablet-desktop-inline">{item.id}</span>
-                <span className="only-mobile-inline">SURAT BARU | DBG</span>
-              </button>
-              <span className="task-stage-pill is-amber-soft">
-                <span className="only-tablet-desktop-inline">
-                  Tahap 2: Disposisi Tim DBG ke Unit Kerja
-                </span>
-                <span className="only-mobile-inline">Tentukan Unit</span>
-              </span>
-            </div>
-            <span className="task-time-note only-desktop-inline">
-              {item.taskTimeLabel || 'Diterima Admin BSIM kemarin'}
-            </span>
-          </div>
-
-          <h2 className="task-title" onClick={() => openDetail(item)}>
-            <span className="only-tablet-desktop-inline">
-              {item.applicant} | {item.program}
-            </span>
-            <span className="only-mobile-inline">{item.applicant}</span>
-          </h2>
-
-          <p className="task-mobile-sub only-mobile-block">
-            {item.shortProgram} | {item.slaBadge}
-          </p>
-
-          <div className="task-control-row">
-            <div className="task-select-wrap only-tablet-desktop-block">
-              <select
-                value={unitVal}
-                onChange={(e) =>
-                  setSelectedUnits((prev) => ({ ...prev, [item.id]: e.target.value }))
-                }
-                aria-label="Pilih unit kerja tujuan"
-              >
-                {UNIT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} className="task-select-chevron" />
-            </div>
-
-            <button
-              type="button"
-              className="task-btn-primary only-tablet-desktop-inline-flex"
-              onClick={() => {
-                dispatchUnit(item.id, unitVal, user.name);
-                showToast(`${item.id} diteruskan ke ${selectedUnitObj.short}.`);
-              }}
-            >
-              Teruskan ke {selectedUnitObj.short}
-            </button>
-
-            <div className="task-mobile-split-actions only-mobile-flex">
-              <button
-                type="button"
-                className="task-btn-amber"
-                onClick={() => {
-                  dispatchUnit(item.id, unitVal, user.name);
-                  showToast(`${item.id} diteruskan ke ${selectedUnitObj.short}.`);
-                }}
-              >
-                Teruskan ke {selectedUnitObj.short}
-              </button>
-              <button
-                type="button"
-                className="task-btn-danger"
-                onClick={() => setRejectTarget(item)}
-              >
-                Tolak Awal
-              </button>
-            </div>
-          </div>
-        </article>
-      );
-    }
-
-    // Default Actionable Task Card (Tahap 5, 7, 9, 10)
-    return (
-      <article key={item.id} className="task-card">
-        <div className="task-card-top">
-          <div className="task-badges">
-            <button type="button" className="task-id-link" onClick={() => openDetail(item)}>
-              {item.id}
-            </button>
-            <span className={`task-stage-pill ${item.slaStatus === 'overdue' ? 'is-red' : 'is-teal'}`}>
-              {item.stageShort}
-            </span>
-          </div>
-          <span className="task-time-note">{item.slaBadge}</span>
-        </div>
-
-        <h2 className="task-title" onClick={() => openDetail(item)}>
-          {item.applicant} | {item.program} ({item.unitCode})
-        </h2>
-        <p className="task-desc">{item.stageSummary}</p>
-
-        <div className="task-actions-row">
-          {item.stage === 10 ? (
-            <button
-              type="button"
-              className="task-btn-primary"
-              onClick={() => {
-                handoffToFsg(item.id, user.name);
-                showToast(`${item.id} diserahkan ke sistem FSG.`);
-              }}
-            >
-              Selesai Review &amp; Serahkan ke FSG
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="task-btn-primary"
-              onClick={() => openDetail(item)}
-            >
-              Buka Detail &amp; Proses
-            </button>
-          )}
-          <button type="button" className="task-btn-outline" onClick={() => openDetail(item)}>
-            Lihat Riwayat
+          <button
+            type="button"
+            className="task-btn-primary"
+            disabled={busy || !allowed || !value}
+            onClick={() =>
+              run(
+                row.id,
+                () => dispatchUnit(row.id, value),
+                `${row.displayNo} didisposisikan ke unit tujuan.`
+              )
+            }
+          >
+            {busy ? 'Memproses…' : 'Disposisi ke unit'}
           </button>
         </div>
-      </article>
+      );
+    }
+
+    if (stage === 3) {
+      const value = picChoice[row.id] || '';
+      return (
+        <div className="task-control-row">
+          <div className="task-select-wrap">
+            <select
+              value={value}
+              onChange={(e) => setPicChoice((prev) => ({ ...prev, [row.id]: e.target.value }))}
+              aria-label="Pilih PIC asesmen"
+              disabled={!allowed}
+            >
+              <option value="">— pilih PIC —</option>
+              {picCandidates.map((pic) => (
+                <option key={pic.id} value={pic.id} disabled={!pic.available}>
+                  {pic.name} — {pic.activeAssignments}/{pic.capacity}
+                  {pic.available ? '' : pic.availabilityStatus === 'ON_LEAVE' ? ' (cuti)' : ' (penuh)'}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} className="task-select-chevron" />
+          </div>
+          <button
+            type="button"
+            className="task-btn-primary"
+            disabled={busy || !allowed || !value}
+            onClick={() =>
+              run(row.id, () => assignPic(row.id, value), `${row.displayNo} ditugaskan ke PIC terpilih.`)
+            }
+          >
+            {busy ? 'Memproses…' : 'Tunjuk PIC'}
+          </button>
+        </div>
+      );
+    }
+
+    if (stage === 4) {
+      return (
+        <button
+          type="button"
+          className="task-btn-primary"
+          disabled={busy || !allowed}
+          onClick={() =>
+            run(
+              row.id,
+              () => submitAssessment(row.id),
+              `${row.displayNo} diterima PIC, masuk Tahap 5 (Asesmen).`
+            )
+          }
+        >
+          {busy ? 'Memproses…' : 'PIC terima tugas → Tahap 5'}
+        </button>
+      );
+    }
+
+    if (stage === 6 && row.riskReviewStatus === 'PASSED') {
+      return (
+        <button
+          type="button"
+          className="task-btn-primary"
+          disabled={busy || !allowed}
+          onClick={() =>
+            run(row.id, () => forwardToBoard(row.id), `${row.displayNo} diteruskan ke Direksi (Tahap 8).`)
+          }
+        >
+          {busy ? 'Memproses…' : 'Teruskan ke Direksi → Tahap 8'}
+        </button>
+      );
+    }
+
+    if (stage === 10) {
+      if (row.financeStatus === 'NONE') {
+        return (
+          <button
+            type="button"
+            className="task-btn-primary"
+            disabled={busy || !allowed}
+            onClick={() =>
+              run(row.id, () => handOffFsg(row.id), `${row.displayNo} diserahkan ke FSG (HANDED_OFF).`)
+            }
+          >
+            {busy ? 'Memproses…' : 'Serah terima ke FSG'}
+          </button>
+        );
+      }
+      return (
+        <button
+          type="button"
+          className="task-btn-amber"
+          disabled={busy || !hasAnyRole(user, ['FSG_OFFICER', 'DBG_OFFICER'])}
+          onClick={() =>
+            run(row.id, () => markDisbursed(row.id), `${row.displayNo} ditandai PAID.`)
+          }
+        >
+          {busy ? 'Memproses…' : 'Tandai dana cair (PAID)'}
+        </button>
+      );
+    }
+
+    const workspace = WORKSPACE_BY_STAGE[stage];
+    if (workspace) {
+      return (
+        <button
+          type="button"
+          className="task-btn-primary"
+          disabled={!allowed}
+          onClick={() => navigate(workspace.to)}
+        >
+          {workspace.label}
+        </button>
+      );
+    }
+
+    return (
+      <button type="button" className="task-btn-primary" onClick={() => openDetail(row)}>
+        Buka Detail
+      </button>
     );
   }
 
   return (
     <main className="tugas-page">
-      {/* Header */}
       <header className="tugas-header">
-        <h1 className="tugas-title">
-          <span className="only-tablet-desktop-inline">
-            Antrean Tugas, Disposisi, dan Arsip Ditolak
-          </span>
-          <span className="only-mobile-inline">Tugas &amp; Arsip Ditolak</span>
-        </h1>
+        <h1 className="tugas-title">Antrean Tugas &amp; Arsip Ditolak</h1>
         <p className="tugas-subtitle">
-          <span className="only-desktop-inline">
-            Selesaikan disposisi atau persetujuan langsung dari sini. Petugas berikutnya akan
-            menerima notifikasi Email Resmi &amp; In-App Dashboard secara otomatis.
-          </span>
-          <span className="only-mobile-inline">
-            {activeQueue.length} berkas menunggu tindakan Anda. Berkas yang ditolak tetap tersimpan
-            agar riwayatnya jelas.
-          </span>
+          {queue.length} surat aktif menunggu tindakan. Setiap tindakan langsung dikirim ke server
+          HCD, dan surat berpindah tahap sesuai mesin transisi.
+          {settings.picMaxActiveAssignments
+            ? ` Batas PIC aktif ${settings.picMaxActiveAssignments} surat per petugas.`
+            : ''}
         </p>
       </header>
 
-      {/* Responsive Filter Tabs */}
-      <div className="tugas-tabs-desktop only-desktop-flex" role="tablist">
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ALL' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ALL')}
-        >
-          Semua Tugas Aktif ({activeQueue.length})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'DBG_UNIT' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('DBG_UNIT')}
-        >
-          Disposisi Unit DBG ({countDbgUnit})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'RISIKO' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('RISIKO')}
-        >
-          Review Risiko DBG ({countRisiko})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ASMEN_PIC' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ASMEN_PIC')}
-        >
-          Review Asmen &amp; PIC ({countAsmenPic})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'T10' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('T10')}
-        >
-          Review Berkas T10 ({countT10})
-        </button>
+      {toast ? (
+        <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
+          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.message}</span>
+        </div>
+      ) : null}
+
+      {actionError ? (
+        <div className="ops-toast is-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{actionError}</span>
+        </div>
+      ) : null}
+
+      <div className="tugas-tabs-desktop" role="tablist">
+        {TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`tugas-tab ${activeTab === tab.key ? 'is-active' : ''}`}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label} ({countsFor(tab.test)})
+          </button>
+        ))}
         <button
           type="button"
           className={`tugas-tab is-archive ${activeTab === 'ARCHIVE' ? 'is-active-archive' : ''}`}
           onClick={() => setActiveTab('ARCHIVE')}
         >
-          Arsip Pengajuan Ditolak ({rejectedArchive.length})
+          Arsip Ditolak ({archive.length})
         </button>
       </div>
 
-      {/* Tablet Filter Tabs */}
-      <div className="tugas-tabs-tablet only-tablet-flex" role="tablist">
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ALL' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ALL')}
-        >
-          Semua ({activeQueue.length})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ASMEN_PIC' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ASMEN_PIC')}
-        >
-          Persetujuan Asmen ({countAsmenPic})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'DBG_UNIT' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('DBG_UNIT')}
-        >
-          Asesmen PIC ({countDbgUnit})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab is-archive ${activeTab === 'ARCHIVE' ? 'is-active-archive' : ''}`}
-          onClick={() => setActiveTab('ARCHIVE')}
-        >
-          Arsip Ditolak ({rejectedArchive.length})
-        </button>
-      </div>
-
-      {/* Mobile 2x2 Filter Pills */}
-      <div className="tugas-tabs-mobile only-mobile-grid" role="tablist">
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ALL' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ALL')}
-        >
-          Semua Tugas ({activeQueue.length})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'ASMEN_PIC' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('ASMEN_PIC')}
-        >
-          Asmen &amp; PIC ({countAsmenPic})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab ${activeTab === 'DBG_ADMIN' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('DBG_ADMIN')}
-        >
-          DBG &amp; Admin ({countDbgAdmin})
-        </button>
-        <button
-          type="button"
-          className={`tugas-tab is-archive ${activeTab === 'ARCHIVE' ? 'is-active-archive' : ''}`}
-          onClick={() => setActiveTab('ARCHIVE')}
-        >
-          Arsip Ditolak ({rejectedArchive.length})
-        </button>
-      </div>
-
-      {/* Main 2-Column Content (Left: Active Tasks, Right/Bottom: Rejected Archive) */}
       <div className={`tugas-grid ${activeTab === 'ARCHIVE' ? 'is-archive-only' : ''}`}>
         {activeTab !== 'ARCHIVE' ? (
-          <section className="tugas-queue-col" aria-label="Antrean Tugas Aktif">
-            <h2 className="tugas-section-heading only-desktop-block">
-              Menunggu Tindakan Tim Hari Ini
-            </h2>
-            <div className="tugas-mobile-section-label only-mobile-block">
-              ANTRIAN PERLU TINDAKAN
-            </div>
-
+          <section aria-label="Antrean Tugas Aktif">
+            <h2 className="tugas-section-heading">Menunggu Tindakan</h2>
             <div className="tugas-cards-stack">
-              {visibleActiveTasks.length === 0 ? (
+              {loading ? (
+                <div className="tugas-empty-card">Memuat antrean dari server…</div>
+              ) : error ? (
                 <div className="tugas-empty-card">
-                  Tidak ada tugas aktif pada filter ini.
+                  Gagal memuat antrean: {error}{' '}
+                  <button type="button" className="task-btn-outline" onClick={() => refresh()}>
+                    Coba lagi
+                  </button>
+                </div>
+              ) : visible.length === 0 ? (
+                <div className="tugas-empty-card">
+                  <Inbox size={16} /> Tidak ada tugas pada filter ini.
                 </div>
               ) : (
-                visibleActiveTasks.map(renderTaskCard)
+                visible.map((row) => {
+                  const meta = STAGE_BY_ORDER.get(row.stage);
+                  const canRejectHere = [1, 6, 8].includes(row.stage) && canWork(row.stage);
+                  return (
+                    <article key={row.id} className="task-card">
+                      <div className="task-card-top">
+                        <div className="task-badges">
+                          <button
+                            type="button"
+                            className="task-id-link"
+                            onClick={() => openDetail(row)}
+                          >
+                            {row.displayNo}
+                          </button>
+                          <span
+                            className={`task-stage-pill ${
+                              row.slaStatus === 'overdue'
+                                ? 'is-red'
+                                : row.slaStatus === 'warning'
+                                ? 'is-amber'
+                                : 'is-teal'
+                            }`}
+                          >
+                            T{row.stage}: {meta.name}
+                          </span>
+                          <span className="task-stage-pill is-amber-soft">{meta.roleLabel}</span>
+                        </div>
+                        <span className="task-time-note">{row.slaBadge}</span>
+                      </div>
+
+                      <h2 className="task-title" onClick={() => openDetail(row)}>
+                        {row.applicantName} | {row.subject}
+                      </h2>
+
+                      <p className="task-desc">
+                        Unit {row.unitCode || '—'} · {row.amountLabel} · PIC:{' '}
+                        {row.picName || 'belum ditunjuk'} · Masuk {formatDate(row.receivedDate)}
+                        {row.stageDueDate ? ` · Jatuh tempo ${formatDate(row.stageDueDate)}` : ''}
+                        {row.stageEnteredAt ? ` · Tahap berjalan ${relativeTime(row.stageEnteredAt)}` : ''}
+                      </p>
+
+                      <div className="task-actions-row">
+                        {renderActions(row)}
+                        <button
+                          type="button"
+                          className="task-btn-outline"
+                          onClick={() => openDetail(row)}
+                        >
+                          Detail
+                        </button>
+                        {canRejectHere ? (
+                          <button
+                            type="button"
+                            className="task-btn-danger"
+                            onClick={() => {
+                              setActionError(null);
+                              setRejectTarget(row);
+                            }}
+                          >
+                            Tolak
+                          </button>
+                        ) : null}
+                      </div>
+                    </article>
+                  );
+                })
               )}
             </div>
           </section>
         ) : null}
 
-        {/* Rejected Archive Column */}
-        <section className="tugas-archive-col" aria-label="Arsip Pengajuan Ditolak">
-          <h2 className="tugas-section-heading only-tablet-desktop-block">
-            Arsip Pengajuan Ditolak ({rejectedArchive.length})
-          </h2>
-          <div className="tugas-mobile-archive-label only-mobile-block">
-            ARSIP PENGAJUAN DITOLAK ({rejectedArchive.length} BERKAS)
-          </div>
-
+        <section aria-label="Arsip Pengajuan Ditolak">
+          <h2 className="tugas-section-heading">Arsip Pengajuan Ditolak ({archive.length})</h2>
           <div className="archive-cards-grid">
-            {rejectedArchive.map((item) => (
-              <article key={item.id} className="archive-card">
-                <div className="archive-card-top">
+            {archive.length === 0 ? (
+              <div className="tugas-empty-card">Belum ada pengajuan ditolak.</div>
+            ) : (
+              archive.map((row) => (
+                <article key={row.id} className="archive-card">
+                  <div className="archive-card-top">
+                    <button
+                      type="button"
+                      className="archive-id-link"
+                      onClick={() => openDetail(row)}
+                    >
+                      {row.displayNo}
+                    </button>
+                    <span className="archive-badge">Ditolak di Tahap {row.stage}</span>
+                  </div>
+
+                  <h3 className="archive-title" onClick={() => openDetail(row)}>
+                    {row.applicantName} | {row.subject}
+                  </h3>
+
+                  <p className="archive-reason">
+                    Unit {row.unitCode || '—'} · {formatRupiah(row.requestedAmount)}
+                  </p>
+
+                  <p className="archive-meta">
+                    Terakhir di tahap ini {relativeTime(row.stageEnteredAt)} · status{' '}
+                    {row.recordStatus}
+                  </p>
+
                   <button
                     type="button"
-                    className="archive-id-link"
-                    onClick={() => openDetail(item)}
+                    className="archive-btn"
+                    disabled={!hasAnyRole(user, ['ADMIN_BSIM', 'ASMEN'])}
+                    onClick={() => {
+                      setActionError(null);
+                      setReopenReason('');
+                      setReopenTarget(row);
+                    }}
                   >
-                    {item.id}
+                    Buka kembali (ke Tahap 5)
                   </button>
-                  <span className="archive-badge">
-                    {item.rejectedStageLabel || `Ditolak di Tahap ${item.stage}`}
-                  </span>
-                </div>
-
-                <h3 className="archive-title" onClick={() => openDetail(item)}>
-                  <span className="only-desktop-inline">
-                    {item.applicant} | {item.program}
-                  </span>
-                  <span className="only-mobile-tablet-inline">{item.applicant}</span>
-                </h3>
-
-                <p className="archive-reason">
-                  <span className="only-desktop-inline">Alasan penolakan: </span>
-                  {item.rejectedReason || item.stageSummary}
-                </p>
-
-                <p className="archive-meta only-desktop-block">
-                  {item.rejectedMeta || `Dicatat: ${item.entryDate} oleh ${item.picCurrentName}`}
-                </p>
-
-                <button
-                  type="button"
-                  className="archive-btn only-desktop-block"
-                  onClick={() => {
-                    reopenSubmission(item.id, user.name);
-                    showToast(`${item.id} dibuka kembali ke antrean aktif.`);
-                  }}
-                >
-                  Reopen Berkas (Jika Dokumen Lengkap)
-                </button>
-
-                <button
-                  type="button"
-                  className="archive-btn only-mobile-block"
-                  onClick={() => openDetail(item)}
-                >
-                  Lihat Rincian &amp; Info Pemohon
-                </button>
-              </article>
-            ))}
+                  <button
+                    type="button"
+                    className="archive-btn"
+                    onClick={() => openDetail(row)}
+                  >
+                    <ExternalLink size={12} /> Lihat rincian
+                  </button>
+                </article>
+              ))
+            )}
           </div>
         </section>
       </div>
 
-      {/* Desktop Footer */}
       <footer className="dash-footer only-desktop-flex">
-        <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Contoh data tampilan
-        </div>
+        <div>Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat</div>
         <Link to="/portal-publik" className="dash-footer-link">
           Buka Lacak Status Pemohon (Publik)
         </Link>
       </footer>
 
-      {/* Reject Modal */}
       {rejectTarget ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tugas-reject-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="tugas-reject-title">Tolak Pengajuan {rejectTarget.id}</h2>
+        <Modal
+          title={`Tolak pengajuan ${rejectTarget.displayNo}`}
+          subtitle={`Tahap ${rejectTarget.stage}. recordStatus akan menjadi REJECTED sampai surat dibuka kembali.`}
+          eyebrow="Penolakan"
+          size="narrow"
+          onClose={() => setRejectTarget(null)}
+        >
+          <form className="modal-form-grid" onSubmit={handleReject}>
+            <label className="modal-field">
+              <span>Kode alasan (rejectionReasonCode)</span>
+              <select
+                value={rejectForm.reasonCode}
+                onChange={(e) => setRejectForm((prev) => ({ ...prev, reasonCode: e.target.value }))}
+              >
+                {REJECTION_REASONS.map((reason) => (
+                  <option key={reason.value} value={reason.value}>
+                    {reason.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="modal-field">
+              <span>Catatan penolakan (wajib)</span>
+              <textarea
+                rows={3}
+                value={rejectForm.notes}
+                onChange={(e) => setRejectForm((prev) => ({ ...prev, notes: e.target.value }))}
+                placeholder="Jelaskan bagian yang tidak memenuhi syarat."
+                required
+              />
+            </label>
+            {actionError ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{actionError}</span>
+              </div>
+            ) : null}
+            <div className="modal-actions">
               <button
                 type="button"
-                className="popover-close"
+                className="modal-btn-secondary"
                 onClick={() => setRejectTarget(null)}
-                aria-label="Tutup"
               >
-                <X size={18} />
+                Batal
+              </button>
+              <button type="submit" className="modal-btn-danger" disabled={busyId === rejectTarget.id}>
+                {busyId === rejectTarget.id ? 'Menyimpan…' : 'Konfirmasi tolak'}
               </button>
             </div>
-            <p className="modal-desc">
-              Berkas yang ditolak akan dipindahkan ke Arsip Pengajuan Ditolak dan riwayatnya tetap
-              tersimpan.
-            </p>
-            <form onSubmit={handleConfirmReject} className="modal-form-grid">
-              <label className="modal-field">
-                <span>Alasan Penolakan</span>
-                <textarea
-                  rows={3}
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Contoh: Dokumen legalitas belum lengkap atau usaha belum memenuhi kriteria..."
-                  required
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setRejectTarget(null)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="wbs-btn">
-                  Simpan ke Arsip Ditolak
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </Modal>
       ) : null}
 
-      {/* Toast */}
-      {toastMsg ? (
-        <div className="dash-toast" role="status">
-          {toastMsg}
-        </div>
+      {reopenTarget ? (
+        <Modal
+          title={`Buka kembali ${reopenTarget.displayNo}`}
+          subtitle="Reopen selalu mendarat di Tahap 5 (Asesmen PIC), bukan di tahap asal penolakan."
+          eyebrow="Buka kembali"
+          size="narrow"
+          onClose={() => setReopenTarget(null)}
+        >
+          <form className="modal-form-grid" onSubmit={handleReopen}>
+            <label className="modal-field">
+              <span>Alasan (wajib)</span>
+              <textarea
+                rows={3}
+                value={reopenReason}
+                onChange={(e) => setReopenReason(e.target.value)}
+                placeholder="Contoh: dokumen legalitas sudah dilengkapi pemohon."
+                required
+              />
+            </label>
+            {actionError ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{actionError}</span>
+              </div>
+            ) : null}
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setReopenTarget(null)}
+              >
+                Batal
+              </button>
+              <button type="submit" className="modal-btn-primary" disabled={busyId === reopenTarget.id}>
+                {busyId === reopenTarget.id ? 'Memproses…' : 'Buka kembali'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       ) : null}
     </main>
   );

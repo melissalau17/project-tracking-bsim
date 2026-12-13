@@ -474,6 +474,26 @@
   color: var(--color-primary);
 }
 
+/* SLA setup — always keep it readable; scroll horizontally if the viewport is too narrow */
+.users-sla-card {
+  overflow-x: auto;
+}
+
+.sla-configs-cols {
+  min-width: 320px;
+}
+
+.sla-config-hdr,
+.sla-config-row {
+  grid-template-columns: minmax(130px, 1fr) 58px 58px;
+  gap: 8px;
+}
+
+.sla-cfg-input {
+  width: 100%;
+  min-width: 0;
+}
+
 /* ==========================================================================
    Tablet Breakpoint (768px – 1023px)
    ========================================================================== */

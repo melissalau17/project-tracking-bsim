@@ -12,7 +12,6 @@ import CatatSuratPage from './pages/CatatSuratPage';
 import ReviewFsgPage from './pages/ReviewFsgPage';
 import SlaEmailPage from './pages/SlaEmailPage';
 import PortalPublikPage from './pages/PortalPublikPage';
-import UiStatesPage from './pages/UiStatesPage';
 import UserManagementPage from './pages/UserManagementPage';
 import AuditLogPage from './pages/AuditLogPage';
 import DisposisiDbgPage from './pages/DisposisiDbgPage';
@@ -23,11 +22,18 @@ import DireksiBerkasPage from './pages/DireksiBerkasPage';
 import LaporanPage from './pages/LaporanPage';
 import NotifikasiPage from './pages/NotifikasiPage';
 import ProfilPage from './pages/ProfilPage';
-import WbsTemplatePage from './pages/WbsTemplatePage';
 import ErrorPagesPage from './pages/ErrorPagesPage';
 
 function ProtectedShell() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, booting } = useAuth();
+  if (booting) {
+    return (
+      <div className="app-boot-screen" role="status" aria-live="polite">
+        <div className="app-boot-spinner" aria-hidden="true" />
+        <p>Memuat sesi Portal Penyaluran HCD…</p>
+      </div>
+    );
+  }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -63,8 +69,6 @@ export default function App() {
               <Route path="/users" element={<UserManagementPage />} />
               <Route path="/audit-log" element={<AuditLogPage />} />
               <Route path="/sla-email" element={<SlaEmailPage />} />
-              <Route path="/ui-states" element={<UiStatesPage />} />
-              <Route path="/wbs-template" element={<WbsTemplatePage />} />
               <Route path="/error-pages" element={<ErrorPagesPage />} />
               <Route path="/403" element={<ErrorPagesPage />} />
               <Route path="/404" element={<ErrorPagesPage />} />

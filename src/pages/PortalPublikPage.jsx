@@ -1,65 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, X } from 'lucide-react';
+import { AlertTriangle, Check, Download, FileText, X } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
-import { useHcd } from '../context/HcdContext';
 import { publicApi } from '../services/api';
-import { ErrorStateCard } from '../components/UiStateCards';
+import Modal from '../components/Modal';
 import '../styles/portal-publik.css';
 
-function mapSubmissionToPublicSteps(item) {
-  const stage = item.stage || 10;
-  const done1 = stage >= 2 || item.completed;
-  const done2 = stage >= 6 || item.completed;
-  const done3 = stage >= 8 || item.completed;
-  const done4 = stage >= 10 || item.completed;
-
-  return {
-    steps: [
-      {
-        num: 1,
-        done: done1,
-        desktopLabel: 'Surat Diterima',
-        mobileLabel: 'Surat Diterima BSI Maslahat',
-        date: item.entryDate || '13 Okt 2026',
-        shortDate: '13 Okt'
-      },
-      {
-        num: 2,
-        done: done2,
-        desktopLabel: 'Penilaian Tim',
-        mobileLabel: 'Pengecekan & Survei Lapangan',
-        date: '16 Okt 2026',
-        shortDate: '19 Okt'
-      },
-      {
-        num: 3,
-        done: done3,
-        desktopLabel: 'Disetujui Pimpinan',
-        mobileLabel: 'Persetujuan Pimpinan Unit',
-        date: '21 Okt 2026',
-        shortDate: '21 Okt'
-      },
-      {
-        num: 4,
-        done: done4,
-        desktopLabel: 'Upload Berkas',
-        mobileLabel: 'Upload Berkas Pencairan (Tahap 9)',
-        date: '26 Okt 2026',
-        shortDate: '25 Okt'
-      }
-    ],
-    activeStepTitle: item.completed
-      ? 'Selesai: Diserahkan ke Bagian Pencairan FSG'
-      : 'Pemeriksaan Akhir Berkas',
-    activeStepTablet: item.completed
-      ? '5. Selesai: Paket data sudah diserahkan ke bagian pencairan FSG'
-      : '5. Berjalan: Pemeriksaan Akhir Berkas Pencairan (Kabar Email Resmi & Unggah Dokumen Susulan Tahap 9 tersedia)',
-    activeStepMobile: item.completed
-      ? '[5] Selesai & Diteruskan ke Pencairan FSG'
-      : '[5] Pemeriksaan Akhir Berkas (Sedang Berjalan)'
-  };
+// The public endpoints return exactly: steps[{code,name,state}], documents[],
+// and an optional paid flag. Nothing else about the applicant is exposed.
+function normalizeSteps(steps = []) {
+  return steps.map((step, index) => ({
+    code: step.code || `STEP_${index + 1}`,
+    name: step.name || `Langkah ${index + 1}`,
+    state: step.state || 'upcoming'
+  }));
 }
 
 export default function PortalPublikPage() {
@@ -67,24 +22,48 @@ export default function PortalPublikPage() {
   const [searchParams] = useSearchParams();
   const linkUid = searchParams.get('uid') || '';
   const { isAuthenticated } = useAuth();
-  const { submissions } = useHcd();
 
-  const [regNumber, setRegNumber] = useState('HCD/2026/0397');
-  const [contactInput, setContactInput] = useState('0812-****-0397 / Email');
-  const [activeId, setActiveId] = useState('HCD/2026/0397');
+  const [regNumber, setRegNumber] = useState('');
+  const [contactInput, setContactInput] = useState('');
   const [activeNav, setActiveNav] = useState('lacak');
-  const [publicLookupData, setPublicLookupData] = useState(null);
+  const [record, setRecord] = useState(null);
+  const [verifiedQuery, setVerifiedQuery] = useState(null);
   const [contactUrl, setContactUrl] = useState('');
 
-  const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [wbsModalOpen, setWbsModalOpen] = useState(false);
-  const [uploadedFileName, setUploadedFileName] = useState('');
-  const [uploadedFileObj, setUploadedFileObj] = useState(null);
-  const [uploadError, setUploadError] = useState(false);
-  const [wbsRegNo, setWbsRegNo] = useState('');
-  const [wbsChronology, setWbsChronology] = useState('');
-  const [toastMsg, setToastMsg] = useState(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState(null);
+
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [wbsOpen, setWbsOpen] = useState(false);
+
+  const [uploadFile, setUploadFile] = useState(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState(null);
+
+  const [wbsForm, setWbsForm] = useState({
+    categoryCode: 'FRAUD',
+    relatedRegistrationNo: '',
+    chronology: ''
+  });
+  const [wbsBusy, setWbsBusy] = useState(false);
+  const [wbsMessage, setWbsMessage] = useState(null);
+
+  const [toast, setToast] = useState(null);
+
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
+  }
+
+  const applyRecord = useCallback((data, registrationNo) => {
+    setRecord({
+      steps: normalizeSteps(data?.steps),
+      documents: Array.isArray(data?.documents) ? data.documents : [],
+      paid: Boolean(data?.paid)
+    });
+    setVerifiedQuery(registrationNo || 'Tautan pelacakan');
+  }, []);
 
   useEffect(() => {
     publicApi
@@ -93,91 +72,73 @@ export default function PortalPublikPage() {
         if (res?.url) setContactUrl(res.url);
       })
       .catch(() => {});
+  }, []);
 
-    if (linkUid) {
-      publicApi
-        .getByTrackingLink(linkUid)
-        .then((res) => {
-          if (res?.steps) {
-            setPublicLookupData(res);
-            showToast('Status pengajuan dimuat dari tautan pelacakan publik.');
-          }
-        })
-        .catch(() => {});
-    }
-  }, [linkUid]);
+  useEffect(() => {
+    if (!linkUid) return;
+    setLookupBusy(true);
+    publicApi
+      .getByTrackingLink(linkUid)
+      .then((data) => {
+        applyRecord(data, 'Tautan pelacakan');
+        showToast('Status pengajuan dimuat dari tautan pelacakan.');
+      })
+      .catch((err) => {
+        setLookupError(err?.message || 'Tautan pelacakan tidak dapat dibuka.');
+      })
+      .finally(() => setLookupBusy(false));
+  }, [linkUid, applyRecord]);
 
-  const currentItem =
-    submissions.find((s) => s.id.toLowerCase() === activeId.toLowerCase()) || submissions[0];
-  const fallbackFlow = mapSubmissionToPublicSteps(currentItem);
-  const publicFlow = publicLookupData?.steps
-    ? {
-        steps: publicLookupData.steps.slice(0, 4).map((st, idx) => ({
-          num: idx + 1,
-          done: st.state === 'done',
-          desktopLabel: st.name,
-          mobileLabel: st.name,
-          date: '',
-          shortDate: ''
-        })),
-        activeStepTitle: publicLookupData.paid
-          ? 'Sudah Cair (PAID)'
-          : publicLookupData.steps[4]?.name || fallbackFlow.activeStepTitle,
-        activeStepTablet: publicLookupData.steps[4]?.name || fallbackFlow.activeStepTablet,
-        activeStepMobile: publicLookupData.steps[4]?.name || fallbackFlow.activeStepMobile
-      }
-    : fallbackFlow;
-  const maskedAccount = currentItem.documents?.[4]?.meta || 'BSI **** 8821';
-  const shortAccount = maskedAccount.replace('BSI ', '');
+  const steps = record?.steps || [];
+  const documents = record?.documents || [];
+  const currentStep = steps.find((step) => step.state === 'current');
+  const doneCount = steps.filter((step) => step.state === 'done').length;
 
-  function showToast(msg) {
-    setToastMsg(msg);
-    setTimeout(() => {
-      setToastMsg((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  }
+  const headline = useMemo(() => {
+    if (!record) return null;
+    if (record.paid) return 'Dana sudah dicairkan';
+    if (currentStep) return currentStep.name;
+    if (steps.length > 0 && doneCount === steps.length) return 'Seluruh langkah selesai';
+    return 'Menunggu proses';
+  }, [record, currentStep, steps.length, doneCount]);
 
-  async function handleVerify(e) {
-    e.preventDefault();
-    const cleanedReg = regNumber.trim();
-    const cleanedId = cleanedReg.toLowerCase();
-    const cleanedContact = contactInput.trim();
+  async function handleVerify(event) {
+    event.preventDefault();
+    const reg = regNumber.trim();
+    const contact = contactInput.trim();
+    setLookupError(null);
 
-    if (!cleanedId || !cleanedContact) {
-      showToast('Masukkan Nomor Pendaftaran dan No. Telepon / Email untuk verifikasi ganda.');
+    if (!reg || !contact) {
+      setLookupError('Nomor pendaftaran dan email/nomor telepon terdaftar wajib diisi.');
       return;
     }
 
-    try {
-      const payload = cleanedContact.includes('@')
-        ? { registrationNo: cleanedReg, email: cleanedContact }
-        : { registrationNo: cleanedReg, phoneNumber: cleanedContact };
-      const apiRes = await publicApi.lookupApplication(payload);
-      if (apiRes?.steps) {
-        setPublicLookupData(apiRes);
-        setActiveId(cleanedReg);
-        showToast(`Verifikasi ganda berhasil untuk ${cleanedReg}.`);
-        return;
-      }
-    } catch (err) {
-      if (err?.statusCode === 429) {
-        showToast('Terlalu banyak percobaan pencarian publik (429). Coba lagi nanti.');
-        return;
-      }
-      if (err?.statusCode === 404) {
-        showToast('Data tidak ditemukan. Pastikan nomor pendaftaran & kontak sesuai.');
-        return;
-      }
-    }
+    const payload = contact.includes('@')
+      ? { registrationNo: reg, email: contact }
+      : { registrationNo: reg, phoneNumber: contact };
 
-    const found = submissions.find((s) => s.id.toLowerCase() === cleanedId);
-    if (found) {
-      setPublicLookupData(null);
-      setActiveId(found.id);
-      setRegNumber(found.id);
-      showToast(`Verifikasi ganda berhasil untuk ${found.id} (${found.applicant}).`);
-    } else {
-      showToast(`Nomor pendaftaran "${regNumber}" tidak ditemukan.`);
+    setLookupBusy(true);
+    try {
+      const data = await publicApi.lookupApplication(payload);
+      applyRecord(data, reg);
+      showToast(`Status ${reg} berhasil diverifikasi.`);
+    } catch (err) {
+      setRecord(null);
+      setVerifiedQuery(null);
+      const status = err?.statusCode;
+      if (status === 429) {
+        setLookupError(
+          'Terlalu banyak percobaan pencarian dari jaringan ini. Tunggu beberapa menit lalu coba lagi.'
+        );
+      } else if (status === 404) {
+        setLookupError(
+          'Data tidak ditemukan. Pastikan nomor pendaftaran dan email/nomor telepon persis seperti saat pengajuan.'
+        );
+      } else {
+        setLookupError(err?.message || 'Pencarian gagal. Coba lagi beberapa saat.');
+      }
+    } finally {
+      setLookupBusy(false);
     }
   }
 
@@ -189,32 +150,79 @@ export default function PortalPublikPage() {
     navigate(isAuthenticated ? '/dashboard' : '/login');
   }
 
-  async function handleUploadSubmit(e) {
-    e.preventDefault();
-    if (linkUid && uploadedFileObj) {
-      try {
-        await publicApi.uploadDocumentByLink(
-          linkUid,
-          uploadedFileObj,
-          uploadedFileObj.name,
-          'BERKAS_T9'
-        );
-      } catch (err) {
-        showToast(err?.message || 'Unggahan tidak dapat diterima pada tahap saat ini (409).');
-        return;
-      }
+  async function handleUploadSubmit(event) {
+    event.preventDefault();
+    if (!uploadFile) {
+      setUploadMessage('Pilih berkas PDF/JPG/PNG lebih dulu.');
+      return;
     }
-    setUploadModalOpen(false);
-    showToast(
-      `Dokumen susulan Tahap 9 (${uploadedFileName || 'Berkas_Pencairan.pdf'}) berhasil dikirim ke Tim DBG.`
-    );
-    setUploadedFileName('');
-    setUploadedFileObj(null);
+    if (!linkUid) {
+      setUploadMessage(
+        'Unggahan hanya dapat dilakukan lewat tautan pelacakan resmi yang dikirim ke email Anda.'
+      );
+      return;
+    }
+    if (uploadFile.size > 15 * 1024 * 1024) {
+      setUploadMessage('Ukuran berkas melebihi 15 MB.');
+      return;
+    }
+    setUploadBusy(true);
+    setUploadMessage(null);
+    try {
+      await publicApi.uploadDocumentByLink(linkUid, uploadFile, uploadFile.name, 'BERKAS_T9');
+      setUploadOpen(false);
+      setUploadFile(null);
+      showToast(`Berkas ${uploadFile.name} berhasil dikirim.`);
+      const refreshed = await publicApi.getByTrackingLink(linkUid);
+      applyRecord(refreshed, verifiedQuery);
+    } catch (err) {
+      setUploadMessage(
+        err?.message ||
+          'Unggahan tidak dapat diterima pada tahap ini. Unggahan dibuka pada Tahap 9 (atau Tahap 10 yang dikembalikan).'
+      );
+    } finally {
+      setUploadBusy(false);
+    }
+  }
+
+  async function handleWbsSubmit(event) {
+    event.preventDefault();
+    if (!wbsForm.chronology.trim()) {
+      setWbsMessage('Kronologi wajib diisi.');
+      return;
+    }
+    setWbsBusy(true);
+    setWbsMessage(null);
+    try {
+      const res = await publicApi.submitWbsReportJson({
+        categoryCode: wbsForm.categoryCode,
+        chronology: wbsForm.chronology.trim(),
+        relatedRegistrationNo: wbsForm.relatedRegistrationNo.trim() || undefined
+      });
+      setWbsOpen(false);
+      setWbsForm({ categoryCode: 'FRAUD', relatedRegistrationNo: '', chronology: '' });
+      showToast(
+        `Laporan diterima${res?.ticketCode ? ` dengan kode tiket ${res.ticketCode}` : ''}. Tim kepatuhan akan menindaklanjuti.`
+      );
+    } catch (err) {
+      setWbsMessage(err?.message || 'Laporan gagal dikirim. Coba lagi.');
+    } finally {
+      setWbsBusy(false);
+    }
+  }
+
+  function handleOpenDocument(document) {
+    const url = publicApi.getPublicDocumentContentUrl(document.previewUrl);
+    if (!url) {
+      showToast('Tautan berkas tidak tersedia.', 'error');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+    showToast(`Tautan berkas berlaku ${document.expiresInSeconds || 60} detik.`);
   }
 
   return (
     <div className="publik-page">
-      {/* Public Topbar */}
       <header className="publik-topbar">
         <div className="publik-topbar-inner">
           <div className="publik-brand-group">
@@ -239,7 +247,9 @@ export default function PortalPublikPage() {
               className={`publik-nav-link ${activeNav === 'panduan' ? 'is-active' : ''}`}
               onClick={() => {
                 setActiveNav('panduan');
-                showToast('Panduan: Siapkan nomor pendaftaran & email/telepon terdaftar untuk verifikasi ganda.');
+                showToast(
+                  'Siapkan nomor pendaftaran (HCD/YYYY/NNNN) dan email atau nomor telepon yang Anda pakai saat mengajukan.'
+                );
               }}
             >
               Panduan Cara Mengajukan
@@ -249,7 +259,7 @@ export default function PortalPublikPage() {
               className={`publik-nav-link ${activeNav === 'pengaduan' ? 'is-active' : ''}`}
               onClick={() => {
                 setActiveNav('pengaduan');
-                setWbsModalOpen(true);
+                setWbsOpen(true);
               }}
             >
               Layanan Pengaduan
@@ -263,10 +273,8 @@ export default function PortalPublikPage() {
         </div>
       </header>
 
-      {/* Deep Teal Hero Banner */}
       <section className="publik-hero" aria-label="Verifikasi Ganda Portal Publik">
         <div className="publik-hero-inner">
-          {/* Mobile Hero Photo on Top */}
           <div className="publik-hero-media only-mobile-block">
             <img
               src="/assets/portal-publik-hero.jpg"
@@ -288,12 +296,11 @@ export default function PortalPublikPage() {
 
             <p className="publik-hero-sub only-desktop-mobile-block">
               <span className="only-desktop-inline">
-                Masukkan Nomor Pendaftaran serta No. Telepon atau Email terdaftar (Verifikasi Ganda
-                tanpa login) untuk memantau status atau unggah berkas.
+                Masukkan Nomor Pendaftaran serta No. Telepon atau Email terdaftar (verifikasi ganda
+                tanpa login) untuk memantau status atau mengunggah berkas.
               </span>
               <span className="only-mobile-inline">
-                Masukkan Nomor Pendaftaran dan No. Telepon atau Email terdaftar (Verifikasi Ganda
-                tanpa login).
+                Masukkan Nomor Pendaftaran dan No. Telepon atau Email terdaftar (tanpa login).
               </span>
             </p>
 
@@ -303,26 +310,33 @@ export default function PortalPublikPage() {
                 className="publik-verify-input"
                 value={regNumber}
                 onChange={(e) => setRegNumber(e.target.value)}
-                placeholder="HCD/2026/0397"
+                placeholder="HCD/2026/0001"
                 aria-label="Nomor Pendaftaran"
+                autoComplete="off"
               />
               <input
                 type="text"
                 className="publik-verify-input"
                 value={contactInput}
                 onChange={(e) => setContactInput(e.target.value)}
-                placeholder="0812-****-0397 / Email"
+                placeholder="Email atau nomor telepon terdaftar"
                 aria-label="No. Telepon atau Email Terdaftar"
+                autoComplete="off"
               />
-              <button type="submit" className="publik-verify-btn">
-                <span className="only-desktop-inline">Verifikasi &amp; Cek</span>
-                <span className="only-tablet-inline">Verifikasi &amp; Lacak</span>
-                <span className="only-mobile-inline">Verifikasi &amp; Cek Status</span>
+              <button type="submit" className="publik-verify-btn" disabled={lookupBusy}>
+                <span className="only-desktop-inline">
+                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Cek'}
+                </span>
+                <span className="only-tablet-inline">
+                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Lacak'}
+                </span>
+                <span className="only-mobile-inline">
+                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Cek Status'}
+                </span>
               </button>
             </form>
           </div>
 
-          {/* Desktop & Tablet Hero Photo on Right */}
           <div className="publik-hero-media only-tablet-desktop-block">
             <img
               src="/assets/portal-publik-hero.jpg"
@@ -333,215 +347,243 @@ export default function PortalPublikPage() {
         </div>
       </section>
 
-      {/* Main Content */}
       <main className="publik-main">
         <div className="publik-container">
-          {/* Mobile Info Strip */}
-          <div className="publik-mob-strip only-mobile-block">
-            Data contoh tampilan &nbsp;|&nbsp; Alur 10 Tahap ke FSG
-          </div>
-
-          {/* Mobile Summary Card */}
-          <section className="publik-card only-mobile-flex" aria-label="Status Ringkas Pengajuan">
-            <div className="publik-mob-top">
-              <span className="publik-mob-id">{currentItem.id}</span>
-              <span className="publik-stage-badge">
-                {currentItem.completed ? 'Selesai Tahap 10 (FSG)' : 'Tahap 5: Cek Akhir Berkas'}
-              </span>
+          {toast ? (
+            <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
+              {toast.tone === 'error' ? <AlertTriangle size={14} /> : <Check size={14} />}
+              <span>{toast.message}</span>
             </div>
-            <h2 className="publik-mob-applicant">{currentItem.applicant}</h2>
-            <p className="publik-mob-program">
-              {currentItem.shortProgram} | {currentItem.amount} [Contoh]
-            </p>
-            <div className="publik-mob-note">
-              Berkas pencairan (rekening {shortAccount}) sudah lengkap &amp; sedang diperiksa akhir
-              oleh tim kami sebelum diteruskan ke bagian pencairan FSG.
+          ) : null}
+
+          {lookupError ? (
+            <div className="ops-toast is-error" role="alert">
+              <AlertTriangle size={14} />
+              <span>{lookupError}</span>
             </div>
-          </section>
+          ) : null}
 
-          {/* Desktop & Tablet Unified Status Card */}
-          <section className="publik-card only-tablet-desktop-flex" aria-label="Status Pengajuan">
-            {/* Desktop Header Row */}
-            <div className="publik-card-head only-desktop-flex">
-              <div>
-                <div className="publik-reg-meta">
-                  Nomor Pendaftaran: {currentItem.id} (Terverifikasi Ganda)
-                </div>
-                <h2 className="publik-card-title">
-                  {currentItem.applicant} &nbsp;|&nbsp; {currentItem.shortProgram}
-                </h2>
-              </div>
-              <span className="publik-stage-badge">
-                {currentItem.completed
-                  ? 'Sudah Diserahkan ke Bagian Pencairan FSG'
-                  : 'Sedang Direview Akhir Tim Berkas (Tahap 10)'}
-              </span>
-            </div>
-
-            {/* Tablet Title */}
-            <h2 className="publik-card-title only-tablet-block">
-              {currentItem.applicant} &nbsp;|&nbsp;{' '}
-              {currentItem.completed
-                ? 'Sudah Diserahkan ke Bagian Pencairan FSG'
-                : 'Sedang Pemeriksaan Akhir Berkas (Tahap 10)'}
-            </h2>
-
-            {/* Good News Banner */}
-            <div className="publik-good-banner">
-              <p className="only-desktop-block">
-                <strong>
-                  Kabar baik: pengajuan Anda telah disetujui pimpinan dan berkas sudah diterima.
-                </strong>
-                <br />
-                Tim kami sedang melakukan pemeriksaan akhir kelengkapan dokumen pencairan (rekening
-                terdaftar {shortAccount}) sebelum diteruskan ke bagian pencairan FSG.
+          {!record ? (
+            <section className="publik-card" aria-label="Panduan verifikasi">
+              <h2 className="publik-card-title">Belum ada pengajuan yang ditampilkan</h2>
+              <p className="publik-subcard-desc">
+                Masukkan <strong>nomor pendaftaran</strong> (format HCD/YYYY/NNNN) dan{' '}
+                <strong>email atau nomor telepon</strong> yang terdaftar pada pengajuan, lalu tekan
+                tombol verifikasi. Demi privasi, halaman ini hanya menampilkan lima langkah status
+                dan daftar berkas — bukan nama petugas, catatan penilaian, atau skor.
               </p>
-              <p className="only-tablet-block">
-                <strong>
-                  Kabar baik: pengajuan Anda sudah disetujui pimpinan. Berkas pencairan (rekening{' '}
-                  {shortAccount}) sedang diperiksa akhir oleh tim sebelum diteruskan ke bagian
-                  pencairan FSG.
-                </strong>
+              <p className="publik-subcard-desc">
+                Jika Anda membuka tautan pelacakan dari email resmi, status akan tampil otomatis di
+                halaman ini.
               </p>
-            </div>
-
-            {/* Desktop 5-Column Steps */}
-            <div className="publik-steps-desktop only-desktop-grid">
-              {publicFlow.steps.map((st) => (
-                <div key={st.num} className="publik-step-box is-done">
-                  <div className="publik-step-check">
-                    <Check size={14} strokeWidth={2.5} />
+            </section>
+          ) : (
+            <>
+              <section className="publik-card" aria-label="Status Pengajuan">
+                <div className="publik-card-head only-desktop-flex">
+                  <div>
+                    <div className="publik-reg-meta">
+                      Nomor Pendaftaran: {verifiedQuery} (Terverifikasi Ganda)
+                    </div>
+                    <h2 className="publik-card-title">{headline}</h2>
                   </div>
-                  <div className="publik-step-kicker">{st.num}. SELESAI</div>
-                  <div className="publik-step-name">{st.desktopLabel}</div>
-                  <div className="publik-step-date">{st.date}</div>
+                  <span className="publik-stage-badge">
+                    {record.paid
+                      ? 'Dana sudah dicairkan'
+                      : `${doneCount} dari ${steps.length || 5} langkah selesai`}
+                  </span>
                 </div>
-              ))}
 
-              <div className="publik-step-box is-active">
-                <div className="publik-step-kicker is-amber">
-                  {currentItem.completed ? '5. SELESAI' : '5. BERJALAN'}
-                </div>
-                <div className="publik-step-name">{publicFlow.activeStepTitle}</div>
-                <div className="publik-step-date is-amber">
-                  {currentItem.completed ? 'Handoff ke FSG' : 'Sedang direview tim'}
-                </div>
-              </div>
-            </div>
+                <h2 className="publik-card-title only-tablet-block">{headline}</h2>
 
-            {/* Tablet 4-Column Steps + Full-width Step 5 Banner */}
-            <div className="publik-steps-tablet only-tablet-grid">
-              {publicFlow.steps.map((st) => (
-                <div key={st.num} className="publik-step-box is-done-light">
-                  <div className="publik-step-inline-kicker">
-                    <Check size={13} strokeWidth={2.5} />
-                    <span>{st.num}. SELESAI</span>
+                <div className="publik-good-banner">
+                  <p>
+                    <strong>
+                      {record.paid
+                        ? 'Pengajuan Anda sudah selesai dan dana telah dicairkan.'
+                        : currentStep
+                        ? `Tahap berjalan: ${currentStep.name}.`
+                        : 'Pengajuan Anda sedang diproses.'}
+                    </strong>
+                    <br />
+                    Kabar terbaru juga dikirim ke email resmi yang Anda daftarkan. Simpan nomor
+                    pendaftaran untuk pengecekan berikutnya.
+                  </p>
+                </div>
+
+                <div className="publik-steps-desktop only-desktop-grid">
+                  {steps.map((step, index) => (
+                    <div
+                      key={step.code}
+                      className={`publik-step-box ${
+                        step.state === 'done'
+                          ? 'is-done'
+                          : step.state === 'current'
+                          ? 'is-active'
+                          : ''
+                      }`}
+                    >
+                      <div className="publik-step-check">
+                        {step.state === 'done' ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+                      </div>
+                      <div
+                        className={`publik-step-kicker ${
+                          step.state === 'current' ? 'is-amber' : ''
+                        }`}
+                      >
+                        {index + 1}.{' '}
+                        {step.state === 'done'
+                          ? 'SELESAI'
+                          : step.state === 'current'
+                          ? 'BERJALAN'
+                          : 'MENUNGGU'}
+                      </div>
+                      <div className="publik-step-name">{step.name}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="publik-steps-tablet only-tablet-grid">
+                  {steps.map((step, index) => (
+                    <div
+                      key={step.code}
+                      className={`publik-step-box ${
+                        step.state === 'done' ? 'is-done-light' : ''
+                      }`}
+                    >
+                      <div className="publik-step-inline-kicker">
+                        {step.state === 'done' ? <Check size={13} strokeWidth={2.5} /> : null}
+                        <span>
+                          {index + 1}.{' '}
+                          {step.state === 'done'
+                            ? 'SELESAI'
+                            : step.state === 'current'
+                            ? 'BERJALAN'
+                            : 'MENUNGGU'}
+                        </span>
+                      </div>
+                      <div className="publik-step-name">{step.name}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="publik-subcards-desktop only-desktop-grid">
+                  <div className="publik-subcard">
+                    <h3 className="publik-subcard-title">
+                      Berkas Pengajuan ({documents.length} berkas)
+                    </h3>
+                    {documents.length === 0 ? (
+                      <p className="publik-subcard-desc">
+                        Belum ada berkas yang tercatat pada pengajuan ini.
+                      </p>
+                    ) : (
+                      <div className="publik-doc-list">
+                        {documents.map((document) => (
+                          <div key={document.id} className="publik-doc-row">
+                            <FileText size={14} />
+                            <div className="publik-doc-body">
+                              <strong>{document.filename}</strong>
+                              <span>{document.category || 'BERKAS'}</span>
+                            </div>
+                            <button
+                              type="button"
+                              className="publik-btn-outline"
+                              onClick={() => handleOpenDocument(document)}
+                            >
+                              <Download size={12} /> Lihat
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="publik-step-name">{st.desktopLabel}</div>
-                  <div className="publik-step-date">{st.date}</div>
+
+                  <div className="publik-subcard">
+                    <h3 className="publik-subcard-title">
+                      Unggah Berkas Pencairan &amp; Bantuan
+                    </h3>
+                    <p className="publik-subcard-desc">
+                      Unggahan dibuka pada Tahap 9 (berkas pencairan) atau Tahap 10 yang
+                      dikembalikan untuk perbaikan. Gunakan tautan pelacakan resmi dari email kami.
+                    </p>
+                    <button
+                      type="button"
+                      className="publik-btn-teal"
+                      onClick={() => {
+                        setUploadMessage(null);
+                        setUploadOpen(true);
+                      }}
+                    >
+                      Unggah Berkas Pencairan
+                    </button>
+                    <button
+                      type="button"
+                      className="publik-btn-outline publik-btn-full"
+                      style={{ marginTop: 8 }}
+                      onClick={() => setSupportOpen(true)}
+                    >
+                      Hubungi Layanan Resmi
+                    </button>
+                  </div>
                 </div>
-              ))}
-            </div>
+              </section>
 
-            <div className="publik-tablet-step5 only-tablet-block">
-              {publicFlow.activeStepTablet}
-            </div>
+              <section className="publik-card only-mobile-flex" aria-label="Perjalanan Berkas">
+                <h3 className="publik-mob-card-title">Perjalanan Berkas Anda</h3>
+                <div className="publik-mob-steps">
+                  {steps.map((step, index) => (
+                    <div key={step.code} className="publik-mob-step-row">
+                      <div className="publik-mob-step-left">
+                        {step.state === 'done' ? <Check size={14} className="publik-mob-check" /> : null}
+                        <span>
+                          <strong>
+                            {index + 1}. {step.name}
+                          </strong>{' '}
+                          {step.state === 'current'
+                            ? '(berjalan)'
+                            : step.state === 'upcoming'
+                            ? '(menunggu)'
+                            : ''}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-            <div className="only-tablet-block">
-              <button
-                type="button"
-                className="publik-btn-teal"
-                onClick={() => setUploadModalOpen(true)}
-              >
-                Unggah Berkas Pencairan (Tahap 9)
-              </button>
-            </div>
-
-            {/* Desktop Bottom 2-Column Sub-cards */}
-            <div className="publik-subcards-desktop only-desktop-grid">
-              <div className="publik-subcard">
-                <h3 className="publik-subcard-title">
-                  Kelengkapan Berkas Pencairan Anda (Tahap 9 - 5/5 Terunggah)
-                </h3>
-                <p className="publik-subcard-desc">
-                  Proposal, Legalitas, &amp; Rekening {maskedAccount} telah terunggah lengkap. Jika
-                  diminta revisi dokumen oleh tim, Anda dapat langsung mengunggah ulang di halaman
-                  ini.
-                </p>
+              <section className="publik-card only-mobile-flex" aria-label="Berkas dan bantuan">
+                <h3 className="publik-mob-card-title">Berkas &amp; Bantuan</h3>
+                {documents.map((document) => (
+                  <button
+                    key={document.id}
+                    type="button"
+                    className="publik-btn-outline publik-btn-full"
+                    onClick={() => handleOpenDocument(document)}
+                  >
+                    <FileText size={13} /> {document.filename}
+                  </button>
+                ))}
                 <button
                   type="button"
-                  className="publik-btn-teal"
-                  onClick={() => setUploadModalOpen(true)}
+                  className="publik-btn-teal publik-btn-full"
+                  onClick={() => {
+                    setUploadMessage(null);
+                    setUploadOpen(true);
+                  }}
                 >
-                  Unggah Dokumen Pencairan (Tahap 9)
+                  Unggah Berkas Pencairan
                 </button>
-              </div>
-
-              <div className="publik-subcard">
-                <h3 className="publik-subcard-title">Butuh Bantuan atau Ubah Email Kontak?</h3>
                 <button
                   type="button"
-                  className="publik-btn-teal"
-                  onClick={() => setSupportModalOpen(true)}
+                  className="publik-btn-outline publik-btn-full"
+                  onClick={() => setSupportOpen(true)}
                 >
-                  Hubungi Layanan Resmi BSI Maslahat
+                  Tanya ke Layanan Resmi BSIM
                 </button>
-              </div>
-            </div>
-          </section>
+              </section>
+            </>
+          )}
 
-          {/* Mobile 5-Step Journey Card */}
-          <section className="publik-card only-mobile-flex" aria-label="Perjalanan Berkas 5 Langkah">
-            <h3 className="publik-mob-card-title">Perjalanan Berkas Anda (5 Langkah)</h3>
-            <div className="publik-mob-steps">
-              {publicFlow.steps.map((st) => (
-                <div key={st.num} className="publik-mob-step-row">
-                  <div className="publik-mob-step-left">
-                    <Check size={14} className="publik-mob-check" />
-                    <span>
-                      <strong>
-                        {st.num}. {st.mobileLabel.split(' ')[0]}
-                      </strong>{' '}
-                      {st.mobileLabel.slice(st.mobileLabel.indexOf(' ') + 1)}
-                    </span>
-                  </div>
-                  <span className="publik-mob-step-date">{st.shortDate}</span>
-                </div>
-              ))}
-
-              <div className="publik-mob-step5-box">
-                <div className="publik-mob-step5-title">{publicFlow.activeStepMobile}</div>
-                <div className="publik-mob-step5-sub">
-                  Kabar update dikirim ke Email Resmi terdaftar.
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Mobile Upload & Support Card */}
-          <section className="publik-card only-mobile-flex" aria-label="Kelengkapan Berkas Tahap 9">
-            <h3 className="publik-mob-card-title">Kelengkapan Berkas &amp; Bantuan (Tahap 9)</h3>
-            <p className="publik-subcard-desc">
-              Anda bisa unggah ulang dokumen jika diminta revisi tim, atau tunggu Email Resmi saat
-              diteruskan ke FSG.
-            </p>
-            <button
-              type="button"
-              className="publik-btn-teal publik-btn-full"
-              onClick={() => setUploadModalOpen(true)}
-            >
-              Unggah Berkas Pencairan (Tahap 9)
-            </button>
-            <button
-              type="button"
-              className="publik-btn-outline publik-btn-full"
-              onClick={() => setSupportModalOpen(true)}
-            >
-              Tanya ke Layanan Resmi BSIM
-            </button>
-          </section>
-
-          {/* Anti-Gratification WBS Card (All Viewports) */}
           <section className="publik-wbs-card" aria-label="Layanan Bebas Pungutan">
             <span className="publik-wbs-pill">LAYANAN BEBAS PUNGUTAN</span>
             <p className="publik-wbs-text">
@@ -551,13 +593,16 @@ export default function PortalPublikPage() {
             <button
               type="button"
               className="publik-wbs-btn"
-              onClick={() => setWbsModalOpen(true)}
+              onClick={() => {
+                setWbsMessage(null);
+                setWbsForm((prev) => ({ ...prev, relatedRegistrationNo: regNumber.trim() }));
+                setWbsOpen(true);
+              }}
             >
               Laporkan Pelanggaran (WBS)
             </button>
           </section>
 
-          {/* Desktop Footer */}
           <footer className="publik-footer only-desktop-flex">
             <div>Portal Lacak Pengajuan Bantuan &nbsp;|&nbsp; BSI Maslahat</div>
             <div>© 2026 BSI Maslahat &nbsp;|&nbsp; bsimaslahat.or.id</div>
@@ -565,192 +610,158 @@ export default function PortalPublikPage() {
         </div>
       </main>
 
-      {/* Tahap 9 Upload Modal */}
-      {uploadModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pub-upload-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="pub-upload-title">Unggah Berkas Pencairan (Tahap 9)</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setUploadModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <p className="modal-desc">
-              Unggah dokumen tambahan atau revisi berkas pencairan untuk nomor pendaftaran{' '}
-              <strong>{currentItem.id}</strong>.
-            </p>
-            <form onSubmit={handleUploadSubmit} className="modal-form-grid">
-              {uploadError ? (
-                <ErrorStateCard
-                  onRetry={() => {
-                    setUploadError(false);
-                    setUploadedFileName('');
-                  }}
-                />
-              ) : (
-                <label className="modal-field">
-                  <span>Pilih File Berkas (PDF / JPG / PNG, maks 15 MB)</span>
-                  <input
-                    type="file"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const ok = /\.(pdf|jpe?g|png)$/i.test(f.name) && f.size <= 15 * 1024 * 1024;
-                      if (!ok) {
-                        setUploadError(true);
-                        setUploadedFileName('');
-                      } else {
-                        setUploadError(false);
-                        setUploadedFileName(f.name);
-                        setUploadedFileObj(f);
-                      }
-                    }}
-                    required
-                  />
-                </label>
-              )}
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setUploadModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="modal-btn-primary">
-                  Kirim Berkas ke Tim BSIM
-                </button>
+      {uploadOpen ? (
+        <Modal
+          title="Unggah berkas pencairan"
+          subtitle="PDF, JPG, atau PNG maksimal 15 MB. Berkas diterima hanya pada Tahap 9 atau Tahap 10 yang dikembalikan."
+          eyebrow="Tahap 9"
+          size="narrow"
+          onClose={() => setUploadOpen(false)}
+        >
+          <form className="modal-form-grid" onSubmit={handleUploadSubmit}>
+            <label className="modal-field">
+              <span>Berkas</span>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+              />
+              {uploadFile ? (
+                <span className="modal-field-hint">
+                  {uploadFile.name} • {(uploadFile.size / 1024).toFixed(0)} KB
+                </span>
+              ) : null}
+            </label>
+            {!linkUid ? (
+              <div className="modal-alert is-warning">
+                <AlertTriangle size={15} />
+                <span>
+                  Halaman ini tidak dibuka dari tautan pelacakan, sehingga unggahan tidak dapat
+                  dikirim. Buka tautan dari email resmi kami.
+                </span>
               </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Support Modal */}
-      {supportModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pub-sup-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="pub-sup-title">Layanan Resmi BSI Maslahat</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setSupportModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <p className="modal-desc">
-              Hubungi kanal resmi kami untuk pembaruan email/nomor telepon atau pertanyaan status
-              pengajuan {currentItem.id}.
-            </p>
-            <div className="publik-support-box">
-              <div>
-                <strong>Email Resmi:</strong> layanan@bsimaslahat.or.id
+            ) : null}
+            {uploadMessage ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{uploadMessage}</span>
               </div>
-              <div>
-                <strong>Call Center BSIM:</strong> 1500-xxx (Senin–Jumat, 08.00–17.00 WIB)
-              </div>
-            </div>
+            ) : null}
             <div className="modal-actions">
               <button
                 type="button"
-                className="modal-btn-primary"
-                onClick={() => setSupportModalOpen(false)}
+                className="modal-btn-secondary"
+                onClick={() => setUploadOpen(false)}
               >
-                Mengerti
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="modal-btn-primary"
+                disabled={uploadBusy || !linkUid}
+              >
+                {uploadBusy ? 'Mengirim…' : 'Kirim berkas'}
               </button>
             </div>
-          </div>
-        </div>
+          </form>
+        </Modal>
       ) : null}
 
-      {/* WBS Modal */}
-      {wbsModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pub-wbs-title">
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="pub-wbs-title">Laporkan Pelanggaran (WBS)</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setWbsModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <p className="modal-desc">
-              Seluruh penyaluran bantuan BSI Maslahat 100% gratis. Identitas pelapor dijamin
-              kerahasiaannya.
-            </p>
-            <form
-              className="modal-form-grid"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  const res = await publicApi.submitWbsReportJson({
-                    categoryCode: 'FRAUD',
-                    chronology: wbsChronology || 'Laporan pengaduan publik WBS.',
-                    relatedRegistrationNo: wbsRegNo || currentItem.id
-                  });
-                  setWbsModalOpen(false);
-                  showToast(
-                    `Laporan WBS diterima secara rahasia (Kode Tiket: ${res?.ticketCode || 'WBS/2026/0001'}).`
-                  );
-                } catch {
-                  setWbsModalOpen(false);
-                  showToast('Laporan WBS diterima secara rahasia oleh Tim Kepatuhan BSI Maslahat.');
-                }
-                setWbsChronology('');
-              }}
+      {supportOpen ? (
+        <Modal
+          title="Hubungi layanan resmi BSI Maslahat"
+          subtitle="Gunakan kanal resmi berikut. Petugas tidak pernah meminta biaya dalam bentuk apa pun."
+          eyebrow="Bantuan"
+          size="narrow"
+          onClose={() => setSupportOpen(false)}
+        >
+          <div className="modal-alert is-info">
+            <Check size={15} />
+            <span>
+              {contactUrl
+                ? 'Tekan tombol di bawah untuk membuka halaman kontak resmi.'
+                : 'Halaman kontak resmi belum dikonfigurasi pada server ini.'}
+            </span>
+          </div>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="modal-btn-secondary"
+              onClick={() => setSupportOpen(false)}
             >
+              Tutup
+            </button>
+            <button
+              type="button"
+              className="modal-btn-primary"
+              disabled={!contactUrl}
+              onClick={() => window.open(contactUrl, '_blank', 'noopener,noreferrer')}
+            >
+              Buka kontak resmi
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {wbsOpen ? (
+        <Modal
+          title="Laporkan pelanggaran (WBS)"
+          subtitle="Laporan diteruskan ke tim kepatuhan. Sertakan kronologi yang jelas agar mudah ditindaklanjuti."
+          eyebrow="Whistleblowing System"
+          onClose={() => setWbsOpen(false)}
+        >
+          <form className="modal-form-grid" onSubmit={handleWbsSubmit}>
+            <div className="modal-grid-2">
               <label className="modal-field">
-                <span>Nomor Pengajuan</span>
+                <span>Kategori</span>
+                <select
+                  value={wbsForm.categoryCode}
+                  onChange={(e) => setWbsForm((prev) => ({ ...prev, categoryCode: e.target.value }))}
+                >
+                  <option value="FRAUD">Fraud / kecurangan</option>
+                  <option value="PEMAKSAAAN">Pemaksaan / pungutan</option>
+                  <option value="PELANGGARAN_PROSEDUR">Pelanggaran prosedur</option>
+                  <option value="LAINNYA">Lainnya</option>
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Nomor pendaftaran terkait (opsional)</span>
                 <input
                   type="text"
-                  value={wbsRegNo || currentItem.id}
-                  onChange={(e) => setWbsRegNo(e.target.value)}
+                  value={wbsForm.relatedRegistrationNo}
+                  onChange={(e) =>
+                    setWbsForm((prev) => ({ ...prev, relatedRegistrationNo: e.target.value }))
+                  }
+                  placeholder="HCD/2026/0001"
                 />
               </label>
-              <label className="modal-field">
-                <span>Detail Kejadian</span>
-                <textarea
-                  rows={3}
-                  value={wbsChronology}
-                  onChange={(e) => setWbsChronology(e.target.value)}
-                  placeholder="Tuliskan kronologi secara singkat..."
-                  required
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setWbsModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="wbs-btn">
-                  Kirim Laporan WBS
-                </button>
+            </div>
+            <label className="modal-field">
+              <span>Kronologi (wajib)</span>
+              <textarea
+                rows={4}
+                value={wbsForm.chronology}
+                onChange={(e) => setWbsForm((prev) => ({ ...prev, chronology: e.target.value }))}
+                placeholder="Jelaskan waktu, tempat, dan pihak yang terlibat."
+                required
+              />
+            </label>
+            {wbsMessage ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{wbsMessage}</span>
               </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Toast */}
-      {toastMsg ? (
-        <div className="dash-toast" role="status">
-          {toastMsg}
-        </div>
+            ) : null}
+            <div className="modal-actions">
+              <button type="button" className="modal-btn-secondary" onClick={() => setWbsOpen(false)}>
+                Batal
+              </button>
+              <button type="submit" className="modal-btn-primary" disabled={wbsBusy}>
+                {wbsBusy ? 'Mengirim…' : 'Kirim laporan'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       ) : null}
     </div>
   );

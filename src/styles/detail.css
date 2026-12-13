@@ -945,3 +945,229 @@
     flex: 1;
   }
 }
+
+/* ==========================================================================
+   Live detail page: stage action panel, document list, badge tones
+   ========================================================================== */
+
+.detail-stage-badge.is-warning,
+.detail-sla-badge.is-warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.detail-stage-badge.is-overdue,
+.detail-sla-badge.is-overdue {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.detail-stage-badge.is-rejected,
+.detail-sla-badge.is-rejected {
+  background-color: #fecaca;
+  color: #7f1d1d;
+}
+
+.detail-stage-badge.is-normal,
+.detail-sla-badge.is-normal {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.is-teal-text {
+  color: #0f766e;
+}
+
+/* Stage action form */
+.detail-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 12px;
+}
+
+.detail-action-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.detail-action-note p {
+  margin: 0 0 8px;
+}
+
+.detail-action-note code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.detail-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+
+.detail-action-row > .modal-btn-primary,
+.detail-action-row > .modal-btn-secondary {
+  height: 38px;
+}
+
+/* Timeline role hint */
+.timeline-role {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.timeline-duration.is-upcoming {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+/* Inline mini controls */
+.detail-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.detail-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.detail-mini-btn:hover {
+  background-color: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.detail-mini-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.detail-mini-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+/* Document + audit lists */
+.detail-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.detail-doc-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background-color: #f8fafc;
+}
+
+.detail-doc-item > svg {
+  flex: none;
+  color: #0f766e;
+}
+
+.detail-doc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.detail-doc-body strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.detail-doc-body span {
+  font-size: 10.5px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+/* Record picker shown on /pengajuan without a slug */
+.detail-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.detail-picker-row {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background-color: #f8fafc;
+  text-decoration: none;
+  color: inherit;
+}
+
+.detail-picker-row:hover {
+  border-color: #99f6e4;
+  background-color: #f0fdfa;
+}
+
+.detail-picker-no {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.detail-picker-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.detail-picker-stage {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .detail-picker-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .detail-action-row > button {
+    width: 100%;
+  }
+}

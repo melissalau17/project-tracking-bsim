@@ -3,10 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
+import { CHANNELS, hasAnyRole } from '../lib/hcd';
 import '../styles/catat.css';
 
 const DRAFT_STORAGE_KEY = 'bsim_catat_surat_draft';
+
+const EARLY_REJECTION_REASONS = [
+  { value: 'SURAT_TIDAK_VALID', label: 'Surat permohonan tidak valid' },
+  { value: 'BUKAN_PEMOHON_HCD', label: 'Bukan pemohon program HCD' },
+  { value: 'DOKUMEN_TIDAK_LENGKAP', label: 'Dokumen tidak lengkap' }
+];
 
 function loadInitialDraft() {
   try {
@@ -18,27 +24,40 @@ function loadInitialDraft() {
   return null;
 }
 
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export default function CatatSuratPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { nextSubmissionId, createSubmission } = useHcd();
+  const { createApplication, submitApplication, transition, units, refresh } = useHcd();
 
   const savedDraft = loadInitialDraft();
+  const canCreate = hasAnyRole(user, ['ADMIN_BSIM']);
 
-  const [applicant, setApplicant] = useState(savedDraft?.applicant || '');
-  const [contact, setContact] = useState(savedDraft?.contact || '');
-  const [originLetterNo, setOriginLetterNo] = useState(
-    savedDraft?.originLetterNo || '024/YAN/2026'
-  );
-  const [receivedDate, setReceivedDate] = useState(savedDraft?.receivedDate || '09 Nov 2026');
-  const [channel, setChannel] = useState(savedDraft?.channel || 'Loket Kantor Pusat BSIM');
-  const [program, setProgram] = useState(savedDraft?.program || '');
-  const [amount, setAmount] = useState(savedDraft?.amount || '');
-  const [unit, setUnit] = useState(savedDraft?.unit || 'CAG');
+  const [form, setForm] = useState({
+    applicantName: savedDraft?.applicantName || '',
+    applicantEmail: savedDraft?.applicantEmail || '',
+    applicantPhone: savedDraft?.applicantPhone || '',
+    applicantLetterNo: savedDraft?.applicantLetterNo || '',
+    letterDate: savedDraft?.letterDate || todayIso(),
+    receivedDate: savedDraft?.receivedDate || todayIso(),
+    receivedChannel: savedDraft?.receivedChannel || 'EMAIL',
+    subject: savedDraft?.subject || '',
+    requestedAmount: savedDraft?.requestedAmount || '',
+    unitId: savedDraft?.unitId || ''
+  });
   const [rejectEarlyMode, setRejectEarlyMode] = useState(Boolean(savedDraft?.rejectEarlyMode));
   const [rejectReason, setRejectReason] = useState(savedDraft?.rejectReason || '');
+  const [rejectCode, setRejectCode] = useState('SURAT_TIDAK_VALID');
   const [errorMsg, setErrorMsg] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  function update(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
 
   function showToast(msg) {
     setToastMsg(msg);
@@ -47,91 +66,112 @@ export default function CatatSuratPage() {
     }, 3200);
   }
 
-  async function handleSaveDraft() {
-    const draft = {
-      applicant,
-      contact,
-      originLetterNo,
-      receivedDate,
-      channel,
-      program,
-      amount,
-      unit,
-      rejectEarlyMode,
-      rejectReason
+  function persistLocalDraft() {
+    localStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({ ...form, rejectEarlyMode, rejectReason })
+    );
+  }
+
+  function buildPayload() {
+    const amount = Number(String(form.requestedAmount).replace(/[^0-9]/g, ''));
+    return {
+      applicantName: form.applicantName.trim(),
+      applicantEmail: form.applicantEmail.trim(),
+      applicantPhone: form.applicantPhone.trim() || undefined,
+      applicantLetterNo: form.applicantLetterNo.trim() || undefined,
+      letterDate: form.letterDate || undefined,
+      receivedDate: form.receivedDate || undefined,
+      receivedChannel: form.receivedChannel,
+      subject: form.subject.trim(),
+      requestedAmount: amount || 0,
+      unitId: form.unitId || undefined
     };
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-    if (applicant.trim() && contact.trim()) {
-      try {
-        const created = await createSubmission(
-          {
-            applicant,
-            contact,
-            originLetterNo,
-            receivedDate,
-            channel,
-            program: program || 'Draft Surat Masuk',
-            amount,
-            unit
-          },
-          user.name,
-          { isDraft: true }
-        );
-        showToast(`Draft (${created.originLetterNo || created.id}) tersimpan.`);
-        return;
-      } catch (err) {
-        setErrorMsg(err?.message || 'Gagal menyimpan draft ke server.');
-      }
+  }
+
+  function validate(forSubmit) {
+    if (!form.applicantName.trim()) return 'Nama pemohon / lembaga wajib diisi.';
+    if (!form.applicantEmail.trim() || !form.applicantEmail.includes('@')) {
+      return 'Email pemohon wajib diisi dengan format yang valid.';
     }
-    showToast(`Draft surat masuk (${originLetterNo}) tersimpan di browser.`);
+    if (!form.subject.trim()) return 'Perihal permohonan bantuan wajib diisi.';
+    if (forSubmit) {
+      if (!form.applicantPhone.trim()) {
+        return 'Nomor telepon pemohon wajib diisi sebelum surat diajukan.';
+      }
+      if (!form.applicantLetterNo.trim()) return 'Nomor surat asal wajib diisi sebelum submit.';
+      if (!form.receivedDate) return 'Tanggal diterima wajib diisi sebelum submit.';
+      if (!Number(String(form.requestedAmount).replace(/[^0-9]/g, ''))) {
+        return 'Nominal pengajuan wajib lebih besar dari 0 sebelum submit.';
+      }
+      if (!form.unitId) return 'Unit tujuan wajib dipilih sebelum submit.';
+    }
+    return null;
+  }
+
+  async function handleSaveDraft() {
+    setErrorMsg(null);
+    persistLocalDraft();
+    const validation = validate(false);
+    if (validation) {
+      showToast(`Draft disimpan di browser. ${validation}`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await createApplication(buildPayload());
+      showToast(`Draft tersimpan di server (${String(created?.id || '').slice(0, 8)}…).`);
+    } catch (err) {
+      setErrorMsg(err?.message || 'Gagal menyimpan draft ke server.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setErrorMsg(null);
-
-    if (!applicant.trim()) {
-      setErrorMsg('Nama Pemohon / Lembaga wajib diisi.');
+    const validation = validate(true);
+    if (validation) {
+      setErrorMsg(validation);
       return;
     }
-
-    if (!contact.trim()) {
-      setErrorMsg('Email & No. Telepon Pemohon wajib diisi untuk kontak koordinasi.');
+    if (!canCreate) {
+      setErrorMsg('Hanya Admin BSIM yang dapat mencatat surat masuk.');
       return;
     }
-
-    if (!program.trim()) {
-      setErrorMsg('Perihal Permohonan Bantuan wajib diisi.');
-      return;
-    }
-
+    setBusy(true);
     try {
-      const created = await createSubmission(
-        {
-          applicant,
-          contact,
-          originLetterNo,
-          receivedDate,
-          channel,
-          program,
-          amount,
-          unit,
-          rejectReason: rejectReason.trim() ? rejectReason : ''
-        },
-        user.name,
-        { isDraft: false }
-      );
+      const created = await createApplication(buildPayload());
+      const submitted = await submitApplication(created.id);
+
+      if (rejectEarlyMode && rejectReason.trim()) {
+        await transition(created.id, {
+          action: 'REJECT',
+          rejectionReasonCode: rejectCode,
+          rejectionNotes: rejectReason.trim()
+        });
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+        await refresh({ silent: true });
+        showToast(`Surat ${submitted.registrationNo} dicatat dan langsung ditolak (arsip).`);
+        navigate(`/pengajuan/${submitted.registrationNo.replace(/\//g, '-')}`);
+        return;
+      }
+
+      // Stage 1 -> 2 so the letter lands in the DBG disposition queue.
+      await transition(created.id, { action: 'RECEIVE_UNIT' });
       localStorage.removeItem(DRAFT_STORAGE_KEY);
-      showToast(`${created.id} tersimpan & dikirim ke Tim DBG (Tahap 2).`);
-      setTimeout(() => navigate(`/pengajuan/${toSubmissionSlug(created.id)}`), 500);
+      showToast(`${submitted.registrationNo} terkirim ke Tim DBG (Tahap 2).`);
+      navigate(`/pengajuan/${submitted.registrationNo.replace(/\//g, '-')}`);
     } catch (err) {
       setErrorMsg(err?.message || 'Gagal mengirim pengajuan ke Tim DBG.');
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <main className="catat-page">
-      {/* Desktop & Tablet Header */}
       <header className="catat-header-row only-tablet-desktop-flex">
         <h1 className="catat-title">Input Surat Masuk</h1>
         <span className="access-pill only-tablet-desktop-inline-flex">
@@ -139,7 +179,6 @@ export default function CatatSuratPage() {
         </span>
       </header>
 
-      {/* Clean Single Form Card on Desktop (Responsive across Tablet & Mobile) */}
       <form className="catat-form-card" onSubmit={handleSubmit} noValidate>
         <h2 className="catat-sec-heading only-desktop-block">
           1. Informasi Surat dan Identitas Pemohon
@@ -154,30 +193,56 @@ export default function CatatSuratPage() {
             <input
               type="text"
               className="catat-input"
-              value={applicant}
-              onChange={(e) => setApplicant(e.target.value)}
+              value={form.applicantName}
+              onChange={(e) => update('applicantName', e.target.value)}
               placeholder="Contoh: Yayasan Amanah Nusantara"
               required
             />
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">
-              <span className="only-desktop-inline">
-                Email &amp; No. Telepon Pemohon (Kontak Koordinasi) *
-              </span>
-              <span className="only-mobile-tablet-inline">
-                Email &amp; No. Telepon Pemohon (Verifikasi Ganda) *
-              </span>
-            </span>
+            <span className="catat-label">Email Pemohon *</span>
             <input
-              type="text"
+              type="email"
               className="catat-input"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="humas@yayasan.or.id / 08xx-xxxx-xxxx"
+              value={form.applicantEmail}
+              onChange={(e) => update('applicantEmail', e.target.value)}
+              placeholder="humas@yayasan.or.id"
               required
             />
+          </label>
+        </div>
+
+        <div className="catat-row-2">
+          <label className="catat-field">
+            <span className="catat-label">No. Telepon Pemohon *</span>
+            <input
+              type="tel"
+              className="catat-input"
+              value={form.applicantPhone}
+              onChange={(e) => update('applicantPhone', e.target.value)}
+              placeholder="0812-3456-7890"
+            />
+          </label>
+
+          <label className="catat-field">
+            <span className="catat-label">Unit Tujuan *</span>
+            <div className="catat-select-wrap">
+              <select
+                className="catat-input"
+                value={form.unitId}
+                onChange={(e) => update('unitId', e.target.value)}
+                required
+              >
+                <option value="">— Pilih unit CAG / CRG —</option>
+                {units.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.code} · {unit.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="catat-select-chevron" />
+            </div>
           </label>
         </div>
 
@@ -187,39 +252,50 @@ export default function CatatSuratPage() {
             <input
               type="text"
               className="catat-input"
-              value={originLetterNo}
-              onChange={(e) => setOriginLetterNo(e.target.value)}
+              value={form.applicantLetterNo}
+              onChange={(e) => update('applicantLetterNo', e.target.value)}
               placeholder="024/YAN/2026"
+            />
+          </label>
+
+          <label className="catat-field">
+            <span className="catat-label">Tanggal Surat</span>
+            <input
+              type="date"
+              className="catat-input"
+              value={form.letterDate}
+              onChange={(e) => update('letterDate', e.target.value)}
             />
           </label>
 
           <label className="catat-field">
             <span className="catat-label">Tanggal Diterima *</span>
             <input
-              type="text"
+              type="date"
               className="catat-input"
-              value={receivedDate}
-              onChange={(e) => setReceivedDate(e.target.value)}
-              placeholder="09 Nov 2026"
+              value={form.receivedDate}
+              onChange={(e) => update('receivedDate', e.target.value)}
             />
           </label>
-
-          <label className="catat-field">
-            <span className="catat-label">Diterima Melalui *</span>
-            <div className="catat-select-wrap">
-              <select
-                className="catat-input"
-                value={channel}
-                onChange={(e) => setChannel(e.target.value)}
-              >
-                <option value="Loket Kantor Pusat BSIM">Loket Kantor Pusat BSIM</option>
-                <option value="Email Resmi BSIM">Email Resmi BSIM</option>
-                <option value="Surat Pos / Ekspedisi">Surat Pos / Ekspedisi</option>
-              </select>
-              <ChevronDown size={15} className="catat-select-chevron" />
-            </div>
-          </label>
         </div>
+
+        <label className="catat-field">
+          <span className="catat-label">Diterima Melalui *</span>
+          <div className="catat-select-wrap">
+            <select
+              className="catat-input"
+              value={form.receivedChannel}
+              onChange={(e) => update('receivedChannel', e.target.value)}
+            >
+              {CHANNELS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} className="catat-select-chevron" />
+          </div>
+        </label>
 
         <h2 className="catat-sec-heading only-desktop-block">
           2. Keperluan Bantuan &amp; Perkiraan Nominal
@@ -231,8 +307,8 @@ export default function CatatSuratPage() {
             <input
               type="text"
               className="catat-input"
-              value={program}
-              onChange={(e) => setProgram(e.target.value)}
+              value={form.subject}
+              onChange={(e) => update('subject', e.target.value)}
               placeholder="Contoh: Bantuan alat belajar & beasiswa yatim"
               required
             />
@@ -240,20 +316,61 @@ export default function CatatSuratPage() {
 
           <label className="catat-field">
             <span className="catat-label">
-              <span className="only-tablet-desktop-inline">Nominal Diajukan (Rp)</span>
-              <span className="only-mobile-inline">
-                Perkiraan Nominal (Rp) &amp; Asal Dana *
-              </span>
+              <span className="only-tablet-desktop-inline">Nominal Diajukan (Rp) *</span>
+              <span className="only-mobile-inline">Perkiraan Nominal (Rp) *</span>
             </span>
             <input
-              type="text"
+              type="number"
+              min="1"
+              step="1"
               className="catat-input"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Rp 0"
+              value={form.requestedAmount}
+              onChange={(e) => update('requestedAmount', e.target.value)}
+              placeholder="1500000"
             />
           </label>
         </div>
+
+        <label className="catat-checkbox-row">
+          <input
+            type="checkbox"
+            checked={rejectEarlyMode}
+            onChange={(e) => setRejectEarlyMode(e.target.checked)}
+          />
+          <span>Tolak surat ini pada Tahap 1 (arsip, SLA berhenti)</span>
+        </label>
+
+        {rejectEarlyMode ? (
+          <div className="catat-row-2">
+            <label className="catat-field">
+              <span className="catat-label">Kode alasan penolakan</span>
+              <div className="catat-select-wrap">
+                <select
+                  className="catat-input"
+                  value={rejectCode}
+                  onChange={(e) => setRejectCode(e.target.value)}
+                >
+                  {EARLY_REJECTION_REASONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} className="catat-select-chevron" />
+              </div>
+            </label>
+            <label className="catat-field">
+              <span className="catat-label">Catatan penolakan (wajib)</span>
+              <input
+                type="text"
+                className="catat-input"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Alasan penolakan untuk arsip & audit log"
+              />
+            </label>
+          </div>
+        ) : null}
 
         {errorMsg ? (
           <div className="catat-error-banner" role="alert">
@@ -261,18 +378,24 @@ export default function CatatSuratPage() {
           </div>
         ) : null}
 
-        {/* Form Action Buttons */}
+        {!canCreate ? (
+          <div className="catat-error-banner" role="status">
+            Peran Anda tidak memiliki izin membuat surat. Masuk sebagai Admin BSIM.
+          </div>
+        ) : null}
+
         <div className="catat-actions">
           <button
             type="button"
             className="catat-btn-outline only-tablet-desktop-inline-flex"
             onClick={handleSaveDraft}
+            disabled={busy}
           >
-            Simpan Draft
+            {busy ? 'Memproses…' : 'Simpan Draft'}
           </button>
 
-          <button type="submit" className="catat-btn-primary">
-            Simpan &amp; Kirim ke Tim DBG
+          <button type="submit" className="catat-btn-primary" disabled={busy || !canCreate}>
+            {busy ? 'Menyimpan…' : 'Simpan & Kirim ke Tim DBG'}
           </button>
 
           <Link to="/dashboard" className="catat-btn-outline only-mobile-inline-flex">
@@ -281,7 +404,6 @@ export default function CatatSuratPage() {
         </div>
       </form>
 
-      {/* Desktop Footer */}
       <footer className="dash-footer only-desktop-flex">
         <div>Portal Penyaluran HCD &nbsp;|&nbsp; BSI Maslahat</div>
       </footer>

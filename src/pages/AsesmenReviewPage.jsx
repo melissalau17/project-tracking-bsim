@@ -1,244 +1,197 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
-import { EmptyStateCard } from '../components/UiStateCards';
+import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
+import Modal from '../components/Modal';
+import { formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
 import '../styles/ops-pages.css';
 
-const DEFAULT_ASESMEN_ROWS = [
-  {
-    id: 'HCD/2026/0398',
-    displayNo: 'HCD/2026/0398 (Manual)',
-    subNo: 'Asal: 018/SK-MD/XI/26 · Dipilih',
-    linkId: 'HCD/2026/0411',
-    applicant: 'Madrasah Diniyah Nurul Iman',
-    unit: 'CRG',
-    amountText: 'Usulan Rp 38.000.000',
-    stageTag: 'T6',
-    stageLabel: 'T6: Review Asmen Unit',
-    picLabel: 'PIC: Amil Budi (4/6 berkas)',
-    resultLabel: 'Layak Lanjut (Siap T7)',
-    resultTone: 'is-teal',
-    slaSub: 'Jatuh tempo 12 Nov WIB',
-    noteDefault: 'Survei lapangan selesai & RAB sesuai, siap ditinjau Tim DBG.',
-    actionType: 'detail',
-    overdue: false,
-  },
-  {
-    id: '021/SK-BSM/XI/26',
-    displayNo: '021/SK-BSM/XI/26',
-    subNo: 'Belum ada No. Penyaluran',
-    linkId: 'HCD/2026/0418',
-    applicant: 'Yayasan Pemohon A',
-    unit: 'CAG',
-    amountText: 'Usulan Rp 45.000.000',
-    stageTag: 'T5',
-    stageLabel: 'T5: Asesmen PIC',
-    picLabel: 'PIC: Amil Fatma (3/6 berkas)',
-    resultLabel: 'Menunggu Hasil Asesmen',
-    resultTone: 'is-amber',
-    slaSub: 'Jatuh tempo 13 Nov WIB',
-    noteDefault: 'Melengkapi berita acara survei lapangan PIC.',
-    actionType: 'input',
-    overdue: false,
-  },
-  {
-    id: 'HCD/2026/0409',
-    displayNo: 'HCD/2026/0409',
-    subNo: 'Dari Review Risiko T7',
-    linkId: 'HCD/2026/0409',
-    applicant: 'Klinik Pratama Umat',
-    unit: 'CRG',
-    amountText: 'Usulan Rp 55.000.000',
-    stageTag: 'T6',
-    stageLabel: 'T6: Pasca Risiko DBG',
-    picLabel: 'Asmen CRG · SLA T6 Reset',
-    resultLabel: 'Lolos Risiko DBG',
-    resultTone: 'is-teal',
-    slaSub: 'Jatuh tempo T6 dihitung ulang',
-    noteDefault: 'Catatan mitigasi risiko telah dipenuhi; siap lanjut ke T8-9.',
-    actionType: 'next_t8',
-    overdue: false,
-  },
-  {
-    id: 'HCD/2026/0381',
-    displayNo: 'HCD/2026/0381',
-    subNo: 'Arsip Ditolak · Bisa Reopen T4',
-    linkId: 'HCD/2026/0381',
-    applicant: 'Komunitas Tani Mandiri',
-    unit: 'CAG',
-    amountText: 'Usulan Rp 20.000.000',
-    stageTag: 'REJECTED',
-    stageLabel: 'Ditolak (Arsip)',
-    picLabel: 'Alasan wajib tercatat',
-    resultLabel: 'Ditolak · SLA Berhenti',
-    resultTone: 'is-danger',
-    slaSub: 'Jam tahap dihentikan (REJECTED)',
-    noteDefault: 'Proposal belum memenuhi persyaratan legalitas lembaga.',
-    actionType: 'reopen',
-    overdue: false,
-  },
+const REJECTION_REASONS = [
+  { value: 'SYARAT_TIDAK_TERPENUHI', label: 'Persyaratan administrasi tidak terpenuhi' },
+  { value: 'DOKUMEN_TIDAK_VALID', label: 'Dokumen pendukung tidak valid' },
+  { value: 'PROPOSAL_GANDA', label: 'Proposal ganda pada tahun berjalan' },
+  { value: 'TIDAK_SESUAI_PROGRAM', label: 'Tidak sesuai kriteria program' }
 ];
 
 export default function AsesmenReviewPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { rejectSubmission, requestPicRevision, updateSubmissionStage, reopenSubmission } =
-    useHcd();
+  const {
+    submissions,
+    submitAssessment,
+    reviewAssessment,
+    forwardToBoard,
+    reopenApplication,
+    addNote,
+    loading,
+    error,
+    refresh
+  } = useHcd();
 
-  const [rows, setRows] = useState(DEFAULT_ASESMEN_ROWS);
-  const [selectedId, setSelectedId] = useState('HCD/2026/0398');
   const [search, setSearch] = useState('');
   const [chipFilter, setChipFilter] = useState('all');
+  const [actionRow, setActionRow] = useState(null);
+  const [score, setScore] = useState('80');
+  const [categoryId, setCategoryId] = useState('');
+  const [decision, setDecision] = useState('APPROVED');
+  const [disbursementNo, setDisbursementNo] = useState('');
+  const [reasonCode, setReasonCode] = useState('SYARAT_TIDAK_TERPENUHI');
+  const [note, setNote] = useState('');
+  const [validation, setValidation] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  const selectedRow = useMemo(
-    () => rows.find((r) => r.id === selectedId) || rows[0],
-    [rows, selectedId]
+  const canAssess = hasAnyRole(user, ['PIC_ASESMEN']);
+  const canReview = hasAnyRole(user, ['ASMEN']);
+  const canReopen = hasAnyRole(user, ['ASMEN', 'ADMIN_BSIM']);
+
+  // Tahap 4 = PIC menerima penugasan (tanpa skor), Tahap 5 = skor asesmen,
+  // Tahap 6 = review Asmen. Ketiganya ditangani di layar ini.
+  const rows = useMemo(
+    () =>
+      submissions.filter(
+        (s) =>
+          (s.recordStatus === 'ACTIVE' && [4, 5, 6].includes(s.stage)) ||
+          s.recordStatus === 'REJECTED'
+      ),
+    [submissions]
   );
-
-  const [manualNo, setManualNo] = useState(selectedRow?.id || '');
-  const [hasilSelect, setHasilSelect] = useState('Layak Lanjut (Siap Risiko DBG)');
-  const [noteInput, setNoteInput] = useState(selectedRow?.noteDefault || '');
-  const [toastMsg, setToastMsg] = useState('');
-
-  const selectRow = (row) => {
-    setSelectedId(row.id);
-    setManualNo(row.id.startsWith('HCD/') ? row.id : '');
-    setNoteInput(row.noteDefault || '');
-  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (chipFilter === 'T5' && r.stageTag !== 'T5') return false;
-      if (chipFilter === 'T6' && r.stageTag !== 'T6') return false;
-      if (chipFilter === 'overdue' && !r.overdue) return false;
-      if (q) {
-        return `${r.displayNo} ${r.applicant} ${r.picLabel}`.toLowerCase().includes(q);
-      }
-      return true;
+    return rows.filter((row) => {
+      if (chipFilter === 'T4' && row.stage !== 4) return false;
+      if (chipFilter === 'T5' && row.stage !== 5) return false;
+      if (chipFilter === 'T6' && row.stage !== 6) return false;
+      if (chipFilter === 'rejected' && row.recordStatus !== 'REJECTED') return false;
+      if (chipFilter === 'overdue' && row.slaStatus !== 'overdue') return false;
+      if (!q) return true;
+      const hay = `${row.displayNo} ${row.applicantName} ${row.picName || ''} ${row.subject}`;
+      return hay.toLowerCase().includes(q);
     });
   }, [rows, search, chipFilter]);
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2800);
-  };
+  function showToast(message, tone = 'success') {
+    setToast({ message, tone });
+    window.setTimeout(() => setToast(null), 3600);
+  }
 
-  const handleReject = () => {
-    if (!selectedRow) return;
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === selectedRow.id
-          ? {
-              ...r,
-              stageTag: 'REJECTED',
-              stageLabel: 'Ditolak (Arsip)',
-              resultLabel: 'Ditolak · SLA Berhenti',
-              resultTone: 'is-danger',
-              slaSub: 'Jam tahap dihentikan (REJECTED)',
-              actionType: 'reopen',
-            }
-          : r
-      )
-    );
-    rejectSubmission(
-      selectedRow.linkId || selectedRow.id,
-      user?.name || 'Asmen Unit',
-      noteInput || 'Ditolak pada fase Asesmen / Review Asmen'
-    );
-    showToast(`Pengajuan ${selectedRow.applicant} ditolak & jam SLA dihentikan (REJECTED).`);
-  };
+  function openAction(row) {
+    setActionRow(row);
+    setValidation(null);
+    setNote('');
+    setScore('80');
+    setCategoryId(row.programCategoryId || '');
+    setDecision('APPROVED');
+    setDisbursementNo(row.disbursementNo || '');
+    setReasonCode('SYARAT_TIDAK_TERPENUHI');
+  }
 
-  const handleRevision = () => {
-    if (!selectedRow) return;
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === selectedRow.id
-          ? {
-              ...r,
-              stageTag: 'T5',
-              stageLabel: 'T5: Revisi Asesmen PIC',
-              resultLabel: 'Dikembalikan ke PIC',
-              resultTone: 'is-amber',
-              actionType: 'input',
-            }
-          : r
-      )
-    );
-    requestPicRevision(
-      selectedRow.linkId || selectedRow.id,
-      user?.name || 'Asmen Unit',
-      noteInput || 'Lengkapi berkas asesmen lapangan'
-    );
-    showToast(`Berkas ${selectedRow.applicant} dikembalikan ke PIC (Tahap 5).`);
-  };
+  function closeAction() {
+    if (saving) return;
+    setActionRow(null);
+    setValidation(null);
+  }
 
-  const handleSubmitT7 = async () => {
-    if (!selectedRow) return;
-    const finalNo = manualNo.trim() || selectedRow.id;
+  async function handleSubmitAction() {
+    if (!actionRow) return;
+    setSaving(true);
+    setValidation(null);
     try {
-      await updateSubmissionStage(
-        selectedRow.linkId || selectedRow.id,
-        7,
-        user?.name || 'Asmen Unit',
-        `Diajukan ke Review Risiko DBG (T7) — No. Penyaluran ${finalNo}`,
-        { disbursementNo: finalNo }
-      );
-    } catch (err) {
-      showToast(err?.message || 'Gagal mengajukan ke Review Risiko DBG.');
-      return;
-    }
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === selectedRow.id
-          ? {
-              ...r,
-              displayNo: finalNo,
-              stageTag: 'T7',
-              stageLabel: 'T7: Review Risiko DBG',
-              resultLabel: 'Diajukan ke Review Risiko (T7)',
-              resultTone: 'is-teal',
-              slaSub: 'Menunggu verifikasi risiko Tim DBG',
-              actionType: 'detail',
-            }
-          : r
-      )
-    );
-    showToast(`${finalNo} (${selectedRow.applicant}) berhasil diajukan ke Review Risiko DBG (T7).`);
-  };
+      // Tahap 4: PIC menerima penugasan, tanpa skor.
+      if (actionRow.stage === 4) {
+        await submitAssessment(actionRow.id);
+        if (note.trim()) {
+          await addNote(actionRow.id, `PIC menerima penugasan: ${note.trim()}`);
+        }
+        showToast(`${actionRow.displayNo} diterima PIC. Surat masuk Tahap 5 (Asesmen) tanpa skor.`);
+        setActionRow(null);
+        return;
+      }
 
-  const handleReopen = async (row) => {
-    try {
-      // HCD-API-Flow rule: POST /applications/:id/reopen ALWAYS returns to Tahap 5
-      await reopenSubmission(
-        row.linkId || row.id,
-        user?.name || 'Asmen Unit',
-        noteInput || 'Dokumen dilengkapi.'
-      );
-    } catch (err) {
-      showToast(err?.message || 'Gagal membuka kembali berkas.');
-      return;
-    }
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === row.id
+      // Tahap 5: PIC mengirim skor asesmen.
+      if (actionRow.stage === 5) {
+        const numericScore = Number(score);
+        if (score === '' || !Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100) {
+          setValidation('Skor asesmen wajib berupa angka 0 sampai 100.');
+          setSaving(false);
+          return;
+        }
+        await submitAssessment(actionRow.id, {
+          score: numericScore,
+          programCategoryId: categoryId.trim() || undefined
+        });
+        if (note.trim()) {
+          await addNote(actionRow.id, `Hasil asesmen PIC: ${note.trim()}`);
+        }
+        showToast(`${actionRow.displayNo} dikirim ke Review Asmen (Tahap 6) dengan skor ${numericScore}.`);
+        setActionRow(null);
+        return;
+      }
+
+      // Tahap 6 dengan risiko PASSED: langkah berikutnya FORWARD_TO_BOARD.
+      if (actionRow.riskReviewStatus === 'PASSED') {
+        await forwardToBoard(actionRow.id);
+        if (note.trim()) {
+          await addNote(actionRow.id, `Diteruskan ke Direksi: ${note.trim()}`);
+        }
+        showToast(`${actionRow.displayNo} diteruskan ke Direksi (Tahap 8).`);
+        setActionRow(null);
+        return;
+      }
+
+      // Tahap 6: keputusan review asesmen.
+      if (decision === 'APPROVED' && !disbursementNo.trim()) {
+        setValidation('Nomor penyaluran wajib diisi untuk menyetujui hasil asesmen.');
+        setSaving(false);
+        return;
+      }
+      if (decision === 'REJECTED' && !note.trim()) {
+        setValidation('Catatan penolakan wajib diisi.');
+        setSaving(false);
+        return;
+      }
+      const payload =
+        decision === 'APPROVED'
+          ? { disbursementNo: disbursementNo.trim() }
+          : decision === 'REJECTED'
           ? {
-              ...r,
-              stageTag: 'T5',
-              stageLabel: 'T5: Asesmen PIC (Reopen)',
-              resultLabel: 'Dibuka Ulang (Tahap 5)',
-              resultTone: 'is-teal',
-              slaSub: 'SLA aktif kembali di T5',
-              actionType: 'input',
+              rejectionReasonCode: reasonCode,
+              rejectionNotes: note.trim()
             }
-          : r
-      )
-    );
-    showToast(`Pengajuan ${row.applicant} dibuka kembali ke Tahap 5 (POST /reopen).`);
-  };
+          : {};
+      await reviewAssessment(actionRow.id, decision, payload);
+      if (note.trim() && decision !== 'REJECTED') {
+        await addNote(actionRow.id, `Catatan review asesmen (${decision}): ${note.trim()}`);
+      }
+      showToast(
+        decision === 'APPROVED'
+          ? `${actionRow.displayNo} disetujui dan diteruskan ke Review Risiko DBG (Tahap 7).`
+          : decision === 'REVISION'
+          ? `${actionRow.displayNo} dikembalikan ke PIC untuk revisi (Tahap 5).`
+          : `${actionRow.displayNo} ditolak dan diarsipkan.`
+      );
+      setActionRow(null);
+    } catch (err) {
+      showToast(err?.message || 'Gagal menyimpan hasil asesmen.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleReopen(row) {
+    setSaving(true);
+    try {
+      await reopenApplication(row.id, 'Dokumen dilengkapi oleh pemohon.');
+      showToast(`${row.displayNo} dibuka kembali ke Tahap 5 (Asesmen PIC).`);
+    } catch (err) {
+      showToast(err?.message || 'Gagal membuka kembali berkas.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="ops-page">
@@ -246,29 +199,25 @@ export default function AsesmenReviewPage() {
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
           <ArrowLeft size={14} /> Kembali ke Dashboard Penyaluran
         </button>
-        <span className="ops-access-pill">Akses: PIC (T5) &amp; Asmen Unit (T6)</span>
+        <span className="ops-access-pill">Akses: PIC (T4–T5) &amp; Asmen Unit (T6)</span>
       </div>
 
-      {toastMsg && (
+      {toast ? (
         <div
-          style={{
-            padding: '10px 14px',
-            borderRadius: '9px',
-            backgroundColor: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#0f766e',
-            fontSize: '12.5px',
-            fontWeight: 600,
-          }}
+          className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
+          role="status"
+          aria-live="polite"
         >
-          {toastMsg}
+          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.message}</span>
         </div>
-      )}
+      ) : null}
 
       <div>
-        <h1 className="ops-title">Asesmen PIC (Tahap 5) &amp; Review Asmen (Tahap 6)</h1>
+        <h1 className="ops-title">Asesmen PIC (Tahap 4–5) &amp; Review Asmen (Tahap 6)</h1>
         <p className="ops-subtitle">
-          Antrean asesmen PIC (input manual No. Penyaluran pasca survei) dan review Asmen Unit.
+          PIC menerima penugasan tanpa skor pada Tahap 4, mengirim skor asesmen pada Tahap 5, lalu
+          Asmen Unit menyetujui (dengan nomor penyaluran) atau mengembalikan pada Tahap 6.
         </p>
       </div>
 
@@ -294,30 +243,56 @@ export default function AsesmenReviewPage() {
           </button>
           <button
             type="button"
+            className={`ops-chip ${chipFilter === 'T4' ? 'is-active' : ''}`}
+            onClick={() => setChipFilter('T4')}
+          >
+            T4: Terima Tugas ({rows.filter((r) => r.stage === 4 && r.recordStatus === 'ACTIVE').length})
+          </button>
+          <button
+            type="button"
             className={`ops-chip ${chipFilter === 'T5' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T5')}
           >
-            T5: Asesmen PIC
+            T5: Asesmen PIC ({rows.filter((r) => r.stage === 5 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip ${chipFilter === 'T6' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T6')}
           >
-            T6: Review Asmen
+            T6: Review Asmen ({rows.filter((r) => r.stage === 6 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip is-danger ${chipFilter === 'overdue' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('overdue')}
           >
-            SLA Overdue
+            SLA Overdue ({rows.filter((r) => r.slaStatus === 'overdue').length})
           </button>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <LoadingStateCard
+          title="Memuat antrean asesmen…"
+          description="Mengambil surat tahap 5-6 dari server HCD."
+          progress={38}
+        />
+      ) : error ? (
+        <ErrorStateCard
+          title="Antrean asesmen gagal dimuat"
+          description={error}
+          actionLabel="Coba Lagi"
+          onRetry={refresh}
+        />
+      ) : filtered.length === 0 ? (
         <EmptyStateCard
+          title={rows.length === 0 ? 'Belum ada surat pada asesmen' : 'Tidak ada surat yang cocok'}
+          description={
+            rows.length === 0
+              ? 'Surat masuk ke tahap ini setelah Asmen Unit menunjuk PIC (Tahap 4).'
+              : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
+          }
           onReset={() => {
             setSearch('');
             setChipFilter('all');
@@ -337,212 +312,400 @@ export default function AsesmenReviewPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((row) => (
-                  <tr
-                    key={row.id}
-                    className={`is-selectable ${selectedRow?.id === row.id ? 'is-selected' : ''}`}
-                    onClick={() => selectRow(row)}
-                  >
-                    <td>
-                      <div className={`ops-code ${row.id.startsWith('HCD/') ? 'is-teal' : ''}`}>
-                        {row.displayNo}
-                      </div>
-                      <div
-                        className={`ops-subline ${
-                          row.subNo.includes('Belum') ? 'is-warn' : ''
-                        }`}
-                      >
-                        {row.subNo}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="ops-strong">{row.applicant}</div>
-                      <div className="ops-subline">
-                        Unit {row.unit} · {row.amountText}
-                      </div>
-                    </td>
-                    <td>
-                      <div
-                        className="ops-strong"
-                        style={{
-                          color: row.stageTag === 'REJECTED' ? '#dc2626' : '#0f172a',
-                        }}
-                      >
-                        {row.stageLabel}
-                      </div>
-                      <div className="ops-subline">{row.picLabel}</div>
-                    </td>
-                    <td>
-                      <span className={`ops-pill ${row.resultTone}`}>{row.resultLabel}</span>
-                      <div className="ops-subline">{row.slaSub}</div>
-                    </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      {row.actionType === 'input' ? (
-                        <button
-                          type="button"
-                          className="ops-btn-primary"
-                          onClick={() => selectRow(row)}
+                {filtered.map((row) => {
+                  const isRejected = row.recordStatus === 'REJECTED';
+                  return (
+                    <tr key={row.id}>
+                      <td>
+                        <div className="ops-code is-teal">{row.displayNo}</div>
+                        <div className="ops-subline">
+                          Asal: {row.applicantLetterNo || '—'}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="ops-strong">{row.applicantName}</div>
+                        <div className="ops-subline">
+                          Unit {row.unitCode || '—'} · {formatRupiah(row.requestedAmount)}
+                        </div>
+                      </td>
+                      <td>
+                        <div
+                          className="ops-strong"
+                          style={{ color: isRejected ? '#dc2626' : '#0f172a' }}
                         >
-                          Input Hasil
-                        </button>
-                      ) : row.actionType === 'next_t8' ? (
-                        <button
-                          type="button"
-                          className="ops-btn-teal-outline"
-                          onClick={() => navigate('/direksi-berkas')}
-                        >
-                          Lanjut T8-9
-                        </button>
-                      ) : row.actionType === 'reopen' ? (
-                        <button
-                          type="button"
-                          className="ops-btn-outline"
-                          onClick={() => handleReopen(row)}
-                        >
-                          Reopen T4
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="ops-btn-outline"
-                          onClick={() => navigate(`/pengajuan/${toSubmissionSlug(row.linkId)}`)}
-                        >
-                          Detail
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                          {isRejected
+                            ? 'Ditolak (Arsip)'
+                            : `T${row.stage}: ${row.stageMeta.name}`}
+                        </div>
+                        <div className="ops-subline">
+                          {row.picName ? `PIC: ${row.picName}` : 'PIC belum tercatat'}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-teal'}`}>
+                          {isRejected ? 'Ditolak · SLA Berhenti' : row.slaBadge}
+                        </span>
+                        <div className="ops-subline">{row.slaDetail}</div>
+                      </td>
+                      <td>
+                        <div className="ops-actions-cell">
+                          {isRejected ? (
+                            <button
+                              type="button"
+                              className="ops-btn-outline"
+                              disabled={!canReopen || saving}
+                              onClick={() => handleReopen(row)}
+                            >
+                              Buka Kembali (T5)
+                            </button>
+                          ) : row.stage === 4 ? (
+                            <button
+                              type="button"
+                              className="ops-btn-primary"
+                              disabled={!canAssess}
+                              onClick={() => openAction(row)}
+                            >
+                              Terima Tugas
+                            </button>
+                          ) : row.stage === 5 ? (
+                            <button
+                              type="button"
+                              className="ops-btn-primary"
+                              disabled={!canAssess}
+                              onClick={() => openAction(row)}
+                            >
+                              Input Hasil
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ops-btn-primary"
+                              disabled={!canReview}
+                              onClick={() => openAction(row)}
+                            >
+                              {row.riskReviewStatus === 'PASSED'
+                                ? 'Teruskan ke Direksi'
+                                : 'Review Asesmen'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="ops-btn-outline"
+                            onClick={() => navigate(`/pengajuan/${row.slug}`)}
+                          >
+                            Detail
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           <div className="ops-mobile-cards">
-            {filtered.map((row) => (
-              <div
-                key={row.id}
-                className={`ops-mobile-card ${selectedRow?.id === row.id ? 'is-selected' : ''}`}
-                onClick={() => selectRow(row)}
-              >
-                <div className="ops-mobile-top">
-                  <div>
-                    <div className={`ops-code ${row.id.startsWith('HCD/') ? 'is-teal' : ''}`}>
-                      {row.displayNo}
+            {filtered.map((row) => {
+              const isRejected = row.recordStatus === 'REJECTED';
+              return (
+                <div key={row.id} className="ops-mobile-card">
+                  <div className="ops-mobile-top">
+                    <div>
+                      <div className="ops-code is-teal">{row.displayNo}</div>
+                      <div className="ops-strong">{row.applicantName}</div>
                     </div>
-                    <div className="ops-strong">{row.applicant}</div>
+                    <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-teal'}`}>
+                      {isRejected ? 'Ditolak' : `T${row.stage}`}
+                    </span>
                   </div>
-                  <span className={`ops-pill ${row.resultTone}`}>{row.resultLabel}</span>
-                </div>
-                <div className="ops-mobile-meta">
-                  <span>
-                    {row.stageLabel} · {row.picLabel}
-                  </span>
-                  <span>
-                    Unit {row.unit} · {row.amountText}
-                  </span>
-                </div>
-                <div className="ops-mobile-actions" onClick={(e) => e.stopPropagation()}>
-                  {row.actionType === 'next_t8' ? (
-                    <button
-                      type="button"
-                      className="ops-btn-teal-outline"
-                      onClick={() => navigate('/direksi-berkas')}
-                    >
-                      Lanjut T8-9
-                    </button>
-                  ) : row.actionType === 'reopen' ? (
+                  <div className="ops-mobile-meta">
+                    <span>
+                      Unit {row.unitCode || '—'} · {formatRupiah(row.requestedAmount)}
+                    </span>
+                    <span>{row.slaDetail}</span>
+                  </div>
+                  <div className="ops-mobile-actions">
+                    {isRejected ? (
+                      <button
+                        type="button"
+                        className="ops-btn-outline"
+                        disabled={!canReopen || saving}
+                        onClick={() => handleReopen(row)}
+                      >
+                        Buka Kembali (T5)
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ops-btn-primary"
+                        disabled={row.stage === 4 || row.stage === 5 ? !canAssess : !canReview}
+                        onClick={() => openAction(row)}
+                      >
+                        {row.stage === 4
+                          ? 'Terima Tugas'
+                          : row.stage === 5
+                          ? 'Input Hasil'
+                          : row.riskReviewStatus === 'PASSED'
+                          ? 'Teruskan ke Direksi'
+                          : 'Review Asesmen'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="ops-btn-outline"
-                      onClick={() => handleReopen(row)}
-                    >
-                      Reopen T4
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="ops-btn-outline"
-                      onClick={() => navigate(`/pengajuan/${toSubmissionSlug(row.linkId)}`)}
+                      onClick={() => navigate(`/pengajuan/${row.slug}`)}
                     >
                       Detail
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
 
-      {selectedRow && (
-        <section className="ops-editor-card">
-          <h2 className="ops-editor-title">
-            Update Cepat Baris Terpilih: {selectedRow.id} ({selectedRow.applicant})
-          </h2>
-
-          <div className="ops-editor-grid">
-            <div className="ops-field">
-              <label className="ops-field-label">No. Penyaluran (Input Manual PIC)</label>
-              <input
-                type="text"
-                className="ops-field-input"
-                value={manualNo}
-                placeholder="Contoh: HCD/2026/0420"
-                onChange={(e) => setManualNo(e.target.value)}
-              />
-            </div>
-
-            <div className="ops-field">
-              <label className="ops-field-label">Hasil Asesmen / Review Asmen</label>
-              <select
-                className="ops-field-select"
-                value={hasilSelect}
-                onChange={(e) => setHasilSelect(e.target.value)}
-              >
-                <option value="Layak Lanjut (Siap Risiko DBG)">
-                  Layak Lanjut (Siap Risiko DBG)
-                </option>
-                <option value="Perlu Lengkapi Dokumen Lapangan">
-                  Perlu Lengkapi Dokumen Lapangan
-                </option>
-                <option value="Direkomendasikan Ditolak">Direkomendasikan Ditolak</option>
-              </select>
-            </div>
-
-            <div className="ops-field">
-              <label className="ops-field-label">Catatan Ringkas (Tanpa Form Skor/Checklist)</label>
-              <input
-                type="text"
-                className="ops-field-input"
-                value={noteInput}
-                onChange={(e) => setNoteInput(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="ops-editor-footer">
-            <span className="ops-editor-note">
-              Lampiran Berita Acara tersedia di tab Detail Pengajuan. Penolakan menghentikan jam SLA
-              (REJECTED).
-            </span>
-            <div className="ops-editor-buttons">
+      {actionRow ? (
+        <Modal
+          title={
+            actionRow.stage === 4
+              ? `Terima Penugasan ${actionRow.displayNo}`
+              : actionRow.stage === 5
+              ? `Input Hasil Asesmen ${actionRow.displayNo}`
+              : actionRow.riskReviewStatus === 'PASSED'
+              ? `Teruskan ke Direksi ${actionRow.displayNo}`
+              : `Review Asesmen ${actionRow.displayNo}`
+          }
+          eyebrow={
+            actionRow.stage === 4
+              ? 'Tahap 4 · PIC Asesmen'
+              : actionRow.stage === 5
+              ? 'Tahap 5 · PIC Asesmen'
+              : actionRow.riskReviewStatus === 'PASSED'
+              ? 'Tahap 6 · Risiko sudah lolos'
+              : 'Tahap 6 · Asmen Unit'
+          }
+          subtitle={
+            <>
+              {actionRow.applicantName} · Unit {actionRow.unitCode || '—'}
+            </>
+          }
+          onClose={closeAction}
+          footer={
+            <>
               <button
                 type="button"
-                className="ops-btn-danger-outline"
-                onClick={handleReject}
+                className="modal-btn-secondary"
+                onClick={closeAction}
+                disabled={saving}
               >
-                Tolak Pengajuan
+                Batal
               </button>
-              <button type="button" className="ops-btn-outline" onClick={handleRevision}>
-                Kembalikan Revisi
+              <button
+                type="button"
+                className="modal-btn-primary"
+                onClick={handleSubmitAction}
+                disabled={saving}
+              >
+                {saving
+                  ? 'Menyimpan…'
+                  : actionRow.stage === 4
+                  ? 'Terima Tugas'
+                  : 'Simpan & Kirim'}
               </button>
-              <button type="button" className="ops-btn-primary" onClick={handleSubmitT7}>
-                Ajukan ke Review Risiko (T7)
-              </button>
+            </>
+          }
+        >
+          <div className="modal-summary">
+            <div className="modal-summary-item">
+              <dt>Nominal usulan</dt>
+              <dd>{formatRupiah(actionRow.requestedAmount)}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>Jatuh tempo</dt>
+              <dd>{actionRow.stageDueDate ? formatDate(actionRow.stageDueDate) : '—'}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>PIC</dt>
+              <dd>{actionRow.picName || '—'}</dd>
+            </div>
+            <div className="modal-summary-item">
+              <dt>Nomor penyaluran</dt>
+              <dd>{actionRow.disbursementNo || 'Belum diisi'}</dd>
             </div>
           </div>
-        </section>
-      )}
+
+          {actionRow.stage === 4 ? (
+            <>
+              <div className="modal-alert is-info">
+                <CheckCircle2 size={15} />
+                <span>
+                  Mengirim <code>SUBMIT_ASSESSMENT</code> <strong>tanpa skor</strong>. Ini adalah
+                  konfirmasi PIC menerima penugasan; surat berpindah ke Tahap 5 (Asesmen) dan skor
+                  baru diisi di sana.
+                </span>
+              </div>
+              <label className="modal-field">
+                <span>Catatan penerimaan tugas (opsional)</span>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Contoh: survei lapangan dijadwalkan pekan depan."
+                />
+              </label>
+            </>
+          ) : actionRow.stage === 5 ? (
+            <>
+              <div className="modal-grid-2">
+                <label className="modal-field">
+                  <span>Skor asesmen (0-100)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={score}
+                    onChange={(e) => setScore(e.target.value)}
+                  />
+                </label>
+                <label className="modal-field">
+                  <span>ID kategori program (opsional)</span>
+                  <input
+                    type="text"
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    placeholder="UUID kategori program"
+                  />
+                  <span className="modal-field-hint">
+                    Kosongkan bila kategori program belum ditetapkan.
+                  </span>
+                </label>
+              </div>
+              <label className="modal-field">
+                <span>Catatan hasil asesmen (opsional)</span>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Contoh: Survei lapangan selesai, RAB sesuai."
+                />
+              </label>
+              <div className="modal-alert is-info">
+                <CheckCircle2 size={15} />
+                <span>
+                  Mengirim <code>SUBMIT_ASSESSMENT</code> dengan skor. Surat berpindah ke Tahap 6
+                  (Review Asmen).
+                </span>
+              </div>
+            </>
+          ) : actionRow.riskReviewStatus === 'PASSED' ? (
+            <>
+              <div className="modal-alert is-info">
+                <CheckCircle2 size={15} />
+                <span>
+                  Review risiko sudah <strong>PASSED</strong> dan nomor penyaluran tersimpan.
+                  Mengirim <code>FORWARD_TO_BOARD</code> membuka Tahap 8 (Keputusan Direksi).
+                </span>
+              </div>
+              <label className="modal-field">
+                <span>Catatan untuk Direksi (opsional)</span>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Contoh: risiko rendah, rekomendasi lanjut."
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="modal-field">
+                <span>Keputusan review asesmen</span>
+                <select value={decision} onChange={(e) => setDecision(e.target.value)}>
+                  <option value="APPROVED">APPROVED — Setujui &amp; lanjut Review Risiko (T7)</option>
+                  <option value="REVISION">REVISION — Kembalikan ke PIC (T5)</option>
+                  <option value="REJECTED">REJECTED — Tolak pengajuan</option>
+                </select>
+              </label>
+
+              {decision === 'APPROVED' ? (
+                <label className="modal-field">
+                  <span>Nomor penyaluran (wajib)</span>
+                  <input
+                    type="text"
+                    value={disbursementNo}
+                    onChange={(e) => setDisbursementNo(e.target.value)}
+                    placeholder="SALUR-0001"
+                    required
+                  />
+                </label>
+              ) : null}
+
+              {decision === 'REJECTED' ? (
+                <label className="modal-field">
+                  <span>Kode alasan penolakan</span>
+                  <select value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>
+                    {REJECTION_REASONS.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+
+              <label className="modal-field">
+                <span>
+                  Catatan review {decision === 'REJECTED' ? '(wajib untuk penolakan)' : '(opsional)'}
+                </span>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Catatan untuk PIC / unit."
+                />
+              </label>
+
+              <div className="modal-alert is-info">
+                <CheckCircle2 size={15} />
+                <span>
+                  {decision === 'APPROVED'
+                    ? 'Mengirim REVIEW_ASSESSMENT APPROVED beserta nomor penyaluran. Surat masuk Review Risiko DBG (T7).'
+                    : decision === 'REVISION'
+                    ? 'Mengirim REVIEW_ASSESSMENT REVISION. Surat kembali ke Asesmen PIC (T5).'
+                    : 'Mengirim REVIEW_ASSESSMENT REJECTED. Surat diarsipkan dan SLA berhenti.'}
+                </span>
+              </div>
+            </>
+          )}
+
+          {validation ? (
+            <div className="modal-alert is-danger">
+              <AlertTriangle size={15} />
+              <span>{validation}</span>
+            </div>
+          ) : null}
+
+          {actionRow.stage === 4 && !canAssess ? (
+            <div className="modal-alert is-warning">
+              <AlertTriangle size={15} />
+              <span>Hanya PIC Asesmen yang ditugaskan dapat menerima penugasan ini.</span>
+            </div>
+          ) : null}
+          {actionRow.stage === 5 && !canAssess ? (
+            <div className="modal-alert is-warning">
+              <AlertTriangle size={15} />
+              <span>Hanya PIC Asesmen yang ditugaskan dapat mengirim hasil asesmen.</span>
+            </div>
+          ) : null}
+          {actionRow.stage === 6 && !canReview ? (
+            <div className="modal-alert is-warning">
+              <AlertTriangle size={15} />
+              <span>Hanya Asmen Unit yang dapat menyetujui hasil asesmen.</span>
+            </div>
+          ) : null}
+        </Modal>
+      ) : null}
     </div>
   );
 }

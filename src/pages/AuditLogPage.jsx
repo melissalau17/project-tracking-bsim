@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, Download, Search } from 'lucide-react';
 import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../data/mockHcdData';
+import { toSubmissionSlug } from '../lib/hcd';
 import { EmptyStateCard, LoadingStateCard } from '../components/UiStateCards';
 import '../styles/audit-log.css';
 
@@ -27,10 +27,12 @@ export default function AuditLogPage() {
     }, 3200);
   }
 
-  const totalBaseCount = 136 + auditLogs.length; // 142 initially, increments live on new actions!
-  const stageCount = 22 + auditLogs.filter((l) => l.category === 'STAGE' || l.category === 'REJECT_WBS').length;
-  const accountCount = 3 + auditLogs.filter((l) => l.category === 'ACCOUNT').length;
-  const rejectWbsCount = 3 + auditLogs.filter((l) => l.category === 'REJECT_WBS').length;
+  const totalCount = auditLogs.length;
+  const stageCount = auditLogs.filter((l) => l.category === 'STAGE').length;
+  const accountCount = auditLogs.filter((l) => l.category === 'ACCOUNT').length;
+  const rejectCount = auditLogs.filter((l) => l.category === 'REJECT_WBS').length;
+  const editCount = auditLogs.filter((l) => l.category === 'EDIT_DBG').length;
+  const authCount = auditLogs.filter((l) => l.category === 'AUTH').length;
 
   const filteredLogs = useMemo(() => {
     const q = (query || globalSearch).trim().toLowerCase();
@@ -132,19 +134,25 @@ export default function AuditLogPage() {
       {/* Desktop 3 KPI Cards */}
       <section className="audit-kpi-desktop only-desktop-grid" aria-label="Ringkasan Audit Trail">
         <article className="audit-kpi-card">
-          <div className="audit-kpi-label">AKTIVITAS HARI INI</div>
-          <div className="audit-kpi-val">{totalBaseCount} Catatan Log</div>
-          <div className="audit-kpi-foot">Tidak dapat diubah atau dihapus (read-only)</div>
+          <div className="audit-kpi-label">AKTIVITAS TERCATAT</div>
+          <div className="audit-kpi-val">{totalCount} Catatan Log</div>
+          <div className="audit-kpi-foot">
+            Server menyimpan 200 entri terbaru, tidak dapat diubah atau dihapus
+          </div>
         </article>
         <article className="audit-kpi-card">
           <div className="audit-kpi-label">UBAH TAHAP &amp; PENOLAKAN</div>
           <div className="audit-kpi-val is-teal">{stageCount} Aksi Berkas</div>
-          <div className="audit-kpi-foot">Termasuk 3 penolakan berkas &amp; 2 reopen</div>
+          <div className="audit-kpi-foot">
+            Termasuk {rejectCount} penolakan dan {editCount} koreksi data
+          </div>
         </article>
         <article className="audit-kpi-card">
           <div className="audit-kpi-label">AKSES REKENING PENUH</div>
           <div className="audit-kpi-val is-teal">{accountCount} Pembukaan Data</div>
-          <div className="audit-kpi-foot">Semua oleh Tim DBG untuk verifikasi berkas Tahap 10</div>
+          <div className="audit-kpi-foot">
+            Setiap pembukaan rekening penuh tercatat untuk audit
+          </div>
         </article>
       </section>
 
@@ -175,7 +183,7 @@ export default function AuditLogPage() {
               setPage(1);
             }}
           >
-            Semua ({totalBaseCount})
+            Semua ({totalCount})
           </button>
           <button
             type="button"
@@ -185,7 +193,7 @@ export default function AuditLogPage() {
               setPage(1);
             }}
           >
-            Ubah Tahap
+            Ubah Tahap ({stageCount})
           </button>
           <button
             type="button"
@@ -205,7 +213,7 @@ export default function AuditLogPage() {
               setPage(1);
             }}
           >
-            Akses Rekening
+            Akses Rekening ({accountCount})
           </button>
           <button
             type="button"
@@ -217,7 +225,7 @@ export default function AuditLogPage() {
               setPage(1);
             }}
           >
-            Edit Surat DBG
+            Edit Surat DBG ({editCount})
           </button>
         </div>
 
@@ -228,7 +236,7 @@ export default function AuditLogPage() {
             className={`audit-pill ${categoryFilter === 'ALL' ? 'is-active' : ''}`}
             onClick={() => setCategoryFilter('ALL')}
           >
-            Semua ({totalBaseCount})
+            Semua ({totalCount})
           </button>
           <button
             type="button"
@@ -253,7 +261,7 @@ export default function AuditLogPage() {
             }`}
             onClick={() => setCategoryFilter('EDIT_DBG')}
           >
-            Edit DBG (3)
+            Edit DBG ({editCount})
           </button>
         </div>
 
@@ -264,7 +272,7 @@ export default function AuditLogPage() {
             className={`audit-pill ${categoryFilter === 'ALL' ? 'is-active' : ''}`}
             onClick={() => setCategoryFilter('ALL')}
           >
-            Semua ({totalBaseCount})
+            Semua ({totalCount})
           </button>
           <button
             type="button"
@@ -282,7 +290,7 @@ export default function AuditLogPage() {
             }`}
             onClick={() => setCategoryFilter('EDIT_DBG')}
           >
-            Edit DBG (3)
+            Edit DBG ({editCount})
           </button>
         </div>
       </section>
@@ -306,7 +314,7 @@ export default function AuditLogPage() {
                   <th>PELAKU &amp; PERAN</th>
                   <th>MODUL</th>
                   <th>RINCIAN AKTIVITAS &amp; NOMOR SURAT</th>
-                  <th>HASIL &amp; IP ADDRESS</th>
+                  <th>HASIL</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,7 +341,7 @@ export default function AuditLogPage() {
                       {renderDetailText(log.detail, log.submissionId)}
                     </td>
                     <td className={`audit-result-cell ${log.tone === 'red' ? 'is-red' : ''}`}>
-                      {log.result} &nbsp;|&nbsp; {log.ip}
+                      {log.result}
                     </td>
                   </tr>
                 ))}
@@ -344,11 +352,14 @@ export default function AuditLogPage() {
 
         <div className="audit-table-footer">
           <span>
-            Menampilkan 1 s.d. {visibleLogs.length} dari {totalBaseCount} aktivitas sistem (simpan
-            retensi 2 tahun)
+            Menampilkan {filteredLogs.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1} s.d.{' '}
+            {Math.min(safePage * PAGE_SIZE, filteredLogs.length)} dari {filteredLogs.length} entri
+            (server menyimpan 200 baris terbaru)
           </span>
           <div className="audit-pagination">
-            <span>Halaman {safePage} dari 24 &nbsp;|&nbsp;</span>
+            <span>
+              Halaman {safePage} dari {totalPages} &nbsp;|&nbsp;
+            </span>
             <button
               type="button"
               className="audit-page-link"
@@ -357,21 +368,18 @@ export default function AuditLogPage() {
             >
               &lt; Sebelumnya
             </button>
-            <button
-              type="button"
-              className={`audit-page-num ${safePage === 1 ? 'is-active' : ''}`}
-              onClick={() => setPage(1)}
-            >
-              [1]
-            </button>
-            <button
-              type="button"
-              className={`audit-page-num ${safePage === 2 ? 'is-active' : ''}`}
-              onClick={() => setPage(Math.min(totalPages, 2))}
-            >
-              2
-            </button>
-            <span>3</span>
+            {Array.from({ length: totalPages }, (_, index) => index + 1)
+              .filter((pageNo) => Math.abs(pageNo - safePage) <= 1 || pageNo === 1 || pageNo === totalPages)
+              .map((pageNo) => (
+                <button
+                  key={pageNo}
+                  type="button"
+                  className={`audit-page-num ${safePage === pageNo ? 'is-active' : ''}`}
+                  onClick={() => setPage(pageNo)}
+                >
+                  {pageNo}
+                </button>
+              ))}
             <button
               type="button"
               className="audit-page-link"
@@ -421,7 +429,7 @@ export default function AuditLogPage() {
               <p className="audit-card-body">
                 <span className="only-tablet-inline">
                   {renderDetailText(log.detail, log.submissionId)}
-                  {log.ip !== 'Anonim' ? ` (IP ${log.ip})` : ''}
+
                 </span>
                 <span className="only-mobile-inline">
                   {renderDetailText(log.detailMobile, log.submissionId)}
@@ -445,7 +453,7 @@ export default function AuditLogPage() {
       {/* Desktop Footer */}
       <footer className="dash-footer only-desktop-flex">
         <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Contoh data tampilan
+          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Audit trail server
         </div>
         <Link to="/portal-publik" className="dash-footer-link">
           Buka Lacak Status Pemohon (Publik)

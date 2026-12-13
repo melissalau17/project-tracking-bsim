@@ -542,3 +542,25 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+/* Tab row now renders on every breakpoint (the queue is data-driven). */
+.tugas-page .tugas-tabs-desktop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  .tugas-page .tugas-tabs-desktop {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .tugas-page .tugas-tabs-desktop::-webkit-scrollbar {
+    display: none;
+  }
+}

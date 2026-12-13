@@ -199,12 +199,12 @@ export default function Sidebar({ isOpen, onClose }) {
               </NavLink>
 
               <NavLink
-                to="/ui-states"
+                to="/sla-email"
                 onClick={onClose}
                 className={({ isActive }) => `drawer-item-btn ${isActive ? 'is-active' : ''}`}
               >
-                <FileText size={15} />
-                <span>UI States &amp; Modal Aksi</span>
+                <Clock size={15} />
+                <span>SLA &amp; Template Email</span>
               </NavLink>
 
               <button type="button" className="drawer-logout-card" onClick={handleLogout}>

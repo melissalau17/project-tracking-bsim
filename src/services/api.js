@@ -23,21 +23,48 @@ export class ApiError extends Error {
 
 export function getAccessToken() {
   try {
-    return sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    return (
+      sessionStorage.getItem(TOKEN_STORAGE_KEY) ||
+      localStorage.getItem(TOKEN_STORAGE_KEY) ||
+      ''
+    );
   } catch {
     return '';
   }
 }
 
-export function setAccessToken(token) {
+/**
+ * Stores the access token. `persist` true keeps it in localStorage (survives a
+ * browser restart), false keeps it in sessionStorage (tab scoped). When omitted
+ * the current storage location is preserved.
+ */
+export function setAccessToken(token, persist) {
   try {
+    const hadPersisted = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+    const shouldPersist = persist === undefined ? hadPersisted : Boolean(persist);
+
     if (token) {
-      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+      if (shouldPersist) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
     } else {
       sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
   } catch {
     // ignore storage restriction
+  }
+}
+
+export function isSessionPersisted() {
+  try {
+    return Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+  } catch {
+    return false;
   }
 }
 
@@ -461,4 +488,26 @@ export const reportsApi = {
 
 export const auditApi = {
   listAuditLogs: () => apiRequest('/audit-logs')
+};
+
+// ============================================================================
+// 8. Notifikasi (bell + templates)
+// ============================================================================
+export const notificationsApi = {
+  list: () => apiRequest('/notifications'),
+  markRead: (notificationId) =>
+    apiRequest(`/notifications/${notificationId}/read`, {
+      method: 'POST'
+    }),
+  getTemplate: (eventCode) =>
+    apiRequest(`/notification-templates/${encodeURIComponent(eventCode)}`),
+  saveTemplate: (eventCode, payload) =>
+    apiRequest(`/notification-templates/${encodeURIComponent(eventCode)}`, {
+      method: 'PUT',
+      body: payload
+    }),
+  testSend: (eventCode) =>
+    apiRequest(`/notification-templates/${encodeURIComponent(eventCode)}/test-send`, {
+      method: 'POST'
+    })
 };
