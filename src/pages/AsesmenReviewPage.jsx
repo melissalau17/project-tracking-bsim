@@ -202,6 +202,14 @@ export default function AsesmenReviewPage() {
         <span className="ops-access-pill">Akses: PIC (T4–T5) &amp; Asmen Unit (T6)</span>
       </div>
 
+      <div className="ops-title-block">
+        <h1 className="ops-title">Asesmen PIC (Tahap 4–5) &amp; Review Asmen (Tahap 6)</h1>
+        <p className="ops-subtitle">
+          PIC menerima penugasan tanpa skor pada Tahap 4, mengirim skor asesmen pada Tahap 5, lalu
+          Asmen Unit menyetujui (dengan nomor penyaluran) atau mengembalikan pada Tahap 6.
+        </p>
+      </div>
+
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
@@ -212,14 +220,6 @@ export default function AsesmenReviewPage() {
           <span>{toast.message}</span>
         </div>
       ) : null}
-
-      <div>
-        <h1 className="ops-title">Asesmen PIC (Tahap 4–5) &amp; Review Asmen (Tahap 6)</h1>
-        <p className="ops-subtitle">
-          PIC menerima penugasan tanpa skor pada Tahap 4, mengirim skor asesmen pada Tahap 5, lalu
-          Asmen Unit menyetujui (dengan nomor penyaluran) atau mengembalikan pada Tahap 6.
-        </p>
-      </div>
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
@@ -540,7 +540,7 @@ export default function AsesmenReviewPage() {
               <div className="modal-alert is-info">
                 <CheckCircle2 size={15} />
                 <span>
-                  Mengirim <code>SUBMIT_ASSESSMENT</code> <strong>tanpa skor</strong>. Ini adalah
+                  Mengirim hasil asesmen <strong>tanpa skor</strong>. Ini adalah
                   konfirmasi PIC menerima penugasan; surat berpindah ke Tahap 5 (Asesmen) dan skor
                   baru diisi di sana.
                 </span>
@@ -593,7 +593,7 @@ export default function AsesmenReviewPage() {
               <div className="modal-alert is-info">
                 <CheckCircle2 size={15} />
                 <span>
-                  Mengirim <code>SUBMIT_ASSESSMENT</code> dengan skor. Surat berpindah ke Tahap 6
+                  Mengirim hasil asesmen dengan skor. Surat berpindah ke Tahap 6
                   (Review Asmen).
                 </span>
               </div>
@@ -604,7 +604,7 @@ export default function AsesmenReviewPage() {
                 <CheckCircle2 size={15} />
                 <span>
                   Review risiko sudah <strong>PASSED</strong> dan nomor penyaluran tersimpan.
-                  Mengirim <code>FORWARD_TO_BOARD</code> membuka Tahap 8 (Keputusan Direksi).
+                  Meneruskan ke Direksi membuka Tahap 8 (Keputusan Direksi).
                 </span>
               </div>
               <label className="modal-field">
@@ -670,10 +670,10 @@ export default function AsesmenReviewPage() {
                 <CheckCircle2 size={15} />
                 <span>
                   {decision === 'APPROVED'
-                    ? 'Mengirim REVIEW_ASSESSMENT APPROVED beserta nomor penyaluran. Surat masuk Review Risiko DBG (T7).'
+                    ? 'Menyetujui hasil asesmen beserta nomor penyaluran. Surat masuk Review Risiko DBG (T7).'
                     : decision === 'REVISION'
-                    ? 'Mengirim REVIEW_ASSESSMENT REVISION. Surat kembali ke Asesmen PIC (T5).'
-                    : 'Mengirim REVIEW_ASSESSMENT REJECTED. Surat diarsipkan dan SLA berhenti.'}
+                    ? 'Mengembalikan hasil asesmen untuk revisi. Surat kembali ke Asesmen PIC (T5).'
+                    : 'Menolak hasil asesmen. Surat diarsipkan dan SLA berhenti.'}
                 </span>
               </div>
             </>

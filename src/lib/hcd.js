@@ -232,8 +232,8 @@ function slaToneOf(dto, stage) {
 }
 
 export function slaLabelOf(dto, stage) {
-  if (dto.recordStatus === 'REJECTED') return 'Ditolak (REJECTED)';
-  if (dto.financeStatus === 'PAID') return 'Sudah Cair (PAID)';
+  if (dto.recordStatus === 'REJECTED') return 'Ditolak';
+  if (dto.financeStatus === 'PAID') return 'Sudah Cair';
   if (dto.financeStatus === 'HANDED_OFF') return 'Diserahkan ke FSG';
   if (dto.financeStatus === 'PROCESSING') return 'Proses Cair (FSG)';
   if (dto.recordStatus === 'DRAFT') return 'Draft — belum diajukan';
@@ -241,6 +241,33 @@ export function slaLabelOf(dto, stage) {
   if (raw.includes('OVERDUE') || raw.includes('BREACH')) return 'SLA Overdue';
   if (raw.includes('WARN') || raw.includes('RISK')) return 'Mendekati jatuh tempo';
   return 'Sesuai SLA';
+}
+
+export function financeStatusLabel(status) {
+  switch (status) {
+    case 'PAID':
+      return 'Sudah Cair';
+    case 'PROCESSING':
+      return 'Diproses FSG';
+    case 'HANDED_OFF':
+      return 'Diserahkan ke FSG';
+    case 'NONE':
+    default:
+      return 'Belum diserahkan';
+  }
+}
+
+export function recordStatusLabel(status) {
+  switch (status) {
+    case 'ACTIVE':
+      return 'Aktif';
+    case 'DRAFT':
+      return 'Draft';
+    case 'REJECTED':
+      return 'Ditolak';
+    default:
+      return status || '—';
+  }
 }
 
 export function mapApplication(dto, { unitsById = new Map(), usersById = new Map() } = {}) {

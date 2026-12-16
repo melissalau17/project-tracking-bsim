@@ -1,0 +1,222 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, LogIn } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
+import { useAuth } from '../context/AuthContext';
+import '../styles/login.css';
+
+/**
+ * Shown when "Logout" is clicked while authentication is switched off
+ * (`VITE_AUTH_ENABLED=false`).
+ *
+ * Auth is disabled, so there is no real login wall — but logging out must not
+ * simply bounce straight back into the dashboard. This screen keeps the staff
+ * signed out (persisted in the browser) and offers two ways back in:
+ *   1. Sign in with a real backend account (attaches a bearer token so
+ *      protected screens read live data).
+ *   2. "Masuk sebagai Staf HCD" — continue in the generic QA identity.
+ */
+export default function SignedOutPage() {
+  const navigate = useNavigate();
+  const { login, loginWithSSO, continueAsGuest } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const cleanedEmail = email.trim().toLowerCase();
+    if (!cleanedEmail || !cleanedEmail.includes('@')) {
+      setError('Masukkan alamat email yang valid.');
+      return;
+    }
+    if (!password) {
+      setError('Masukkan password Anda.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await login(cleanedEmail, password, true);
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setError(err?.message || 'Gagal masuk. Periksa email dan password Anda.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSSO() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await loginWithSSO();
+      if (!res) {
+        setError('Microsoft 365 SSO tidak tersedia saat autentikasi dinonaktifkan.');
+      }
+    } catch (err) {
+      setError(err?.message || 'Gagal memulai Microsoft 365 SSO.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleGuest() {
+    continueAsGuest();
+    navigate('/dashboard', { replace: true });
+  }
+
+  return (
+    <main className="login-page auth-layout">
+      <section className="hero-panel" aria-label="Informasi Portal BSI Maslahat">
+        <img
+          src="/assets/hero-bg.jpg"
+          alt="Tim BSI Maslahat meninjau dokumen penyaluran bantuan HCD bersama pemohon"
+          className="hero-image"
+        />
+        <div className="hero-overlay" aria-hidden="true" />
+
+        <div className="hero-content">
+          <h2 className="hero-title">
+            <span className="only-mobile-tablet">Portal Penyaluran Bantuan HCD</span>
+            <span className="only-desktop">Portal Tracking Penyaluran HCD</span>
+          </h2>
+
+          <p className="hero-description">
+            <span className="only-mobile">
+              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG.
+            </span>
+            <span className="only-tablet">
+              Sistem internal BSI Maslahat untuk mencatat surat masuk hingga Tahap 10 review berkas
+              pencairan sebelum ke FSG.
+            </span>
+            <span className="only-desktop">
+              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi unit, asesmen,
+              hingga review berkas dan status pencairan FSG.
+            </span>
+          </p>
+        </div>
+      </section>
+
+      <section className="form-panel" aria-label="Sesi keluar">
+        <div className="form-container">
+          <header className="form-header">
+            <BrandLogo />
+            <h1 className="form-title">Anda telah keluar</h1>
+            <p className="form-subtitle">
+              Sesi Anda di Portal Penyaluran HCD sudah berakhir. Masuk kembali dengan akun kantor
+              atau lanjutkan sebagai staf QA.
+            </p>
+          </header>
+
+          <form className="login-form" onSubmit={handleSubmit} noValidate>
+            <div className="field-group">
+              <label htmlFor="signed-out-email" className="field-label">
+                Email Kantor
+              </label>
+              <input
+                id="signed-out-email"
+                name="email"
+                type="email"
+                className="field-input"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="nama@bsimaslahat.or.id"
+                autoComplete="email"
+                disabled={busy}
+              />
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="signed-out-password" className="field-label">
+                Password
+              </label>
+              <div className="password-wrapper">
+                <input
+                  id="signed-out-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="field-input field-input-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Masukkan password"
+                  autoComplete="current-password"
+                  disabled={busy}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="login-btn-primary" disabled={busy}>
+              <span>{busy ? 'Memproses…' : 'Masuk kembali'}</span>
+              <ArrowRight size={17} />
+            </button>
+
+            {error ? (
+              <div
+                role="alert"
+                className="form-feedback is-error"
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  marginTop: 12,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#b91c1c',
+                  fontSize: 13,
+                  lineHeight: 1.45
+                }}
+              >
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{error}</span>
+              </div>
+            ) : null}
+
+            <div className="sso-divider" aria-hidden="true">
+              <span>atau</span>
+            </div>
+
+            <button type="button" className="btn-sso" onClick={handleSSO} disabled={busy}>
+              <svg width="18" height="18" viewBox="0 0 21 21" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+                <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+                <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+                <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+              </svg>
+              <span>Login dengan Microsoft 365 SSO</span>
+            </button>
+
+            <div className="sso-divider" aria-hidden="true">
+              <span>mode QA (autentikasi dinonaktifkan)</span>
+            </div>
+
+            <button type="button" className="btn-sso" onClick={handleGuest} disabled={busy}>
+              <LogIn size={17} />
+              <span>Masuk sebagai Staf HCD</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  );
+}

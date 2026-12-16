@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Pencil, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Pencil, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
@@ -129,6 +129,21 @@ export default function DisposisiDbgPage() {
 
   return (
     <div className="ops-page">
+
+      <div className="ops-back-row">
+        <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft size={14} /> Kembali ke Dashboard
+        </button>
+        <span className="ops-access-pill">Akses: Tim DBG (Tahap 2)</span>
+      </div>
+
+      <div className="ops-title-block">
+        <h1 className="ops-title">Disposisi &amp; Edit Surat Masuk (Tim DBG)</h1>
+        <p className="ops-subtitle">
+          Terima surat masuk dari sekretariat lalu teruskan ke unit CAG/CRG yang dituju.
+        </p>
+      </div>
+
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
@@ -139,13 +154,6 @@ export default function DisposisiDbgPage() {
           <span>{toast.message}</span>
         </div>
       ) : null}
-
-      <div className="ops-header-row">
-        <div>
-          <h1 className="ops-title">Disposisi &amp; Edit Surat Masuk (Tim DBG)</h1>
-        </div>
-        <span className="ops-access-pill">Akses: Tim DBG (Tahap 2)</span>
-      </div>
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
@@ -495,7 +503,7 @@ export default function DisposisiDbgPage() {
             <div className="modal-alert is-warning">
               <AlertTriangle size={15} />
               <span>
-                Peran Anda tidak memiliki aksi <code>ROUTE_UNIT</code>. Masuk sebagai Tim DBG untuk
+                Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim DBG untuk
                 mendisposisikan surat.
               </span>
             </div>
@@ -503,7 +511,7 @@ export default function DisposisiDbgPage() {
             <div className="modal-alert is-info">
               <CheckCircle2 size={15} />
               <span>
-                Disposisi mengirim transisi <code>ROUTE_UNIT</code> dan memindahkan surat ke Tahap 3
+                Disposisi mengirim aksi disposisi unit dan memindahkan surat ke Tahap 3
                 (Terima unit).
               </span>
             </div>

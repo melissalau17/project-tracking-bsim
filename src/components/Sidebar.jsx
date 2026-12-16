@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Home,
   Plus,
@@ -19,6 +19,7 @@ import {
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
+import { roleLabelOf } from '../lib/hcd';
 
 const DESKTOP_SECTIONS = [
   {
@@ -47,15 +48,16 @@ const DESKTOP_SECTIONS = [
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
   const { notifications } = useHcd();
-  const navigate = useNavigate();
   const location = useLocation();
   const isDetailRoute = location.pathname.startsWith('/pengajuan');
   const unreadNotifCount = notifications.filter((n) => n.unread).length;
 
   function handleLogout() {
-    logout();
     onClose?.();
-    navigate('/login');
+    // When auth is enabled `logout()` clears the session and ProtectedShell
+    // redirects to /login. When auth is disabled the provider flips into its
+    // signed-out state, so we stay on /dashboard and render the signed-out screen.
+    logout();
   }
 
   return (
@@ -117,11 +119,11 @@ export default function Sidebar({ isOpen, onClose }) {
               style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className="sidebar-user-avatar" aria-hidden="true">
-                {user.initials}
+                {user?.initials || 'SH'}
               </div>
               <div className="sidebar-user-info">
-                <div className="sidebar-user-name">{user.name}</div>
-                <div className="sidebar-user-role">{user.role}</div>
+                <div className="sidebar-user-name">{user?.name || 'Staf HCD'}</div>
+                <div className="sidebar-user-role">{user?.role || roleLabelOf(user)}</div>
               </div>
             </NavLink>
 
@@ -155,9 +157,11 @@ export default function Sidebar({ isOpen, onClose }) {
               style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className="sidebar-user-avatar" aria-hidden="true">
-                {user.initials}
+                {user?.initials || 'SH'}
               </div>
-              <div className="drawer-profile-text">{user.name} (Profil &amp; Cuti)</div>
+              <div className="drawer-profile-text">
+                {user?.name || 'Staf HCD'} (Profil &amp; Cuti)
+              </div>
             </NavLink>
 
             {DESKTOP_SECTIONS.map((section) => (

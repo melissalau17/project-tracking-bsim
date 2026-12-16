@@ -154,6 +154,14 @@ export default function ReviewRisikoPage() {
         <span className="ops-access-pill">Akses: Tim DBG (Tahap 7)</span>
       </div>
 
+      <div className="ops-title-block">
+        <h1 className="ops-title">Review Risiko Tim DBG (Tahap 7)</h1>
+        <p className="ops-subtitle">
+          Kajian risiko pengajuan oleh Tim DBG. Hasil <strong>PASSED</strong> mengembalikan surat ke
+          Asmen Unit (Tahap 6) dengan jam SLA T6 dihitung ulang.
+        </p>
+      </div>
+
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
@@ -164,14 +172,6 @@ export default function ReviewRisikoPage() {
           <span>{toast.message}</span>
         </div>
       ) : null}
-
-      <div>
-        <h1 className="ops-title">Review Risiko Tim DBG (Tahap 7)</h1>
-        <p className="ops-subtitle">
-          Kajian risiko pengajuan oleh Tim DBG. Hasil <strong>PASSED</strong> mengembalikan surat ke
-          Asmen Unit (Tahap 6) dengan jam SLA T6 dihitung ulang.
-        </p>
-      </div>
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
@@ -235,7 +235,7 @@ export default function ReviewRisikoPage() {
           title={rows.length === 0 ? 'Belum ada surat pada review risiko' : 'Tidak ada surat yang cocok'}
           description={
             rows.length === 0
-              ? 'Surat masuk ke tahap ini setelah Asmen Unit menyetujui asesmen (REVIEW_ASSESSMENT APPROVED) pada Tahap 6.'
+              ? 'Surat masuk ke tahap ini setelah Asmen Unit menyetujui asesmen setelah disetujui Asmen Unit pada Tahap 6.'
               : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
           }
           onReset={() => {

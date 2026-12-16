@@ -631,10 +631,10 @@ export default function UserManagementPage() {
           <div className="users-rbac-footer">
             <div>
               <div className="users-rbac-foot-title">
-                Konfigurasi SLA Per Tahap (sla_configs) &amp; Batas PIC
+                Konfigurasi SLA Per Tahap &amp; Batas PIC
               </div>
               <p className="users-rbac-foot-desc">
-                Per tahap (T1-T10) diset di sla_configs (default awal 1 hari kerja, rentang 1-365
+                Per tahap (T1-T10) diset di konfigurasi SLA (default awal 1 hari kerja, rentang 1-365
                 lewat PUT /api/v1/sla-configs; melewati Sabtu, Minggu &amp; holiday_calendars). Batas
                 beban: 6 berkas/PIC.
               </p>
@@ -651,7 +651,7 @@ export default function UserManagementPage() {
         <div className="users-sla-card">
           <div className="users-sla-head">
             <div>
-              <h2 className="users-card-title">Konfigurasi Target SLA 10 Tahap (sla_configs)</h2>
+              <h2 className="users-card-title">Konfigurasi Target SLA 10 Tahap</h2>
               <p className="users-sla-sub">
                 Kontrak BE PUT /api/v1/sla-configs • Rentang 1-365 hari kerja (seed awal: 1 hr)
               </p>
@@ -661,7 +661,7 @@ export default function UserManagementPage() {
               className="users-save-btn"
               onClick={() => {
                 saveSlaConfigs(localSla, activeUser.name);
-                showToast('Konfigurasi SLA 10 tahap (sla_configs) disimpan.');
+                showToast('Konfigurasi SLA 10 tahap disimpan.');
               }}
             >
               Simpan SLA

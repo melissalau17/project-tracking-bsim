@@ -23,9 +23,16 @@ import LaporanPage from './pages/LaporanPage';
 import NotifikasiPage from './pages/NotifikasiPage';
 import ProfilPage from './pages/ProfilPage';
 import ErrorPagesPage from './pages/ErrorPagesPage';
+import SignedOutPage from './pages/SignedOutPage';
 
 function ProtectedShell() {
-  const { isAuthenticated, booting } = useAuth();
+  const { isAuthenticated, booting, authEnabled, signedOut } = useAuth();
+  // Auth disabled: every route is reachable with no login wall. After an
+  // explicit "Logout", show the signed-out screen until the user re-enters.
+  if (!authEnabled) {
+    if (signedOut) return <SignedOutPage />;
+    return <AppShell />;
+  }
   if (booting) {
     return (
       <div className="app-boot-screen" role="status" aria-live="polite">
@@ -46,7 +53,7 @@ export default function App() {
       <HcdProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
+            <Route path="/login" element={<Navigate to="/dashboard" replace />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             <Route element={<ProtectedShell />}>

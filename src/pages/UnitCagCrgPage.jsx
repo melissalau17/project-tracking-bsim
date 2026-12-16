@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
@@ -98,6 +98,32 @@ export default function UnitCagCrgPage() {
 
   return (
     <div className="ops-page">
+
+      <div className="ops-back-row">
+        <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft size={14} /> Kembali ke Dashboard
+        </button>
+        <button
+          type="button"
+          className="ops-btn-primary"
+          disabled={!canAssign || waitingCount === 0 || loading}
+          onClick={() => {
+            const first = unitRows.find((r) => r.stage === 3);
+            if (first) openAssignModal(first);
+          }}
+          title={waitingCount === 0 ? 'Tidak ada surat yang menunggu penunjukan PIC' : undefined}
+        >
+          {waitingCount > 0 ? `Tunjuk PIC (${waitingCount} menunggu)` : 'Tunjuk PIC'}
+        </button>
+      </div>
+
+      <div className="ops-title-block">
+        <h1 className="ops-title">Unit CAG / CRG: Terima Surat &amp; Disposisi PIC</h1>
+        <p className="ops-subtitle">
+          Asmen dan Manager Unit menerima disposisi lalu menunjuk PIC untuk setiap berkas.
+        </p>
+      </div>
+
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
@@ -109,29 +135,6 @@ export default function UnitCagCrgPage() {
         </div>
       ) : null}
 
-      <div className="ops-header-row">
-        <div>
-          <h1 className="ops-title">Unit CAG / CRG: Terima Surat &amp; Disposisi PIC</h1>
-          <div style={{ marginTop: 8 }}>
-            <span className="ops-access-pill">
-              Akses: Asmen &amp; Manager Unit CAG/CRG (Tahap 3-4)
-            </span>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="ops-btn-primary"
-          style={{ height: 40, padding: '0 18px' }}
-          disabled={!canAssign || waitingCount === 0 || loading}
-          onClick={() => {
-            const first = unitRows.find((r) => r.stage === 3);
-            if (first) openAssignModal(first);
-          }}
-          title={waitingCount === 0 ? 'Tidak ada surat yang menunggu penunjukan PIC' : undefined}
-        >
-          {waitingCount > 0 ? `Tunjuk PIC (${waitingCount} menunggu)` : 'Tunjuk PIC'}
-        </button>
-      </div>
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
@@ -460,7 +463,7 @@ export default function UnitCagCrgPage() {
           <div className="modal-alert is-info">
             <CheckCircle2 size={15} />
             <span>
-              Penugasan mengirim transisi <code>ASSIGN_PIC</code> dan memindahkan surat ke Tahap 4.
+              Penugasan mengirim aksi penunjukan PIC dan memindahkan surat ke Tahap 4.
               Manager unit menerima notifikasi otomatis.
             </span>
           </div>

@@ -410,9 +410,9 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-subtle);
   background-color: #ffffff;
   text-align: left;
 }
@@ -455,7 +455,7 @@
 
 .ui-state-btn {
   align-self: flex-start;
-  height: 36px;
+  height: 34px;
   padding: 0 16px;
   border-radius: 8px;
   font-size: 12px;

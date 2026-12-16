@@ -81,7 +81,7 @@ export default function PortalPublikPage() {
       .getByTrackingLink(linkUid)
       .then((data) => {
         applyRecord(data, 'Tautan pelacakan');
-        showToast('Status pengajuan dimuat dari tautan pelacakan.');
+        showToast('Data pengajuan dimuat dari tautan pelacakan.');
       })
       .catch((err) => {
         setLookupError(err?.message || 'Tautan pelacakan tidak dapat dibuka.');

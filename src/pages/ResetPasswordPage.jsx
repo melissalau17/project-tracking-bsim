@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') || '';
-  const { prefillEmail, updatePrefillEmail, logout, saveLocalDraft } = useAuth();
+  const { prefillEmail, updatePrefillEmail, logout, saveLocalDraft, authEnabled } = useAuth();
 
   const [email, setEmail] = useState(prefillEmail || 'amil.erawan@bsimaslahat.or.id');
   const [resetToken, setResetToken] = useState(urlToken);
@@ -93,7 +93,10 @@ export default function ResetPasswordPage() {
   function handleRelogin() {
     updatePrefillEmail(email);
     logout('timeout');
-    navigate('/login');
+    // Auth enabled -> the real /login form. Auth disabled -> the signed-out
+    // screen (the provider flag already switched ProtectedShell to it).
+    if (authEnabled) navigate('/login');
+    else navigate('/dashboard');
   }
 
   return (

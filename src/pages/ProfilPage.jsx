@@ -92,8 +92,9 @@ export default function ProfilPage() {
   }
 
   function handleLogout() {
+    // Auth enabled: session cleared, ProtectedShell redirects to /login.
+    // Auth disabled: provider shows the signed-out screen in place.
     logout();
-    navigate('/login');
   }
 
   return (
@@ -107,7 +108,7 @@ export default function ProfilPage() {
         </button>
       </div>
 
-      <div>
+      <div className="ops-title-block">
         <h1 className="ops-title">Profil Staf &amp; Status Kehadiran</h1>
         <p className="ops-subtitle">
           Status cuti memengaruhi penugasan PIC: petugas yang cuti tidak dapat menerima disposisi

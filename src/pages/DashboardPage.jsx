@@ -243,7 +243,7 @@ export default function DashboardPage() {
         <article className="kpi-card">
           <div className="kpi-label">PROSES PENCAIRAN</div>
           <div className="kpi-value is-teal">{summary.disbursement} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">Diajukan FSG (HANDED_OFF) &amp; Proses Cair</div>
+          <div className="kpi-foot only-tablet-desktop-block">Diajukan ke FSG &amp; Proses Cair</div>
         </article>
       </section>
 
@@ -522,7 +522,7 @@ export default function DashboardPage() {
 
                 {isFsgProcessing ? (
                   <p className="sub-card-stage" style={{ color: '#15803d', fontWeight: 700 }}>
-                    Status Keuangan FSG: {item.financeStatus}
+                    Status Keuangan FSG: {financeStatusLabel(item.financeStatus)}
                   </p>
                 ) : (
                   <p className={`sub-card-stage is-${item.slaStatus}`}>

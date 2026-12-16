@@ -91,13 +91,16 @@ export default function AppShell() {
   function handleSimulateTimeout() {
     setUserMenuOpen(false);
     logout('timeout');
+    // The reset-password page carries the "session ended" card; its primary
+    // button sends the user back to the login / signed-out screen.
     navigate('/reset-password');
   }
 
   function handleLogout() {
     setUserMenuOpen(false);
+    // Auth enabled: session cleared, ProtectedShell redirects to /login.
+    // Auth disabled: provider shows the signed-out screen in place.
     logout();
-    navigate('/login');
   }
 
   return (
@@ -241,16 +244,16 @@ export default function AppShell() {
                 }}
                 aria-label="Menu akun pengguna"
               >
-                <span className="user-avatar-circle">{user.initials}</span>
-                <span className="user-pill-name">{user.shortName}</span>
+                <span className="user-avatar-circle">{user?.initials || 'SH'}</span>
+                <span className="user-pill-name">{user?.shortName || 'Staf HCD'}</span>
                 <ChevronDown size={14} className="user-pill-chevron" />
               </button>
 
               {userMenuOpen ? (
                 <div className="topbar-popover user-popover" role="menu">
                   <div className="user-popover-head">
-                    <div className="user-popover-name">{user.name}</div>
-                    <div className="user-popover-email">{user.email}</div>
+                    <div className="user-popover-name">{user?.name || 'Staf HCD'}</div>
+                    <div className="user-popover-email">{user?.email || '—'}</div>
                   </div>
                   <button
                     type="button"

@@ -141,6 +141,13 @@ export default function DireksiBerkasPage() {
         <span className="ops-access-pill">Akses: Direksi (T8) &amp; PIC (T9)</span>
       </div>
 
+      <div className="ops-title-block">
+        <h1 className="ops-title">Direksi &amp; Berkas Pencairan (Tahap 8-9)</h1>
+        <p className="ops-subtitle">
+          Keputusan Direksi pada Tahap 8 dan pengiriman berkas pencairan ke Review Berkas Tahap 10.
+        </p>
+      </div>
+
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
@@ -151,13 +158,6 @@ export default function DireksiBerkasPage() {
           <span>{toast.message}</span>
         </div>
       ) : null}
-
-      <div>
-        <h1 className="ops-title">Direksi &amp; Berkas Pencairan (Tahap 8-9)</h1>
-        <p className="ops-subtitle">
-          Keputusan Direksi pada Tahap 8 dan pengiriman berkas pencairan ke Review Berkas Tahap 10.
-        </p>
-      </div>
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
@@ -214,7 +214,7 @@ export default function DireksiBerkasPage() {
           title={rows.length === 0 ? 'Belum ada surat di tahap 8-9' : 'Tidak ada surat yang cocok'}
           description={
             rows.length === 0
-              ? 'Surat masuk ke tahap ini setelah Asmen Unit meneruskan hasil review risiko ke Direksi (FORWARD_TO_BOARD).'
+              ? 'Surat masuk ke tahap ini setelah Asmen Unit meneruskan hasil review risiko ke Direksi diteruskan ke Direksi.'
               : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
           }
           onReset={() => {
@@ -470,7 +470,7 @@ export default function DireksiBerkasPage() {
             <div className="modal-alert is-warning">
               <AlertTriangle size={15} />
               <span>
-                Peran Anda tidak memiliki aksi <code>BOARD_DECIDE</code>. Masuk sebagai Direksi untuk
+                Peran Anda tidak memiliki aksi keputusan Direksi. Masuk sebagai Direksi untuk
                 memutuskan.
               </span>
             </div>

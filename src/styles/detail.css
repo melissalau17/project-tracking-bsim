@@ -3,13 +3,17 @@
    ========================================================================== */
 
 .detail-page {
-  padding: 12px 14px 24px;
+  padding: 12px 14px 20px;
   max-width: 1320px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+
+
+
+
 
 .detail-page .only-mobile-inline {
   display: inline;

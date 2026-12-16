@@ -15,7 +15,8 @@ export default function LoginPage() {
     updatePrefillEmail,
     login,
     loginWithSSO,
-    isAuthenticated
+    isAuthenticated,
+    signedOut
   } = useAuth();
 
   const [email, setEmail] = useState(
@@ -29,10 +30,13 @@ export default function LoginPage() {
   const [invalidField, setInvalidField] = useState(null);
   const [feedback, setFeedback] = useState(authNotice);
 
-  // QA bypass: never sit on the login form once a session exists.
+  // QA bypass: never sit on the login form once a session exists. When the
+  // user explicitly signed out, stay on the form so they can type credentials.
+  // `isAuthenticated` stays true while auth is disabled (so data keeps cache),
+  // so the `signedOut` check must come first.
   useEffect(() => {
-    if (isAuthenticated) navigate('/dashboard', { replace: true });
-  }, [isAuthenticated, navigate]);
+    if (!signedOut && isAuthenticated) navigate('/dashboard', { replace: true });
+  }, [isAuthenticated, signedOut, navigate]);
 
   function handleEmailChange(e) {
     const val = e.target.value;

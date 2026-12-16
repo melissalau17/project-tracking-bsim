@@ -83,7 +83,7 @@ export default function NotifikasiPage() {
         </button>
       </div>
 
-      <div>
+      <div className="ops-title-block">
         <h1 className="ops-title">Pusat Notifikasi</h1>
         <p className="ops-subtitle">
           Notifikasi dibuat oleh server setiap kali ada perpindahan tahap, disposisi, perubahan

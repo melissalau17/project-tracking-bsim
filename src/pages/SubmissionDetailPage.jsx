@@ -730,14 +730,7 @@ export default function SubmissionDetailPage() {
     );
   }
 
-  const financeLabel =
-    item.financeStatus === 'PAID'
-      ? 'Sudah cair (PAID)'
-      : item.financeStatus === 'PROCESSING'
-      ? 'Diproses FSG (PROCESSING)'
-      : item.financeStatus === 'HANDED_OFF'
-      ? 'Diserahkan ke FSG (HANDED_OFF)'
-      : 'Belum diserahkan (NONE)';
+  const financeLabel = financeStatusLabel(item.financeStatus);
 
   return (
     <main className="detail-page">
@@ -1116,7 +1109,7 @@ export default function SubmissionDetailPage() {
                   <div className="detail-action-note">
                     <p>
                       Berkas sudah diverifikasi. Serah terima ke FSG tidak mengubah tahap; hanya
-                      financeStatus menjadi HANDED_OFF.
+                      status keuangan menjadi Diserahkan ke FSG.
                     </p>
                     <div className="detail-action-row">
                       <button
@@ -1272,7 +1265,7 @@ export default function SubmissionDetailPage() {
                 <span className="doc-meta is-bold">{item.stageTitle}</span>
               </div>
               <div className="doc-row is-highlighted">
-                <span className="doc-name is-teal-text">Status keuangan (financeStatus)</span>
+                <span className="doc-name is-teal-text">Status keuangan</span>
                 <span className="doc-meta is-bold is-teal-text">{financeLabel}</span>
               </div>
               <div className="doc-row">

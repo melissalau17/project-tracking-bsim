@@ -311,7 +311,7 @@ export default function TugasArsipPage() {
             className="task-btn-primary"
             disabled={busy || !allowed}
             onClick={() =>
-              run(row.id, () => handOffFsg(row.id), `${row.displayNo} diserahkan ke FSG (HANDED_OFF).`)
+              run(row.id, () => handOffFsg(row.id), `${row.displayNo} diserahkan ke FSG.`)
             }
           >
             {busy ? 'Memproses…' : 'Serah terima ke FSG'}
@@ -519,7 +519,7 @@ export default function TugasArsipPage() {
 
                   <p className="archive-meta">
                     Terakhir di tahap ini {relativeTime(row.stageEnteredAt)} · status{' '}
-                    {row.recordStatus}
+                    {recordStatusLabel(row.recordStatus)}
                   </p>
 
                   <button
@@ -558,14 +558,14 @@ export default function TugasArsipPage() {
       {rejectTarget ? (
         <Modal
           title={`Tolak pengajuan ${rejectTarget.displayNo}`}
-          subtitle={`Tahap ${rejectTarget.stage}. recordStatus akan menjadi REJECTED sampai surat dibuka kembali.`}
+          subtitle={`Tahap ${rejectTarget.stage}. Status surat akan menjadi Ditolak sampai dibuka kembali.`}
           eyebrow="Penolakan"
           size="narrow"
           onClose={() => setRejectTarget(null)}
         >
           <form className="modal-form-grid" onSubmit={handleReject}>
             <label className="modal-field">
-              <span>Kode alasan (rejectionReasonCode)</span>
+              <span>Kode alasan penolakan</span>
               <select
                 value={rejectForm.reasonCode}
                 onChange={(e) => setRejectForm((prev) => ({ ...prev, reasonCode: e.target.value }))}

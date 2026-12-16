@@ -196,7 +196,7 @@ export default function LaporanPage() {
         </button>
       </div>
 
-      <div>
+      <div className="ops-title-block">
         <h1 className="ops-title">Laporan Penyaluran HCD</h1>
         <p className="ops-subtitle">
           Angka di bawah dihitung langsung dari data server. Filter yang sama juga dipakai saat
@@ -449,7 +449,7 @@ export default function LaporanPage() {
                         <div className="ops-subline">Unit {row.unitCode || '—'}</div>
                       </td>
                       <td>{row.stageTitle}</td>
-                      <td>{row.financeStatus}</td>
+                      <td>{financeStatusLabel(row.financeStatus)}</td>
                       <td>{row.slaBadge}</td>
                       <td>{formatDate(row.receivedDate)}</td>
                       <td>{row.amountLabel}</td>

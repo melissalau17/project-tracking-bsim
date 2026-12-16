@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
   authApi,
@@ -7,11 +7,24 @@ import {
   registerUnauthorizedHandler,
   setAccessToken
 } from '../services/api';
-import { DEV_BYPASS_ACCOUNT, DEV_BYPASS_AUTH } from '../lib/devAuth';
+import { AUTH_ENABLED, DEV_BYPASS_ACCOUNT, DEV_BYPASS_AUTH } from '../lib/devAuth';
 
 const AuthContext = createContext(null);
 
 const USER_STORAGE_KEY = 'bsim_user';
+
+// Generic staff identity used while the login wall is switched off
+// (`VITE_AUTH_ENABLED=false`). SUPER_ADMIN so every screen renders its full UI.
+export const GUEST_USER = {
+  id: null,
+  name: 'Staf HCD',
+  shortName: 'Staf HCD',
+  initials: 'SH',
+  email: 'staf@bsimaslahat.or.id',
+  roleCodes: ['SUPER_ADMIN'],
+  unit: null,
+  isGuest: true
+};
 
 function buildUserFromProfile(me, fallbackEmail = '') {
   const fullName = me?.fullName || me?.email || fallbackEmail || 'Staf HCD';
@@ -43,6 +56,29 @@ function readStoredUser() {
   }
 }
 
+// Identity badge for staff who signed in with a real account while auth is off.
+function buildSessionBadge(profile, fallbackEmail = '') {
+  const fullName = profile?.fullName || profile?.name || profile?.email || fallbackEmail || 'Staf HCD';
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  return {
+    id: profile?.id || null,
+    name: fullName,
+    shortName: parts.length > 1 ? `${parts[0]} ${parts[1].charAt(0)}` : fullName,
+    initials:
+      parts
+        .slice(0, 2)
+        .map((p) => p.charAt(0).toUpperCase())
+        .join('') || 'SH',
+    email: profile?.email || profile?.emailAddress || fallbackEmail || '',
+    roleCodes: Array.isArray(profile?.roleCodes) ? profile.roleCodes : [],
+    unit: profile?.unit || null
+  };
+}
+
+// Storage key that remembers "I explicitly signed out" while auth is disabled,
+// so a bypass-mode reload does not silently log the user back in.
+const SIGNED_OUT_KEY = 'bsim_signed_out';
+
 function writeStoredUser(user, persist) {
   try {
     const raw = JSON.stringify(user);
@@ -67,13 +103,159 @@ function clearStoredUser() {
   }
 }
 
-export function AuthProvider({ children }) {
+// ---------------------------------------------------------------------------
+// Auth disabled: no login wall, no token checks, no idle logout.
+//
+// By default the app boots straight into the dashboard as GUEST_USER. Clicking
+// "Logout" (or a real sign-in) flips `signedOut` and persists it, so a reload
+// stays on the signed-out screen instead of silently re-entering. The signed-
+// out screen offers "Masuk kembali" (real account or guest) again.
+// ---------------------------------------------------------------------------
+function AuthDisabledProvider({ children }) {
+  const [signedOut, setSignedOut] = useState(() => {
+    try {
+      return localStorage.getItem(SIGNED_OUT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [sessionUser, setSessionUser] = useState(() => {
+    try {
+      return readStoredUser();
+    } catch {
+      return null;
+    }
+  });
+  const [authNotice, setAuthNotice] = useState(null);
+  const [prefillEmail, setPrefillEmail] = useState('');
+
+  const updatePrefillEmail = useCallback((value) => setPrefillEmail(value || ''), []);
+
+  const persistSignedOut = useCallback((flag) => {
+    try {
+      if (flag) localStorage.setItem(SIGNED_OUT_KEY, '1');
+      else localStorage.removeItem(SIGNED_OUT_KEY);
+    } catch {
+      // ignore storage restriction
+    }
+  }, []);
+
+  const saveLocalDraft = useCallback((payload) => {
+    try {
+      localStorage.setItem('bsim_local_draft', JSON.stringify(payload));
+    } catch {
+      // ignore storage restriction
+    }
+    return payload;
+  }, []);
+
+  // Re-enter the dashboard as the generic staff identity (bypass mode).
+  const continueAsGuest = useCallback(() => {
+    persistSignedOut(false);
+    setSignedOut(false);
+    setSessionUser(null);
+    setAuthNotice(null);
+  }, [persistSignedOut]);
+
+  // Sign in with a real backend account while auth stays off. This attaches a
+  // real bearer token so protected screens load live data; the login wall is
+  // still bypassed (there is no redirect to /login).
+  const login = useCallback(async (email, password, rememberSession = true) => {
+    const cleanedEmail = (email || '').trim().toLowerCase();
+    const res = await authApi.login(cleanedEmail, password);
+    setAccessToken(res.accessToken, rememberSession);
+    let me = null;
+    try {
+      me = await authApi.me();
+    } catch {
+      // the badge still works from the email if /auth/me is flaky
+    }
+    const badge = buildSessionBadge(me, cleanedEmail);
+    try {
+      writeStoredUser(badge, rememberSession);
+    } catch {
+      // ignore storage restriction
+    }
+    persistSignedOut(false);
+    setSessionUser(badge);
+    setSignedOut(false);
+    setAuthNotice(null);
+    return badge;
+  }, [persistSignedOut]);
+
+  const logout = useCallback(async () => {
+    try {
+      if (getAccessToken()) {
+        // Best effort: invalidate the server session, then clear local state.
+        await authApi.logout().catch(() => {});
+      }
+    } finally {
+      setAccessToken('');
+      clearStoredUser();
+      setSessionUser(null);
+      persistSignedOut(true);
+      setSignedOut(true);
+      setAuthNotice({ variant: 'info', text: 'Anda telah keluar dari Portal Penyaluran HCD.' });
+    }
+  }, [persistSignedOut]);
+
+  const loginWithSSO = useCallback(async () => null, []);
+
+  const clearSession = useCallback(() => {
+    setAccessToken('');
+    clearStoredUser();
+    setSessionUser(null);
+  }, []);
+
+  // Memoised so consumers that list the whole auth object in an effect
+  // dependency array do not see a new value on every render.
+  const value = useMemo(
+    () => ({
+      user: signedOut ? null : sessionUser || GUEST_USER,
+      // While signed out the provider still counts as "authenticated" so the
+      // data layer does not wipe its cache; ProtectedShell renders SignedOutPage.
+      isAuthenticated: true,
+      authEnabled: false,
+      signedOut,
+      booting: false,
+      authNotice,
+      setAuthNotice,
+      login,
+      loginWithSSO,
+      logout,
+      continueAsGuest,
+      prefillEmail,
+      updatePrefillEmail,
+      saveLocalDraft,
+      clearSession
+    }),
+    [
+      signedOut,
+      sessionUser,
+      authNotice,
+      login,
+      loginWithSSO,
+      logout,
+      continueAsGuest,
+      prefillEmail,
+      updatePrefillEmail,
+      saveLocalDraft,
+      clearSession
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// ---------------------------------------------------------------------------
+// Auth enabled: original login / session / idle-timeout flow.
+// ---------------------------------------------------------------------------
+function AuthEnabledProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser());
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAccessToken()));
-  const [booting, setBooting] = useState(
-    () => Boolean(getAccessToken()) || DEV_BYPASS_AUTH
-  );
+  const [booting, setBooting] = useState(() => Boolean(getAccessToken()) || DEV_BYPASS_AUTH);
   const [authNotice, setAuthNotice] = useState(null);
+  const [signedOut, setSignedOut] = useState(false);
   const idleTimer = useRef(null);
   const devRetry = useRef(0);
 
@@ -90,8 +272,6 @@ export function AuthProvider({ children }) {
     setIsAuthenticated(false);
   }, []);
 
-  // QA bypass: obtain a real token from the dev backend so the app can talk to
-  // the live API without going through the login form.
   const devSignIn = useCallback(async () => {
     const res = await authApi.login(DEV_BYPASS_ACCOUNT.email, DEV_BYPASS_ACCOUNT.password);
     setAccessToken(res.accessToken, false);
@@ -122,10 +302,6 @@ export function AuthProvider({ children }) {
     });
   }, [clearSession, devSignIn]);
 
-
-  // Restore the session on boot: the token may still be valid, so ask the
-  // server who it belongs to instead of trusting cached local data.
-  // With the QA bypass on and no token present, sign in automatically instead.
   useEffect(() => {
     let active = true;
 
@@ -176,6 +352,7 @@ export function AuthProvider({ children }) {
         const nextUser = buildUserFromProfile(me, cleanedEmail);
         applySession(nextUser, rememberSession);
         setAuthNotice(null);
+        setSignedOut(false);
         return nextUser;
       } catch (err) {
         if (err instanceof ApiError) {
@@ -224,6 +401,7 @@ export function AuthProvider({ children }) {
         // logging out locally is always allowed, even when the call fails
       } finally {
         clearSession();
+        setSignedOut(true);
       }
       setAuthNotice(
         reason === 'timeout'
@@ -272,6 +450,8 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     isAuthenticated,
+    authEnabled: true,
+    signedOut,
     booting,
     authNotice,
     setAuthNotice,
@@ -283,6 +463,13 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function AuthProvider({ children }) {
+  if (!AUTH_ENABLED) {
+    return <AuthDisabledProvider>{children}</AuthDisabledProvider>;
+  }
+  return <AuthEnabledProvider>{children}</AuthEnabledProvider>;
 }
 
 export function useAuth() {
