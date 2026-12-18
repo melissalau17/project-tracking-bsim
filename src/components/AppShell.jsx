@@ -57,30 +57,30 @@ export default function AppShell() {
       ? fromSubmissionSlug(detailSlug)
       : 'Detail Pengajuan'
     : isFsgRoute
-    ? 'Review Berkas (T10)'
-    : isUsersRoute
-    ? 'Pengguna & RBAC'
-    : isAuditRoute
-    ? 'Log Aktivitas'
-    : isNotifRoute
-    ? 'Pusat Notifikasi'
-    : isLaporanRoute
-    ? 'Laporan Pimpinan'
-    : isDisposisiRoute
-    ? 'Disposisi DBG'
-    : isUnitRoute
-    ? 'Unit CAG / CRG'
-    : isAsesmenRoute
-    ? 'Asesmen (T5-T6)'
-    : isRisikoRoute
-    ? 'Review Risiko DBG (T7)'
-    : isDireksiRoute
-    ? 'Direksi & Berkas (T8-9)'
-    : isProfilRoute
-    ? 'Profil & Cuti'
-    : isErrorRoute
-    ? 'Halaman Sistem'
-    : 'Input Surat Masuk';
+      ? 'Review Berkas (T10)'
+      : isUsersRoute
+        ? 'Pengguna & RBAC'
+        : isAuditRoute
+          ? 'Log Aktivitas'
+          : isNotifRoute
+            ? 'Pusat Notifikasi'
+            : isLaporanRoute
+              ? 'Laporan Pimpinan'
+              : isDisposisiRoute
+                ? 'Disposisi DBG'
+                : isUnitRoute
+                  ? 'Unit CAG / CRG'
+                  : isAsesmenRoute
+                    ? 'Asesmen (T5-T6)'
+                    : isRisikoRoute
+                      ? 'Review Risiko DBG (T7)'
+                      : isDireksiRoute
+                        ? 'Direksi & Berkas (T8-9)'
+                        : isProfilRoute
+                          ? 'Profil & Cuti'
+                          : isErrorRoute
+                            ? 'Halaman Sistem'
+                            : 'Input Surat Masuk';
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -234,7 +234,21 @@ export default function AppShell() {
             </div>
 
             {/* User Profile Pill */}
-            <div className="popover-anchor">
+            <div
+              className="popover-anchor"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && userMenuOpen) {
+                  event.preventDefault();
+                  event.stopPropagation();
+
+                  setUserMenuOpen(false);
+
+                  event.currentTarget
+                    .querySelector('.user-pill-btn')
+                    ?.focus();
+                }
+              }}
+            >
               <button
                 type="button"
                 className="user-pill-btn"
@@ -242,13 +256,25 @@ export default function AppShell() {
                   setUserMenuOpen((prev) => !prev);
                   setNotifOpen(false);
                 }}
-                aria-label="Menu akun pengguna"
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
               >
-                <span className="user-avatar-circle">{user?.initials || 'SH'}</span>
-                <span className="user-pill-name">{user?.shortName || 'Staf HCD'}</span>
-                <ChevronDown size={14} className="user-pill-chevron" />
-              </button>
+                <span className="user-avatar-circle">
+                  {user?.initials || 'SH'}
+                </span>
 
+                <span className="user-pill-name">
+                  {user?.shortName || 'Staf HCD'}
+                </span>
+
+                <ChevronDown
+                  size={14}
+                  className="user-pill-chevron"
+                  aria-hidden="true"
+                />
+
+                <span className="sr-only">Menu akun pengguna</span>
+              </button>
               {userMenuOpen ? (
                 <div className="topbar-popover user-popover" role="menu">
                   <div className="user-popover-head">
@@ -300,9 +326,8 @@ export default function AppShell() {
             {/* Hamburger / Tutup toggle */}
             <button
               type="button"
-              className={`only-mobile-tablet-btn ${
-                drawerOpen ? 'topbar-tutup-btn' : 'icon-square-btn'
-              }`}
+              className={`only-mobile-tablet-btn ${drawerOpen ? 'topbar-tutup-btn' : 'icon-square-btn'
+                }`}
               aria-label={drawerOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               onClick={() => setDrawerOpen((prev) => !prev)}
             >

@@ -450,7 +450,7 @@
   background-color: #fef2f2;
   border: 1px solid #fecaca;
   border-radius: 8px;
-  color: #dc2626;
+  color: #b91c1c;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -489,8 +489,9 @@
 }
 
 @media (max-width: 767px) {
+
   .shell-topbar.is-mobile-detail-header .topbar-left-mobile-tablet,
-  .shell-topbar.is-mobile-detail-header .topbar-actions > .only-mobile-tablet-btn:first-child,
+  .shell-topbar.is-mobile-detail-header .topbar-actions>.only-mobile-tablet-btn:first-child,
   .shell-topbar.is-mobile-detail-header .user-pill-btn {
     display: none;
   }
@@ -911,6 +912,7 @@
   border: none;
   border-radius: 8px;
   background-color: #d97706;
+  background: #b45309;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
@@ -2099,6 +2101,7 @@
    ========================================================================== */
 
 @media (min-width: 768px) {
+
   .dashboard-page .only-mobile-inline,
   .dashboard-page .only-mobile-inline-flex,
   .dashboard-page .only-mobile-block,
@@ -2258,6 +2261,7 @@
    ========================================================================== */
 
 @media (min-width: 1024px) {
+
   .dashboard-page .only-mobile-tablet-inline,
   .dashboard-page .only-mobile-tablet-flex,
   .dashboard-page .only-mobile-tablet-grid,
@@ -2379,4 +2383,30 @@
   .cards-list-responsive {
     display: none;
   }
+}
+
+/* Mobile touch target accessibility */
+@media screen and (max-width: 767px) {
+
+  /* Mobile navigation menu */
+  button[aria-label="Buka menu navigasi"] {
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  /* SLA Overdue filter */
+  .sla-filter-btn {
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  /* Account profile menu */
+  .user-pill-btn {
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
 }

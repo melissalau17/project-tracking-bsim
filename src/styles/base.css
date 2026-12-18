@@ -87,6 +87,7 @@ a {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
@@ -170,4 +171,11 @@ a {
 
 .brand-logo--sidebar .brand-tagline {
   font-size: 7.2px;
+  color: #00695f;
+}
+
+/* Visible keyboard focus indicator */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 3px;
 }

@@ -343,14 +343,6 @@
   font-weight: 600;
 }
 
-/* Actions */
-.catat-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 2px;
-}
-
 .catat-btn-primary {
   width: 100%;
   height: 42px;
@@ -582,12 +574,6 @@
     border-color: #fca5a5;
   }
 
-  .catat-actions {
-    flex-direction: row;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-
   .catat-btn-outline,
   .catat-btn-primary {
     width: auto;
@@ -656,5 +642,30 @@
 
   .catat-row-program {
     grid-template-columns: 1.6fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .catat-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .catat-actions>button,
+  .catat-actions>a {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .catat-btn-draft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }

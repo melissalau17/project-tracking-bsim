@@ -387,7 +387,7 @@ export default function CatatSuratPage() {
         <div className="catat-actions">
           <button
             type="button"
-            className="catat-btn-outline only-tablet-desktop-inline-flex"
+            className="catat-btn-outline catat-btn-draft"
             onClick={handleSaveDraft}
             disabled={busy}
           >

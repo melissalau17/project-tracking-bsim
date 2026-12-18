@@ -47,13 +47,23 @@ function ProtectedShell() {
   return <AppShell />;
 }
 
+function LoginRoute() {
+  const { authEnabled } = useAuth();
+
+  if (!authEnabled) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <LoginPage />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <HcdProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/login" element={<LoginRoute />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
             <Route element={<ProtectedShell />}>
@@ -82,11 +92,11 @@ export default function App() {
               <Route path="/session-timeout" element={<ErrorPagesPage />} />
             </Route>
 
-          <Route path="/portal-publik" element={<PortalPublikPage />} />
+            <Route path="/portal-publik" element={<PortalPublikPage />} />
 
-          <Route path="*" element={<Navigate to="/404" replace />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<Navigate to="/404" replace />} />
+          </Routes>
+        </BrowserRouter>
       </HcdProvider>
     </AuthProvider>
   );

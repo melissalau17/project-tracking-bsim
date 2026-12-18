@@ -47,7 +47,7 @@
   border-radius: 999px;
   border: 1px solid #d1e3dc;
   background-color: #ecfdf5;
-  color: #0d9488;
+  color: #0f766e;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -172,7 +172,7 @@
 .ops-chip.is-danger {
   background-color: #fef2f2;
   border-color: #fca5a5;
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .ops-chip.is-danger.is-active {
@@ -828,6 +828,7 @@
   .ops-editor-buttons .ops-btn-primary {
     flex: initial;
   }
+
   .ops-filter-bar {
     padding: 12px 14px;
     border-radius: var(--radius-card);
