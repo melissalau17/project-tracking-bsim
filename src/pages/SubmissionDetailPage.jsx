@@ -19,6 +19,7 @@ import {
   STAGES,
   STAGE_BY_ORDER,
   channelLabel,
+  financeStatusLabel,
   formatDate,
   formatDateTime,
   formatRupiah,

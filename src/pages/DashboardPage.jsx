@@ -5,7 +5,7 @@ import { useHcd } from '../context/HcdContext';
 import { useAuth } from '../context/AuthContext';
 import { EmptyStateCard, LoadingStateCard } from '../components/UiStateCards';
 import Modal from '../components/Modal';
-import { STAGES, formatRupiah, hasAnyRole } from '../lib/hcd';
+import { STAGES, financeStatusLabel, formatRupiah, hasAnyRole } from '../lib/hcd';
 
 const ITEMS_PER_PAGE = 10;
 

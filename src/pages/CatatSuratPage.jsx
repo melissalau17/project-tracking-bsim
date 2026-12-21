@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -31,10 +31,36 @@ function todayIso() {
 export default function CatatSuratPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { createApplication, submitApplication, transition, units, refresh } = useHcd();
+  const { createApplication, submitApplication, transition, units, loadUnits, refresh } = useHcd();
 
   const savedDraft = loadInitialDraft();
   const canCreate = hasAnyRole(user, ['ADMIN_BSIM']);
+
+  const [unitsLoading, setUnitsLoading] = useState(false);
+  const [unitsError, setUnitsError] = useState(null);
+
+  const fetchUnitsList = useCallback(async () => {
+    setUnitsLoading(true);
+    setUnitsError(null);
+    try {
+      const list = await loadUnits();
+      if (!list.length) {
+        setUnitsError('Belum ada unit aktif yang dikembalikan GET /api/v1/units.');
+      }
+    } catch (err) {
+      setUnitsError(
+        err?.statusCode === 401 || err?.statusCode === 403
+          ? 'Gagal memuat unit dari GET /api/v1/units (401/403). Silakan masuk dengan akun staf Admin/DBG.'
+          : err?.message || 'Gagal memuat daftar unit dari GET /api/v1/units.'
+      );
+    } finally {
+      setUnitsLoading(false);
+    }
+  }, [loadUnits]);
+
+  useEffect(() => {
+    fetchUnitsList();
+  }, [fetchUnitsList]);
 
   const [form, setForm] = useState({
     applicantName: savedDraft?.applicantName || '',
@@ -232,9 +258,12 @@ export default function CatatSuratPage() {
                 className="catat-input"
                 value={form.unitId}
                 onChange={(e) => update('unitId', e.target.value)}
+                disabled={unitsLoading}
                 required
               >
-                <option value="">— Pilih unit CAG / CRG —</option>
+                <option value="">
+                  {unitsLoading ? 'Memuat unit dari GET /api/v1/units…' : '— Pilih unit CAG / CRG —'}
+                </option>
                 {units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
                     {unit.code} · {unit.name}
@@ -243,6 +272,40 @@ export default function CatatSuratPage() {
               </select>
               <ChevronDown size={15} className="catat-select-chevron" />
             </div>
+            {unitsError ? (
+              <span
+                role="status"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  fontSize: 11.5,
+                  color: '#b45309',
+                  marginTop: 4
+                }}
+              >
+                <span>{unitsError}</span>
+                <button
+                  type="button"
+                  onClick={fetchUnitsList}
+                  style={{
+                    border: '1px solid #d97706',
+                    background: '#fffbeb',
+                    color: '#b45309',
+                    borderRadius: 6,
+                    padding: '2px 8px',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Muat Ulang
+                </button>
+              </span>
+            ) : null}
           </label>
         </div>
 

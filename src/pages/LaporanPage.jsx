@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { STAGE_BY_ORDER, formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
+import { STAGE_BY_ORDER, financeStatusLabel, formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
 import '../styles/ops-pages.css';
 
 const FORMATS = [

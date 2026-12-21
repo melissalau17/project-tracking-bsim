@@ -128,6 +128,7 @@ function AuthDisabledProvider({ children }) {
   });
   const [authNotice, setAuthNotice] = useState(null);
   const [prefillEmail, setPrefillEmail] = useState('');
+  const [hasToken, setHasToken] = useState(() => Boolean(getAccessToken()));
 
   const updatePrefillEmail = useCallback((value) => setPrefillEmail(value || ''), []);
 
@@ -154,6 +155,7 @@ function AuthDisabledProvider({ children }) {
     persistSignedOut(false);
     setSignedOut(false);
     setSessionUser(null);
+    setHasToken(Boolean(getAccessToken()));
     setAuthNotice(null);
   }, [persistSignedOut]);
 
@@ -164,6 +166,7 @@ function AuthDisabledProvider({ children }) {
     const cleanedEmail = (email || '').trim().toLowerCase();
     const res = await authApi.login(cleanedEmail, password);
     setAccessToken(res.accessToken, rememberSession);
+    setHasToken(Boolean(res?.accessToken));
     let me = null;
     try {
       me = await authApi.me();
@@ -183,14 +186,54 @@ function AuthDisabledProvider({ children }) {
     return badge;
   }, [persistSignedOut]);
 
+  // Restore an active real session if a bearer token or refresh_token cookie exists.
+  useEffect(() => {
+    if (signedOut) return;
+    let active = true;
+    (async () => {
+      try {
+        if (getAccessToken()) {
+          setHasToken(true);
+          const me = await authApi.me();
+          if (!active) return;
+          const badge = buildSessionBadge(me);
+          writeStoredUser(badge, isSessionPersisted());
+          setSessionUser(badge);
+          return;
+        }
+        const stored = readStoredUser();
+        if (stored) {
+          const refreshed = await authApi.refresh();
+          if (refreshed && active) {
+            setHasToken(true);
+            const me = await authApi.me();
+            if (!active) return;
+            const badge = buildSessionBadge(me, stored.email);
+            writeStoredUser(badge, isSessionPersisted());
+            setSessionUser(badge);
+          } else if (active) {
+            clearStoredUser();
+            setHasToken(false);
+            setSessionUser(null);
+          }
+        }
+      } catch {
+        // Keep QA guest fallback gracefully when offline
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [signedOut]);
+
   const logout = useCallback(async () => {
     try {
-      if (getAccessToken()) {
-        // Best effort: invalidate the server session, then clear local state.
-        await authApi.logout().catch(() => {});
-      }
+      // Always call /auth/logout with credentials: 'include' even if local accessToken
+      // already expired/cleared, so the backend revokes the HttpOnly refresh_token cookie.
+      await authApi.logout().catch(() => {});
     } finally {
       setAccessToken('');
+      setHasToken(false);
       clearStoredUser();
       setSessionUser(null);
       persistSignedOut(true);
@@ -203,6 +246,7 @@ function AuthDisabledProvider({ children }) {
 
   const clearSession = useCallback(() => {
     setAccessToken('');
+    setHasToken(false);
     clearStoredUser();
     setSessionUser(null);
   }, []);
@@ -215,6 +259,7 @@ function AuthDisabledProvider({ children }) {
       // While signed out the provider still counts as "authenticated" so the
       // data layer does not wipe its cache; ProtectedShell renders SignedOutPage.
       isAuthenticated: true,
+      hasToken,
       authEnabled: false,
       signedOut,
       booting: false,
@@ -232,6 +277,7 @@ function AuthDisabledProvider({ children }) {
     [
       signedOut,
       sessionUser,
+      hasToken,
       authNotice,
       login,
       loginWithSSO,
@@ -253,7 +299,9 @@ function AuthDisabledProvider({ children }) {
 function AuthEnabledProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser());
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAccessToken()));
-  const [booting, setBooting] = useState(() => Boolean(getAccessToken()) || DEV_BYPASS_AUTH);
+  // Boot always resolves session via /auth/me or POST /auth/refresh (HttpOnly cookie)
+  // before deciding whether to render the login screen.
+  const [booting, setBooting] = useState(true);
   const [authNotice, setAuthNotice] = useState(null);
   const [signedOut, setSignedOut] = useState(false);
   const idleTimer = useRef(null);
@@ -306,19 +354,40 @@ function AuthEnabledProvider({ children }) {
     let active = true;
 
     const restore = async () => {
-      if (getAccessToken()) {
-        try {
+      try {
+        // 1. If we already have a stored accessToken, validate via GET /auth/me.
+        //    If it returns 401, apiRequest runs single-flight POST /auth/refresh once.
+        if (getAccessToken()) {
           const me = await authApi.me();
           if (!active) return;
           applySession(buildUserFromProfile(me), isSessionPersisted());
-        } catch (err) {
-          if (!active) return;
-          if (err instanceof ApiError && (err.statusCode === 401 || err.statusCode === 403)) {
-            clearSession();
-          }
+          setAuthNotice(null);
+          return;
         }
-        return;
+
+        // 2. No local accessToken (e.g. tab reopened / cleared): recover via
+        //    HttpOnly refresh_token cookie before forcing the user to log in.
+        const refreshed = await authApi.refresh();
+        if (refreshed && active) {
+          const me = await authApi.me();
+          if (!active) return;
+          applySession(buildUserFromProfile(me), isSessionPersisted());
+          setAuthNotice(null);
+          return;
+        }
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof ApiError && err.isNetworkError) {
+          setAuthNotice({
+            variant: 'error',
+            text: err.message
+          });
+          return;
+        }
       }
+
+      if (!active) return;
+      clearSession();
 
       if (!DEV_BYPASS_AUTH) return;
 
@@ -394,9 +463,9 @@ function AuthEnabledProvider({ children }) {
   const logout = useCallback(
     async (reason = null) => {
       try {
-        if (getAccessToken()) {
-          await authApi.logout();
-        }
+        // Always hit /auth/logout with credentials: 'include' even when local accessToken
+        // is already empty so the server revokes the session and clears refresh_token.
+        await authApi.logout();
       } catch {
         // logging out locally is always allowed, even when the call fails
       } finally {
@@ -450,6 +519,7 @@ function AuthEnabledProvider({ children }) {
   const value = {
     user,
     isAuthenticated,
+    hasToken: Boolean(isAuthenticated && getAccessToken()),
     authEnabled: true,
     signedOut,
     booting,

@@ -164,6 +164,7 @@
 .modal-field input,
 .modal-field select,
 .modal-field textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 9px 12px;
   border-radius: 9px;
@@ -174,6 +175,20 @@
   color: #0f172a;
   outline: none;
   transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.modal-field input,
+.modal-field select {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  line-height: 1.4;
+}
+
+.modal-field input[type="file"] {
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
 }
 
 .modal-field input:focus,
@@ -215,12 +230,17 @@
 .modal-btn-secondary,
 .modal-btn-primary,
 .modal-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 38px;
   padding: 0 16px;
   border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
 

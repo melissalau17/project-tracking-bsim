@@ -62,24 +62,11 @@ export default function LoginPage() {
     e.preventDefault();
     const cleaned = email.trim();
 
-    if (!cleaned || !cleaned.includes('@')) {
+    if (!cleaned || !cleaned.includes('@') || !cleaned.split('@')[1]?.includes('.')) {
       setInvalidField('email');
       setFeedback({
         variant: 'error',
-        text: 'Mohon masukkan alamat email kantor BSI Maslahat yang valid.'
-      });
-      return;
-    }
-
-    if (
-      !DEV_BYPASS_AUTH &&
-      !cleaned.toLowerCase().endsWith('@bsimaslahat.or.id') &&
-      !cleaned.includes('example.com')
-    ) {
-      setInvalidField('email');
-      setFeedback({
-        variant: 'error',
-        text: 'Gunakan email resmi dengan domain @bsimaslahat.or.id.'
+        text: 'Mohon masukkan alamat email kantor yang valid.'
       });
       return;
     }

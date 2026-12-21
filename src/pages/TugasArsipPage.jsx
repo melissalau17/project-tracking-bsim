@@ -4,7 +4,14 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ExternalLink, Inbox } from 'l
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import Modal from '../components/Modal';
-import { STAGE_BY_ORDER, formatDate, formatRupiah, hasAnyRole, relativeTime } from '../lib/hcd';
+import {
+  STAGE_BY_ORDER,
+  formatDate,
+  formatRupiah,
+  hasAnyRole,
+  recordStatusLabel,
+  relativeTime
+} from '../lib/hcd';
 import '../styles/tugas.css';
 
 const REJECTION_REASONS = [

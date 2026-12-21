@@ -9,15 +9,20 @@ export const API_BASE_URL = USE_DEV_PROXY ? '' : CONFIGURED_BASE_URL;
 export const API_PREFIX = '/api/v1';
 
 const TOKEN_STORAGE_KEY = 'bsim_access_token';
+const REMEMBER_STORAGE_KEY = 'bsim_remember_session';
 
 export class ApiError extends Error {
-  constructor(message, { statusCode = 0, reason = null, subErrors = [], correlationId = null } = {}) {
+  constructor(
+    message,
+    { statusCode = 0, reason = null, subErrors = [], correlationId = null, isNetworkError = false } = {}
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.reason = reason;
     this.subErrors = subErrors;
     this.correlationId = correlationId;
+    this.isNetworkError = isNetworkError;
   }
 }
 
@@ -34,14 +39,20 @@ export function getAccessToken() {
 }
 
 /**
- * Stores the access token. `persist` true keeps it in localStorage (survives a
- * browser restart), false keeps it in sessionStorage (tab scoped). When omitted
- * the current storage location is preserved.
+ * Stores only the short-lived accessToken (never the HttpOnly refresh_token cookie).
+ * `persist` true keeps it in localStorage ("Ingat saya"), false keeps it in sessionStorage.
+ * When omitted, preserves the previously selected persistence preference.
  */
 export function setAccessToken(token, persist) {
   try {
-    const hadPersisted = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+    const hadPersisted =
+      Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)) ||
+      localStorage.getItem(REMEMBER_STORAGE_KEY) === '1';
     const shouldPersist = persist === undefined ? hadPersisted : Boolean(persist);
+
+    if (persist !== undefined) {
+      localStorage.setItem(REMEMBER_STORAGE_KEY, shouldPersist ? '1' : '0');
+    }
 
     if (token) {
       if (shouldPersist) {
@@ -62,7 +73,10 @@ export function setAccessToken(token, persist) {
 
 export function isSessionPersisted() {
   try {
-    return Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+    return (
+      Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)) ||
+      localStorage.getItem(REMEMBER_STORAGE_KEY) === '1'
+    );
   } catch {
     return false;
   }
@@ -110,24 +124,39 @@ let refreshPromise = null;
 async function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
+    let res;
     try {
-      const res = await fetch(`${API_BASE_URL}${API_PREFIX}/auth/refresh`, {
+      res = await fetch(`${API_BASE_URL}${API_PREFIX}/auth/refresh`, {
         method: 'POST',
         credentials: 'include'
       });
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (data?.accessToken) {
-        setAccessToken(data.accessToken);
-        return data.accessToken;
-      }
-      return null;
     } catch {
-      return null;
-    } finally {
-      refreshPromise = null;
+      // Distinguish network failures from expired sessions so offline hiccups
+      // report a connection issue rather than silently logging the user out.
+      throw new ApiError('Gangguan koneksi ke server HCD. Periksa jaringan Anda.', {
+        statusCode: 0,
+        isNetworkError: true
+      });
     }
-  })();
+
+    if (res.status === 401 || res.status === 403) {
+      setAccessToken('');
+      return null;
+    }
+
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+
+    const data = await res.json();
+    if (data?.accessToken) {
+      setAccessToken(data.accessToken);
+      return data.accessToken;
+    }
+    return null;
+  })().finally(() => {
+    refreshPromise = null;
+  });
   return refreshPromise;
 }
 
@@ -164,12 +193,20 @@ async function apiRequest(
     finalBody = JSON.stringify(body);
   }
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: method === 'GET' || method === 'HEAD' ? undefined : finalBody,
-    credentials
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: method === 'GET' || method === 'HEAD' ? undefined : finalBody,
+      credentials
+    });
+  } catch {
+    throw new ApiError('Gangguan koneksi ke server HCD. Periksa jaringan Anda.', {
+      statusCode: 0,
+      isNetworkError: true
+    });
+  }
 
   if (res.status === 401 && auth && !_retried) {
     const newToken = await refreshAccessToken();

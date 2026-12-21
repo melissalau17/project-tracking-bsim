@@ -1985,11 +1985,26 @@
 .modal-field input,
 .modal-field select,
 .modal-field textarea {
+  box-sizing: border-box;
   padding: 9px 12px;
   border-radius: 8px;
   border: 1px solid var(--color-border-input);
   background-color: #f8fafc;
   font-size: 13px;
+}
+
+.modal-field input,
+.modal-field select {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  line-height: 1.4;
+}
+
+.modal-field input[type="file"] {
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
 }
 
 .detail-stage-grid {
@@ -2006,6 +2021,10 @@
 }
 
 .modal-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 36px;
   padding: 0 14px;
   border-radius: 8px;
@@ -2014,9 +2033,14 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .modal-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 36px;
   padding: 0 16px;
   border-radius: 8px;
@@ -2026,6 +2050,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .dash-toast {

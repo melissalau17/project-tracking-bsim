@@ -170,7 +170,7 @@ function mapAudit(row) {
 }
 
 export function HcdProvider({ children }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, hasToken } = useAuth();
 
   const [applications, setApplications] = useState([]);
   const [units, setUnits] = useState([]);
@@ -324,7 +324,14 @@ export function HcdProvider({ children }) {
     }
     setLoading(true);
     refresh();
-  }, [isAuthenticated, refresh]);
+  }, [isAuthenticated, user?.id, user?.isGuest, hasToken, refresh]);
+
+  const loadUnits = useCallback(async () => {
+    const unitList = await applicationsApi.listUnits();
+    const normalized = Array.isArray(unitList) ? unitList : [];
+    setUnits(normalized);
+    return normalized;
+  }, []);
 
   // -------------------------------------------------------------------------
   // Lookup helpers
@@ -787,6 +794,7 @@ export function HcdProvider({ children }) {
 
     // reads
     refresh,
+    loadUnits,
     findSubmission,
     getSubmission,
     listNotes,

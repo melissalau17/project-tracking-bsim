@@ -234,7 +234,7 @@ export default function NotifikasiPage() {
             Sesi staf otomatis berakhir setelah {settings.staffSessionHours || 8} jam.
           </p>
 
-          <Link to="/sla-email" className="ops-btn-outline" style={{ marginTop: 10 }}>
+          <Link to="/sla-email" className="ops-btn-outline notif-sla-link" style={{ marginTop: 10 }}>
             <Bell size={13} /> Atur SLA &amp; Template Email
           </Link>
         </aside>
