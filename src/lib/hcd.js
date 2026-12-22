@@ -309,6 +309,7 @@ export function mapApplication(dto, { unitsById = new Map(), usersById = new Map
     letterDate: dto.letterDate || null,
     receivedDate: dto.receivedDate || null,
     receivedChannel: dto.receivedChannel || null,
+    referenceName: dto.referenceName || null,
     subject: dto.subject || '—',
     requestedAmount: Number(dto.requestedAmount || 0),
     amountLabel: formatRupiah(dto.requestedAmount),
