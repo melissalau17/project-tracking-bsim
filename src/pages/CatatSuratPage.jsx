@@ -66,6 +66,7 @@ export default function CatatSuratPage() {
     applicantName: savedDraft?.applicantName || '',
     applicantEmail: savedDraft?.applicantEmail || '',
     applicantPhone: savedDraft?.applicantPhone || '',
+    applicantAddress: savedDraft?.applicantAddress || '',
     applicantLetterNo: savedDraft?.applicantLetterNo || '',
     letterDate: savedDraft?.letterDate || todayIso(),
     receivedDate: savedDraft?.receivedDate || todayIso(),
@@ -78,6 +79,7 @@ export default function CatatSuratPage() {
   const [rejectEarlyMode, setRejectEarlyMode] = useState(Boolean(savedDraft?.rejectEarlyMode));
   const [rejectReason, setRejectReason] = useState(savedDraft?.rejectReason || '');
   const [rejectCode, setRejectCode] = useState('SURAT_TIDAK_VALID');
+  const [documentsComplete, setDocumentsComplete] = useState(Boolean(savedDraft?.documentsComplete));
   const [errorMsg, setErrorMsg] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +98,7 @@ export default function CatatSuratPage() {
   function persistLocalDraft() {
     localStorage.setItem(
       DRAFT_STORAGE_KEY,
-      JSON.stringify({ ...form, rejectEarlyMode, rejectReason })
+      JSON.stringify({ ...form, rejectEarlyMode, rejectReason, documentsComplete })
     );
   }
 
@@ -106,6 +108,8 @@ export default function CatatSuratPage() {
       applicantName: form.applicantName.trim(),
       applicantEmail: form.applicantEmail.trim(),
       applicantPhone: form.applicantPhone.trim() || undefined,
+      applicantAddress: form.applicantAddress.trim() || undefined,
+      documentsComplete,
       applicantLetterNo: form.applicantLetterNo.trim() || undefined,
       letterDate: form.letterDate || undefined,
       receivedDate: form.receivedDate || undefined,
@@ -311,6 +315,17 @@ export default function CatatSuratPage() {
           </label>
         </div>
 
+        <label className="catat-field">
+          <span className="catat-label">Alamat Pemohon</span>
+          <textarea
+            className="catat-input catat-textarea"
+            value={form.applicantAddress}
+            onChange={(e) => update('applicantAddress', e.target.value)}
+            placeholder="Contoh: Jl. Melati No. 10, Jakarta Selatan"
+            rows={3}
+          />
+        </label>
+
         <div className="catat-row-3">
           <label className="catat-field catat-row-3-first">
             <span className="catat-label">Nomor Surat Asal *</span>
@@ -408,6 +423,15 @@ export default function CatatSuratPage() {
             />
           </label>
         </div>
+
+        <label className="catat-checkbox-row">
+          <input
+            type="checkbox"
+            checked={documentsComplete}
+            onChange={(e) => setDocumentsComplete(e.target.checked)}
+          />
+          <span>Dokumen lengkap</span>
+        </label>
 
         <label className="catat-checkbox-row">
           <input
