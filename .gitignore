@@ -41,3 +41,5 @@ coverage/
 .bob
 .codebuddy
 .workbuddy-ai
+
+/docs/
