@@ -1,28 +1,34 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
-import { ChevronDown, Download, X } from 'lucide-react';
-import { useHcd } from '../context/HcdContext';
-import { useAuth } from '../context/AuthContext';
-import { EmptyStateCard, LoadingStateCard } from '../components/UiStateCards';
-import Modal from '../components/Modal';
-import { STAGES, financeStatusLabel, formatRupiah, hasAnyRole } from '../lib/hcd';
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { ChevronDown, Download, X } from "lucide-react";
+import { useHcd } from "../context/HcdContext";
+import { useAccess } from "../context/AccessContext";
+import { EmptyStateCard, LoadingStateCard } from "../components/UiStateCards";
+import Modal from "../components/Modal";
+import {
+  STAGES,
+  financeStatusLabel,
+  formatRupiah,
+  unitOptionLabel,
+} from "../lib/hcd";
 
 const ITEMS_PER_PAGE = 10;
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { submissions, summary, units, exportReport, loading, error, refresh } = useHcd();
+  const { canExportReports: canExport } = useAccess();
+  const { submissions, summary, units, exportReport, loading, error, refresh } =
+    useHcd();
   const outletCtx = useOutletContext() || {};
-  const globalSearch = outletCtx.globalSearch || '';
+  const globalSearch = outletCtx.globalSearch || "";
   const setGlobalSearch = outletCtx.setGlobalSearch;
 
-  const [trackerQuery, setTrackerQuery] = useState('');
+  const [trackerQuery, setTrackerQuery] = useState("");
   const [trackedId, setTrackedId] = useState(null);
 
   const [myTasksOnly, setMyTasksOnly] = useState(false);
-  const [unitFilter, setUnitFilter] = useState('ALL');
-  const [stageFilter, setStageFilter] = useState('ALL');
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [stageFilter, setStageFilter] = useState("ALL");
   const [onlyOverdue, setOnlyOverdue] = useState(false);
   const [includeRejected, setIncludeRejected] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -30,17 +36,15 @@ export default function DashboardPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportForm, setExportForm] = useState({
-    format: 'xls',
-    unitId: '',
+    format: "xls",
+    unitId: "",
     stage: STAGES[0].code,
-    slaStatus: 'ON_TRACK',
-    from: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
+    slaStatus: "ON_TRACK",
+    from: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10),
   });
   const [exportError, setExportError] = useState(null);
   const [wbsModalOpen, setWbsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
-
-  const canExport = hasAnyRole(user, ['SUPER_ADMIN', 'EXECUTIVE_VIEWER', 'ADMIN_BSIM', 'DBG_OFFICER']);
 
   useEffect(() => {
     if (!trackedId && submissions.length) {
@@ -59,14 +63,20 @@ export default function DashboardPage() {
     if (!submissions.length) return null;
     return (
       submissions.find((item) => item.displayNo === trackedId) ||
-      submissions.find((item) => item.displayNo.toLowerCase() === String(trackedId).toLowerCase()) ||
+      submissions.find(
+        (item) =>
+          item.displayNo.toLowerCase() === String(trackedId).toLowerCase(),
+      ) ||
       submissions[0]
     );
   }, [submissions, trackedId]);
 
   const activeTaskCount = useMemo(
-    () => submissions.filter((s) => !s.isRejected && !s.isCompleted && s.recordStatus === 'ACTIVE').length,
-    [submissions]
+    () =>
+      submissions.filter(
+        (s) => !s.isRejected && !s.isCompleted && s.recordStatus === "ACTIVE",
+      ).length,
+    [submissions],
   );
 
   const filteredSubmissions = useMemo(() => {
@@ -74,31 +84,45 @@ export default function DashboardPage() {
 
     return submissions.filter((item) => {
       if (!includeRejected && item.isRejected) return false;
-      if (onlyOverdue && item.slaStatus !== 'overdue') return false;
+      if (onlyOverdue && item.slaStatus !== "overdue") return false;
       if (myTasksOnly && (item.isRejected || item.isCompleted)) return false;
-      if (unitFilter !== 'ALL' && item.unitCode !== unitFilter) return false;
+      if (unitFilter !== "ALL" && item.unitCode !== unitFilter) return false;
 
-      if (stageFilter === '1-4' && item.stage > 4) return false;
-      if (stageFilter === '5-6' && (item.stage < 5 || item.stage > 6)) return false;
-      if (stageFilter === '7-8' && (item.stage < 7 || item.stage > 8)) return false;
-      if (stageFilter === '9-10' && item.stage < 9) return false;
+      if (stageFilter === "1-4" && item.stage > 4) return false;
+      if (stageFilter === "5-6" && (item.stage < 5 || item.stage > 6))
+        return false;
+      if (stageFilter === "7-8" && (item.stage < 7 || item.stage > 8))
+        return false;
+      if (stageFilter === "9-10" && item.stage < 9) return false;
 
       if (q) {
-        const hay = `${item.displayNo} ${item.applicantLetterNo || ''} ${item.applicantName} ${
-          item.subject
-        } ${item.picName || ''}`.toLowerCase();
+        const hay =
+          `${item.displayNo} ${item.applicantLetterNo || ""} ${item.applicantName} ${
+            item.subject
+          } ${item.picName || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
       return true;
     });
-  }, [submissions, globalSearch, includeRejected, onlyOverdue, myTasksOnly, unitFilter, stageFilter]);
+  }, [
+    submissions,
+    globalSearch,
+    includeRejected,
+    onlyOverdue,
+    myTasksOnly,
+    unitFilter,
+    stageFilter,
+  ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE),
+  );
   const safePage = Math.min(currentPage, totalPages);
   const paginatedSubmissions = filteredSubmissions.slice(
     (safePage - 1) * ITEMS_PER_PAGE,
-    safePage * ITEMS_PER_PAGE
+    safePage * ITEMS_PER_PAGE,
   );
 
   function triggerToast(msg) {
@@ -110,12 +134,12 @@ export default function DashboardPage() {
 
   function resetAllFilters() {
     setMyTasksOnly(false);
-    setUnitFilter('ALL');
-    setStageFilter('ALL');
+    setUnitFilter("ALL");
+    setStageFilter("ALL");
     setOnlyOverdue(false);
     setIncludeRejected(false);
     setCurrentPage(1);
-    if (setGlobalSearch) setGlobalSearch('');
+    if (setGlobalSearch) setGlobalSearch("");
   }
 
   function openDetail(item) {
@@ -124,7 +148,7 @@ export default function DashboardPage() {
 
   async function handleExport() {
     if (!exportForm.unitId) {
-      setExportError('Pilih unit terlebih dahulu.');
+      setExportError("Pilih unit terlebih dahulu.");
       return;
     }
     setIsExporting(true);
@@ -135,10 +159,10 @@ export default function DashboardPage() {
         unitId: exportForm.unitId,
         stage: exportForm.stage,
         slaStatus: exportForm.slaStatus,
-        from: exportForm.from
+        from: exportForm.from,
       });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = filename;
       document.body.appendChild(link);
@@ -148,7 +172,7 @@ export default function DashboardPage() {
       setExportOpen(false);
       triggerToast(`File ${filename} berhasil diunduh.`);
     } catch (err) {
-      setExportError(err?.message || 'Gagal mengekspor laporan.');
+      setExportError(err?.message || "Gagal mengekspor laporan.");
     } finally {
       setIsExporting(false);
     }
@@ -160,14 +184,18 @@ export default function DashboardPage() {
     const match = submissions.find(
       (item) =>
         item.displayNo.toLowerCase().includes(cleaned) ||
-        item.applicantName.toLowerCase().includes(cleaned)
+        item.applicantName.toLowerCase().includes(cleaned),
     );
     if (match) {
       setTrackedId(match.displayNo);
       setTrackerQuery(match.displayNo);
-      triggerToast(`Menampilkan tracker untuk ${match.displayNo} (${match.applicantName}).`);
+      triggerToast(
+        `Menampilkan tracker untuk ${match.displayNo} (${match.applicantName}).`,
+      );
     } else {
-      triggerToast(`Nomor pengajuan "${trackerQuery}" tidak ditemukan pada daftar Anda.`);
+      triggerToast(
+        `Nomor pengajuan "${trackerQuery}" tidak ditemukan pada daftar Anda.`,
+      );
     }
   }
 
@@ -181,13 +209,13 @@ export default function DashboardPage() {
       <div className="mini-progress" aria-label={`Tahap ${item.stage} dari 10`}>
         {Array.from({ length: 10 }, (_, idx) => {
           const num = idx + 1;
-          let cls = 'is-empty';
+          let cls = "is-empty";
           if (item.isCompleted || num < item.stage) {
-            cls = 'is-teal';
+            cls = "is-teal";
           } else if (num === item.stage) {
-            if (item.slaStatus === 'overdue' || item.isRejected) cls = 'is-red';
-            else if (item.slaStatus === 'warning') cls = 'is-amber';
-            else cls = 'is-teal';
+            if (item.slaStatus === "overdue" || item.isRejected) cls = "is-red";
+            else if (item.slaStatus === "warning") cls = "is-amber";
+            else cls = "is-teal";
           }
           return <span key={num} className={`mini-seg ${cls}`} />;
         })}
@@ -205,17 +233,21 @@ export default function DashboardPage() {
 
         <div className="sla-alert-card">
           <div className="sla-alert-copy">
-            <div className="sla-alert-eyebrow only-tablet-desktop-block">Perlu Tindak Lanjut</div>
+            <div className="sla-alert-eyebrow only-tablet-desktop-block">
+              Perlu Tindak Lanjut
+            </div>
             <div className="sla-alert-title">
-              {summary.overdue > 0 ? `${summary.overdue} berkas lewat SLA` : 'Tidak ada SLA terlampaui'}
+              {summary.overdue > 0
+                ? `${summary.overdue} berkas lewat SLA`
+                : "Tidak ada SLA terlampaui"}
             </div>
           </div>
           <button
             type="button"
-            className={`sla-filter-btn ${onlyOverdue ? 'is-active' : ''}`}
+            className={`sla-filter-btn ${onlyOverdue ? "is-active" : ""}`}
             onClick={handleToggleOverdue}
           >
-            {onlyOverdue ? 'Tampilkan Semua' : 'Filter SLA Overdue'}
+            {onlyOverdue ? "Tampilkan Semua" : "Filter SLA Overdue"}
           </button>
         </div>
       </div>
@@ -225,25 +257,35 @@ export default function DashboardPage() {
         <article className="kpi-card is-highlighted">
           <div className="kpi-label is-teal">TOTAL PENGAJUAN AKTIF</div>
           <div className="kpi-value">{summary.active} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">Tahap 1 s.d. 10 &amp; pantauan FSG</div>
+          <div className="kpi-foot only-tablet-desktop-block">
+            Tahap 1 s.d. 10 &amp; pantauan FSG
+          </div>
         </article>
         <article className="kpi-card">
           <div className="kpi-label">PROSES ASESMEN</div>
           <div className="kpi-value">{summary.assessment} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">Tahap 5-7: Asesmen &amp; Risiko DBG</div>
+          <div className="kpi-foot only-tablet-desktop-block">
+            Tahap 5-7: Asesmen &amp; Risiko DBG
+          </div>
         </article>
         <article className="kpi-card">
           <div className="kpi-label">
-            <span className="only-tablet-desktop-inline">PROSES MELENGKAPI BERKAS PENCAIRAN</span>
+            <span className="only-tablet-desktop-inline">
+              PROSES MELENGKAPI BERKAS PENCAIRAN
+            </span>
             <span className="only-mobile-inline">MELENGKAPI BERKAS</span>
           </div>
           <div className="kpi-value">{summary.disbursementDocs} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">Tahap 8-10: Direksi &amp; Review T10</div>
+          <div className="kpi-foot only-tablet-desktop-block">
+            Tahap 8-10: Direksi &amp; Review T10
+          </div>
         </article>
         <article className="kpi-card">
           <div className="kpi-label">PROSES PENCAIRAN</div>
           <div className="kpi-value is-teal">{summary.disbursement} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">Diajukan ke FSG &amp; Proses Cair</div>
+          <div className="kpi-foot only-tablet-desktop-block">
+            Diajukan ke FSG &amp; Proses Cair
+          </div>
         </article>
       </section>
 
@@ -253,7 +295,7 @@ export default function DashboardPage() {
           <button
             type="button"
             className={`filter-chip is-my-tasks ${
-              myTasksOnly ? 'is-selected-teal' : 'is-solid-teal'
+              myTasksOnly ? "is-selected-teal" : "is-solid-teal"
             }`}
             onClick={() => {
               setMyTasksOnly((prev) => !prev);
@@ -263,14 +305,16 @@ export default function DashboardPage() {
             Tugas &amp; Disposisi Saya ({activeTaskCount})
           </button>
 
-          <button
-            type="button"
-            className="export-btn only-mobile-inline-flex"
-            onClick={() => setExportOpen(true)}
-          >
-            <Download size={14} />
-            <span>Excel</span>
-          </button>
+          {canExport ? (
+            <button
+              type="button"
+              className="export-btn only-mobile-inline-flex"
+              onClick={() => setExportOpen(true)}
+            >
+              <Download size={14} />
+              <span>Excel</span>
+            </button>
+          ) : null}
 
           <div className="select-wrap">
             <select
@@ -308,7 +352,7 @@ export default function DashboardPage() {
 
           <button
             type="button"
-            className={`filter-chip is-overdue ${onlyOverdue ? 'is-selected' : ''}`}
+            className={`filter-chip is-overdue ${onlyOverdue ? "is-selected" : ""}`}
             onClick={handleToggleOverdue}
           >
             SLA Overdue ({summary.overdue})
@@ -316,7 +360,7 @@ export default function DashboardPage() {
 
           <button
             type="button"
-            className={`filter-chip ${includeRejected ? 'is-selected' : ''}`}
+            className={`filter-chip ${includeRejected ? "is-selected" : ""}`}
             onClick={() => {
               setIncludeRejected((prev) => !prev);
               setCurrentPage(1);
@@ -330,20 +374,27 @@ export default function DashboardPage() {
           <span className="filter-count">
             <span className="only-desktop-inline">
               {filteredSubmissions.length === 0
-                ? 'Tidak ada pengajuan'
+                ? "Tidak ada pengajuan"
                 : `${(safePage - 1) * ITEMS_PER_PAGE + 1}-${Math.min(
                     safePage * ITEMS_PER_PAGE,
-                    filteredSubmissions.length
+                    filteredSubmissions.length,
                   )} dari ${filteredSubmissions.length}`}
             </span>
             <span className="only-tablet-inline">
-              Menampilkan {paginatedSubmissions.length} dari {filteredSubmissions.length} pengajuan
+              Menampilkan {paginatedSubmissions.length} dari{" "}
+              {filteredSubmissions.length} pengajuan
             </span>
           </span>
-          <button type="button" className="export-btn" onClick={() => setExportOpen(true)}>
-            <Download size={14} />
-            <span>Export Excel (.xlsx)</span>
-          </button>
+          {canExport ? (
+            <button
+              type="button"
+              className="export-btn"
+              onClick={() => setExportOpen(true)}
+            >
+              <Download size={14} />
+              <span>Export Excel (.xlsx)</span>
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -356,19 +407,32 @@ export default function DashboardPage() {
       ) : null}
 
       {error ? (
-        <div className="ui-state-card is-error" role="alert" style={{ marginBottom: 12 }}>
-          <h3 className="ui-state-title is-red">Daftar pengajuan gagal dimuat</h3>
+        <div
+          className="ui-state-card is-error"
+          role="alert"
+          style={{ marginBottom: 12 }}
+        >
+          <h3 className="ui-state-title is-red">
+            Daftar pengajuan gagal dimuat
+          </h3>
           <p className="ui-state-desc">{error}</p>
-          <button type="button" className="ui-state-btn is-red" onClick={refresh}>
+          <button
+            type="button"
+            className="ui-state-btn is-red"
+            onClick={refresh}
+          >
             Coba Lagi
           </button>
         </div>
       ) : null}
 
       {/* Desktop Data Table */}
-      <section className="table-card only-desktop-block" aria-label="Tabel Pengajuan HCD">
+      <section
+        className="table-card only-desktop-block"
+        aria-label="Tabel Pengajuan HCD"
+      >
         {paginatedSubmissions.length === 0 ? (
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: "16px" }}>
             <EmptyStateCard onReset={resetAllFilters} />
           </div>
         ) : (
@@ -389,14 +453,23 @@ export default function DashboardPage() {
                 {paginatedSubmissions.map((item) => {
                   const isPreNumbered = item.stage <= 2 && !item.registrationNo;
                   return (
-                    <tr key={item.id} className={item.slaStatus === 'overdue' ? 'is-row-alert' : ''}>
+                    <tr
+                      key={item.id}
+                      className={
+                        item.slaStatus === "overdue" ? "is-row-alert" : ""
+                      }
+                    >
                       <td>
-                        <span className={`id-pill ${item.isCompleted ? 'is-done' : ''}`}>
-                          {isPreNumbered ? item.applicantLetterNo || 'Draft' : item.displayNo}
+                        <span
+                          className={`id-pill ${item.isCompleted ? "is-done" : ""}`}
+                        >
+                          {isPreNumbered
+                            ? item.applicantLetterNo || "Draft"
+                            : item.displayNo}
                         </span>
                         <div className="cell-sub">
                           {isPreNumbered
-                            ? 'No. Penyaluran: Belum terbit'
+                            ? "No. Penyaluran: Belum terbit"
                             : `Masuk: ${item.entryDate}`}
                         </div>
                       </td>
@@ -405,34 +478,44 @@ export default function DashboardPage() {
                         <div className="cell-sub">{item.subject}</div>
                       </td>
                       <td>
-                        <span className={`unit-badge is-${(item.unitCode || 'cag').toLowerCase()}`}>
-                          {item.unitCode || '—'} | {item.unitLabel}
+                        <span
+                          className={`unit-badge is-${(item.unitCode || "cag").toLowerCase()}`}
+                        >
+                          {item.unitCode || "—"} | {item.unitLabel}
                         </span>
                         <div className="cell-amount">{item.amount}</div>
                       </td>
                       <td>
-                        <div className={`stage-cell-title is-${item.slaStatus}`}>
+                        <div
+                          className={`stage-cell-title is-${item.slaStatus}`}
+                        >
                           {item.stageTitle}
                         </div>
                         {renderProgressSegments(item)}
                       </td>
                       <td>
-                        <div className="cell-title">{item.picName || 'Belum ada PIC'}</div>
+                        <div className="cell-title">
+                          {item.picName || "Belum ada PIC"}
+                        </div>
                         <div className="cell-sub">{`Tahap ${item.stage} · ${item.stageMeta.roleLabel}`}</div>
                       </td>
                       <td>
-                        <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
+                        <span className={`sla-pill is-${item.slaStatus}`}>
+                          {item.slaBadge}
+                        </span>
                         <div className="cell-sub">{item.slaDetail}</div>
                       </td>
                       <td>
                         <button
                           type="button"
                           className={`table-action-btn ${
-                            item.slaStatus === 'overdue' ? 'is-primary' : ''
+                            item.slaStatus === "overdue" ? "is-primary" : ""
                           }`}
                           onClick={() => openDetail(item)}
                         >
-                          {item.slaStatus === 'overdue' ? 'Buka Detail' : 'Detail'}
+                          {item.slaStatus === "overdue"
+                            ? "Buka Detail"
+                            : "Detail"}
                         </button>
                       </td>
                     </tr>
@@ -445,7 +528,8 @@ export default function DashboardPage() {
 
         <div className="table-footer">
           <span className="table-footer-info">
-            Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE} baris per halaman)
+            Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE}{" "}
+            baris per halaman)
           </span>
           <div className="pagination-controls">
             <button
@@ -462,7 +546,7 @@ export default function DashboardPage() {
                 <button
                   key={p}
                   type="button"
-                  className={`page-num-btn ${safePage === p ? 'is-active' : ''}`}
+                  className={`page-num-btn ${safePage === p ? "is-active" : ""}`}
                   onClick={() => setCurrentPage(p)}
                 >
                   {p}
@@ -482,37 +566,46 @@ export default function DashboardPage() {
       </section>
 
       {/* Tablet & Mobile Card Grid */}
-      <section className="cards-list-responsive" aria-label="Daftar Kartu Pengajuan HCD">
+      <section
+        className="cards-list-responsive"
+        aria-label="Daftar Kartu Pengajuan HCD"
+      >
         {paginatedSubmissions.length === 0 ? (
-          <div style={{ gridColumn: '1 / -1' }}>
+          <div style={{ gridColumn: "1 / -1" }}>
             <EmptyStateCard onReset={resetAllFilters} />
           </div>
         ) : (
           paginatedSubmissions.slice(0, 4).map((item) => {
             const isPreNumbered = item.stage <= 2 && !item.registrationNo;
-            const isFsgProcessing = item.financeStatus === 'PROCESSING' || item.isCompleted;
+            const isFsgProcessing =
+              item.financeStatus === "PROCESSING" || item.isCompleted;
             return (
               <article
                 key={item.id}
                 className={`submission-card ${
-                  item.slaStatus === 'overdue' ? 'is-card-overdue' : ''
+                  item.slaStatus === "overdue" ? "is-card-overdue" : ""
                 }`}
               >
                 <div className="sub-card-top">
                   <div className="sub-card-meta">
                     <span className="sub-card-id">
-                      {isPreNumbered ? item.applicantLetterNo || 'Draft' : item.displayNo}
+                      {isPreNumbered
+                        ? item.applicantLetterNo || "Draft"
+                        : item.displayNo}
                     </span>
                     <span>|</span>
-                    <span>{item.unitCode || '—'}</span>
+                    <span>{item.unitCode || "—"}</span>
                   </div>
-                  <span className={`sla-pill is-${item.slaStatus}`}>{item.slaBadge}</span>
+                  <span className={`sla-pill is-${item.slaStatus}`}>
+                    {item.slaBadge}
+                  </span>
                 </div>
 
                 <h3 className="sub-card-title">{item.applicantName}</h3>
                 {isPreNumbered ? (
                   <p className="sub-card-program">
-                    {item.applicantLetterNo || 'Draft'} &nbsp;|&nbsp; No. Penyaluran: Belum terbit
+                    {item.applicantLetterNo || "Draft"} &nbsp;|&nbsp; No.
+                    Penyaluran: Belum terbit
                   </p>
                 ) : (
                   <p className="sub-card-program">
@@ -521,12 +614,16 @@ export default function DashboardPage() {
                 )}
 
                 {isFsgProcessing ? (
-                  <p className="sub-card-stage" style={{ color: '#15803d', fontWeight: 700 }}>
-                    Status Keuangan FSG: {financeStatusLabel(item.financeStatus)}
+                  <p
+                    className="sub-card-stage"
+                    style={{ color: "#15803d", fontWeight: 700 }}
+                  >
+                    Status Keuangan FSG:{" "}
+                    {financeStatusLabel(item.financeStatus)}
                   </p>
                 ) : (
                   <p className={`sub-card-stage is-${item.slaStatus}`}>
-                    {item.stageTitle} (PIC: {item.picName || 'belum ditunjuk'})
+                    {item.stageTitle} (PIC: {item.picName || "belum ditunjuk"})
                   </p>
                 )}
 
@@ -536,7 +633,7 @@ export default function DashboardPage() {
 
                 <button
                   type="button"
-                  className={`sub-card-btn ${item.slaStatus === 'overdue' ? 'is-primary' : ''}`}
+                  className={`sub-card-btn ${item.slaStatus === "overdue" ? "is-primary" : ""}`}
                   onClick={() => openDetail(item)}
                 >
                   Buka Detail &amp; Riwayat
@@ -575,7 +672,7 @@ export default function DashboardPage() {
                 onClick={handleExport}
                 disabled={isExporting || !canExport}
               >
-                {isExporting ? 'Menyiapkan…' : 'Unduh Laporan'}
+                {isExporting ? "Menyiapkan…" : "Unduh Laporan"}
               </button>
             </>
           }
@@ -585,7 +682,9 @@ export default function DashboardPage() {
               <span>Format</span>
               <select
                 value={exportForm.format}
-                onChange={(e) => setExportForm((p) => ({ ...p, format: e.target.value }))}
+                onChange={(e) =>
+                  setExportForm((p) => ({ ...p, format: e.target.value }))
+                }
               >
                 <option value="csv">CSV</option>
                 <option value="xls">Excel (.xls)</option>
@@ -596,11 +695,13 @@ export default function DashboardPage() {
               <span>Unit</span>
               <select
                 value={exportForm.unitId}
-                onChange={(e) => setExportForm((p) => ({ ...p, unitId: e.target.value }))}
+                onChange={(e) =>
+                  setExportForm((p) => ({ ...p, unitId: e.target.value }))
+                }
               >
                 {units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
-                    {unit.code} · {unit.name}
+                    {unitOptionLabel(unit)}
                   </option>
                 ))}
               </select>
@@ -611,7 +712,9 @@ export default function DashboardPage() {
             <span>Tahap</span>
             <select
               value={exportForm.stage}
-              onChange={(e) => setExportForm((p) => ({ ...p, stage: e.target.value }))}
+              onChange={(e) =>
+                setExportForm((p) => ({ ...p, stage: e.target.value }))
+              }
             >
               {STAGES.map((stage) => (
                 <option key={stage.code} value={stage.code}>
@@ -626,7 +729,9 @@ export default function DashboardPage() {
               <span>Status SLA</span>
               <select
                 value={exportForm.slaStatus}
-                onChange={(e) => setExportForm((p) => ({ ...p, slaStatus: e.target.value }))}
+                onChange={(e) =>
+                  setExportForm((p) => ({ ...p, slaStatus: e.target.value }))
+                }
               >
                 <option value="ON_TRACK">ON_TRACK</option>
                 <option value="WARNING">WARNING</option>
@@ -638,7 +743,9 @@ export default function DashboardPage() {
               <input
                 type="date"
                 value={exportForm.from}
-                onChange={(e) => setExportForm((p) => ({ ...p, from: e.target.value }))}
+                onChange={(e) =>
+                  setExportForm((p) => ({ ...p, from: e.target.value }))
+                }
               />
             </label>
           </div>
@@ -652,7 +759,8 @@ export default function DashboardPage() {
           {!canExport ? (
             <div className="modal-alert is-warning">
               <span>
-                Peran Anda tidak memiliki izin <code>canExport</code> pada sumber daya REPORTS.
+                Peran Anda tidak memiliki izin <code>canExport</code> pada
+                sumber daya REPORTS.
               </span>
             </div>
           ) : null}
@@ -660,7 +768,12 @@ export default function DashboardPage() {
       ) : null}
 
       {wbsModalOpen ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wbs-title">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wbs-title"
+        >
           <div className="modal-card">
             <div className="modal-head">
               <h2 id="wbs-title">Saluran Pelaporan Pelanggaran (WBS)</h2>
@@ -676,7 +789,10 @@ export default function DashboardPage() {
             <div className="modal-form-grid">
               <label className="modal-field">
                 <span>Uraian Kejadian</span>
-                <textarea rows={3} placeholder="Jelaskan kronologi singkat..." />
+                <textarea
+                  rows={3}
+                  placeholder="Jelaskan kronologi singkat..."
+                />
               </label>
             </div>
             <div className="modal-actions">
@@ -692,7 +808,7 @@ export default function DashboardPage() {
                 className="wbs-btn"
                 onClick={() => {
                   setWbsModalOpen(false);
-                  triggerToast('Laporan WBS tercatat secara rahasia.');
+                  triggerToast("Laporan WBS tercatat secara rahasia.");
                 }}
               >
                 Kirim Laporan

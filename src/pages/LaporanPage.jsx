@@ -1,22 +1,37 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useHcd } from '../context/HcdContext';
-import { STAGE_BY_ORDER, financeStatusLabel, formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
-import '../styles/ops-pages.css';
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+} from "lucide-react";
+import { useAccess } from "../context/AccessContext";
+import { useHcd } from "../context/HcdContext";
+import {
+  STAGE_BY_ORDER,
+  financeStatusLabel,
+  formatDate,
+  formatRupiah,
+  unitOptionLabel,
+} from "../lib/hcd";
+import "../styles/ops-pages.css";
 
 const FORMATS = [
-  { value: 'csv', label: 'CSV' },
-  { value: 'xls', label: 'XLS' },
-  { value: 'pdf', label: 'PDF' }
+  { value: "csv", label: "CSV" },
+  { value: "xls", label: "XLS" },
+  { value: "pdf", label: "PDF" },
 ];
 
 function daysBetween(startValue, endValue = new Date()) {
   if (!startValue) return null;
   const start = new Date(startValue);
   if (Number.isNaN(start.getTime())) return null;
-  return Math.max(0, Math.round((new Date(endValue).getTime() - start.getTime()) / 86400000));
+  return Math.max(
+    0,
+    Math.round((new Date(endValue).getTime() - start.getTime()) / 86400000),
+  );
 }
 
 function average(values) {
@@ -27,31 +42,38 @@ function average(values) {
 
 export default function LaporanPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { submissions, summary, units, slaConfigs, loading, error, refresh, exportReport } =
-    useHcd();
+  const { canExportReports: canExport } = useAccess();
+  const {
+    submissions,
+    summary,
+    units,
+    slaConfigs,
+    loading,
+    error,
+    refresh,
+    exportReport,
+  } = useHcd();
 
-  const [unitFilter, setUnitFilter] = useState('ALL');
-  const [stageFilter, setStageFilter] = useState('ALL');
-  const [slaFilter, setSlaFilter] = useState('ALL');
-  const [fromDate, setFromDate] = useState('');
-  const [format, setFormat] = useState('csv');
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [stageFilter, setStageFilter] = useState("ALL");
+  const [slaFilter, setSlaFilter] = useState("ALL");
+  const [fromDate, setFromDate] = useState("");
+  const [format, setFormat] = useState("csv");
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
   const [actionError, setActionError] = useState(null);
 
-  const canExport = hasAnyRole(user, ['DIREKSI', 'ADMIN_BSIM', 'EXECUTIVE_VIEWER', 'DBG_OFFICER']);
-
-  function showToast(message, tone = 'success') {
+  function showToast(message, tone = "success") {
     setToast({ message, tone });
     window.setTimeout(() => setToast(null), 3600);
   }
 
   const rows = useMemo(() => {
     return submissions.filter((row) => {
-      if (unitFilter !== 'ALL' && row.unitId !== unitFilter) return false;
-      if (stageFilter !== 'ALL' && String(row.stage) !== String(stageFilter)) return false;
-      if (slaFilter !== 'ALL' && row.slaStatus !== slaFilter) return false;
+      if (unitFilter !== "ALL" && row.unitId !== unitFilter) return false;
+      if (stageFilter !== "ALL" && String(row.stage) !== String(stageFilter))
+        return false;
+      if (slaFilter !== "ALL" && row.slaStatus !== slaFilter) return false;
       if (fromDate) {
         const received = row.receivedDate ? new Date(row.receivedDate) : null;
         if (!received || received < new Date(fromDate)) return false;
@@ -61,14 +83,18 @@ export default function LaporanPage() {
   }, [submissions, unitFilter, stageFilter, slaFilter, fromDate]);
 
   const metrics = useMemo(() => {
-    const paid = rows.filter((row) => row.financeStatus === 'PAID');
+    const paid = rows.filter((row) => row.financeStatus === "PAID");
     const processing = rows.filter(
-      (row) => row.financeStatus === 'HANDED_OFF' || row.financeStatus === 'PROCESSING'
+      (row) =>
+        row.financeStatus === "HANDED_OFF" ||
+        row.financeStatus === "PROCESSING",
     );
-    const rejected = rows.filter((row) => row.recordStatus === 'REJECTED');
-    const active = rows.filter((row) => row.recordStatus === 'ACTIVE');
-    const overdue = rows.filter((row) => row.slaStatus === 'overdue');
-    const compliant = rows.filter((row) => row.slaStatus !== 'overdue' && row.recordStatus !== 'REJECTED');
+    const rejected = rows.filter((row) => row.recordStatus === "REJECTED");
+    const active = rows.filter((row) => row.recordStatus === "ACTIVE");
+    const overdue = rows.filter((row) => row.slaStatus === "overdue");
+    const compliant = rows.filter(
+      (row) => row.slaStatus !== "overdue" && row.recordStatus !== "REJECTED",
+    );
     const ages = rows.map((row) => daysBetween(row.receivedDate));
     const decided = paid.length + processing.length + rejected.length;
 
@@ -79,38 +105,48 @@ export default function LaporanPage() {
       rejected: rejected.length,
       active: active.length,
       overdue: overdue.length,
-      compliance: compliant.length + overdue.length > 0
-        ? (compliant.length / (compliant.length + overdue.length)) * 100
-        : null,
+      compliance:
+        compliant.length + overdue.length > 0
+          ? (compliant.length / (compliant.length + overdue.length)) * 100
+          : null,
       avgAge: average(ages),
       decided,
-      amount: rows.reduce((sum, row) => sum + (Number(row.requestedAmount) || 0), 0),
-      paidAmount: paid.reduce((sum, row) => sum + (Number(row.requestedAmount) || 0), 0)
+      amount: rows.reduce(
+        (sum, row) => sum + (Number(row.requestedAmount) || 0),
+        0,
+      ),
+      paidAmount: paid.reduce(
+        (sum, row) => sum + (Number(row.requestedAmount) || 0),
+        0,
+      ),
     };
   }, [rows]);
 
   const perUnit = useMemo(() => {
     const map = new Map();
     rows.forEach((row) => {
-      const key = row.unitId || 'NONE';
+      const key = row.unitId || "NONE";
       const bucket = map.get(key) || {
         unitId: row.unitId,
-        code: row.unitCode || 'Tanpa unit',
-        name: row.unitName || 'Unit belum ditetapkan',
+        code: row.unitCode || "Tanpa unit",
+        name: row.unitName || "Unit belum ditetapkan",
         total: 0,
         paid: 0,
         processing: 0,
         rejected: 0,
         overdue: 0,
-        ages: []
+        ages: [],
       };
       bucket.total += 1;
-      if (row.financeStatus === 'PAID') bucket.paid += 1;
-      if (row.financeStatus === 'HANDED_OFF' || row.financeStatus === 'PROCESSING') {
+      if (row.financeStatus === "PAID") bucket.paid += 1;
+      if (
+        row.financeStatus === "HANDED_OFF" ||
+        row.financeStatus === "PROCESSING"
+      ) {
         bucket.processing += 1;
       }
-      if (row.recordStatus === 'REJECTED') bucket.rejected += 1;
-      if (row.slaStatus === 'overdue') bucket.overdue += 1;
+      if (row.recordStatus === "REJECTED") bucket.rejected += 1;
+      if (row.slaStatus === "overdue") bucket.overdue += 1;
       const age = daysBetween(row.receivedDate);
       if (Number.isFinite(age)) bucket.ages.push(age);
       map.set(key, bucket);
@@ -121,8 +157,10 @@ export default function LaporanPage() {
         avgAge: average(bucket.ages),
         compliance:
           bucket.total - bucket.rejected > 0
-            ? ((bucket.total - bucket.rejected - bucket.overdue) / (bucket.total - bucket.rejected)) * 100
-            : null
+            ? ((bucket.total - bucket.rejected - bucket.overdue) /
+                (bucket.total - bucket.rejected)) *
+              100
+            : null,
       }))
       .sort((a, b) => b.total - a.total);
   }, [rows]);
@@ -134,21 +172,23 @@ export default function LaporanPage() {
         rows.reduce((acc, row) => {
           acc[row.stage] = (acc[row.stage] || 0) + 1;
           return acc;
-        }, {})
-      )
+        }, {}),
+      ),
     );
     return Object.entries(
       rows.reduce((acc, row) => {
         acc[row.stage] = (acc[row.stage] || 0) + 1;
         return acc;
-      }, {})
+      }, {}),
     )
       .map(([stage, count]) => ({
         stage: Number(stage),
         name: STAGE_BY_ORDER.get(Number(stage))?.name || `Tahap ${stage}`,
         count,
         pct: Math.round((count / max) * 100),
-        target: slaConfigs.find((config) => Number(config.stage) === Number(stage))?.target || null
+        target:
+          slaConfigs.find((config) => Number(config.stage) === Number(stage))
+            ?.target || null,
       }))
       .sort((a, b) => a.stage - b.stage);
   }, [rows, slaConfigs]);
@@ -159,13 +199,13 @@ export default function LaporanPage() {
     try {
       const { blob, filename } = await exportReport({
         format,
-        unitId: unitFilter === 'ALL' ? undefined : unitFilter,
-        stage: stageFilter === 'ALL' ? undefined : stageFilter,
-        slaStatus: slaFilter === 'ALL' ? undefined : slaFilter,
-        from: fromDate || undefined
+        unitId: unitFilter === "ALL" ? undefined : unitFilter,
+        stage: stageFilter === "ALL" ? undefined : stageFilter,
+        slaStatus: slaFilter === "ALL" ? undefined : slaFilter,
+        from: fromDate || undefined,
       });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = filename;
       document.body.appendChild(link);
@@ -174,7 +214,7 @@ export default function LaporanPage() {
       URL.revokeObjectURL(url);
       showToast(`Laporan ${format.toUpperCase()} diunduh (${filename}).`);
     } catch (err) {
-      setActionError(err?.message || 'Gagal mengunduh laporan.');
+      setActionError(err?.message || "Gagal mengunduh laporan.");
     } finally {
       setExporting(false);
     }
@@ -183,7 +223,11 @@ export default function LaporanPage() {
   return (
     <div className="ops-page">
       <div className="ops-back-row">
-        <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
+        <button
+          type="button"
+          className="ops-back-pill"
+          onClick={() => navigate("/dashboard")}
+        >
           <ArrowLeft size={14} /> Kembali ke Dashboard
         </button>
         <button
@@ -192,21 +236,29 @@ export default function LaporanPage() {
           onClick={handleExport}
           disabled={exporting || !canExport}
         >
-          <Download size={13} /> {exporting ? 'Menyiapkan…' : `Unduh ${format.toUpperCase()}`}
+          <Download size={13} />{" "}
+          {exporting ? "Menyiapkan…" : `Unduh ${format.toUpperCase()}`}
         </button>
       </div>
 
       <div className="ops-title-block">
         <h1 className="ops-title">Laporan Penyaluran HCD</h1>
         <p className="ops-subtitle">
-          Angka di bawah dihitung langsung dari data server. Filter yang sama juga dipakai saat
-          mengunduh laporan resmi.
+          Angka di bawah dihitung langsung dari data server. Filter yang sama
+          juga dipakai saat mengunduh laporan resmi.
         </p>
       </div>
 
       {toast ? (
-        <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+        <div
+          className={`ops-toast ${toast.tone === "error" ? "is-error" : ""}`}
+          role="status"
+        >
+          {toast.tone === "error" ? (
+            <AlertTriangle size={14} />
+          ) : (
+            <CheckCircle2 size={14} />
+          )}
           <span>{toast.message}</span>
         </div>
       ) : null}
@@ -222,18 +274,24 @@ export default function LaporanPage() {
         <div className="modal-grid-2" style={{ gap: 10 }}>
           <label className="modal-field">
             <span>Unit</span>
-            <select value={unitFilter} onChange={(e) => setUnitFilter(e.target.value)}>
+            <select
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value)}
+            >
               <option value="ALL">Semua unit</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
-                  {unit.code} — {unit.name}
+                  {unitOptionLabel(unit)}
                 </option>
               ))}
             </select>
           </label>
           <label className="modal-field">
             <span>Tahap</span>
-            <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+            <select
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value)}
+            >
               <option value="ALL">Semua tahap</option>
               {[...STAGE_BY_ORDER.values()].map((stage) => (
                 <option key={stage.order} value={stage.order}>
@@ -244,7 +302,10 @@ export default function LaporanPage() {
           </label>
           <label className="modal-field">
             <span>Status SLA</span>
-            <select value={slaFilter} onChange={(e) => setSlaFilter(e.target.value)}>
+            <select
+              value={slaFilter}
+              onChange={(e) => setSlaFilter(e.target.value)}
+            >
               <option value="ALL">Semua status</option>
               <option value="normal">Sesuai SLA</option>
               <option value="warning">Mendekati jatuh tempo</option>
@@ -255,7 +316,11 @@ export default function LaporanPage() {
           </label>
           <label className="modal-field">
             <span>Diterima sejak</span>
-            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
           </label>
           <label className="modal-field">
             <span>Format unduhan</span>
@@ -273,10 +338,10 @@ export default function LaporanPage() {
               type="button"
               className="ops-btn-outline"
               onClick={() => {
-                setUnitFilter('ALL');
-                setStageFilter('ALL');
-                setSlaFilter('ALL');
-                setFromDate('');
+                setUnitFilter("ALL");
+                setStageFilter("ALL");
+                setSlaFilter("ALL");
+                setFromDate("");
               }}
             >
               Reset filter
@@ -294,7 +359,11 @@ export default function LaporanPage() {
         <div className="ui-state-card is-error">
           <div className="ui-state-title is-red">Gagal memuat laporan</div>
           <p className="ui-state-desc">{error}</p>
-          <button type="button" className="ui-state-btn is-teal" onClick={() => refresh()}>
+          <button
+            type="button"
+            className="ui-state-btn is-teal"
+            onClick={() => refresh()}
+          >
             Coba lagi
           </button>
         </div>
@@ -311,7 +380,9 @@ export default function LaporanPage() {
             <article className="rep-kpi-card">
               <div className="rep-kpi-label">SUDAH CAIR (PAID)</div>
               <div className="rep-kpi-value">{metrics.paid}</div>
-              <div className="rep-kpi-sub">{formatRupiah(metrics.paidAmount)} tersalurkan</div>
+              <div className="rep-kpi-sub">
+                {formatRupiah(metrics.paidAmount)} tersalurkan
+              </div>
             </article>
             <article className="rep-kpi-card">
               <div className="rep-kpi-label">PROSES FSG</div>
@@ -323,14 +394,17 @@ export default function LaporanPage() {
               <div className="rep-kpi-value">{metrics.overdue}</div>
               <div className="rep-kpi-sub">
                 {metrics.compliance === null
-                  ? 'Belum ada data'
+                  ? "Belum ada data"
                   : `${metrics.compliance.toFixed(1)}% sesuai SLA`}
               </div>
             </article>
           </div>
 
           <section className="ops-table-card ops-table-wrap">
-            <h2 className="ops-title" style={{ fontSize: 15, padding: '14px 14px 0' }}>
+            <h2
+              className="ops-title"
+              style={{ fontSize: 15, padding: "14px 14px 0" }}
+            >
               Rekap per Unit
             </h2>
             <table className="ops-table">
@@ -362,15 +436,21 @@ export default function LaporanPage() {
                       <td>{bucket.paid}</td>
                       <td>{bucket.processing}</td>
                       <td>{bucket.rejected}</td>
-                      <td style={{ color: bucket.overdue > 0 ? '#b91c1c' : undefined }}>
+                      <td
+                        style={{
+                          color: bucket.overdue > 0 ? "#b91c1c" : undefined,
+                        }}
+                      >
                         {bucket.overdue}
                       </td>
                       <td>
-                        {bucket.avgAge === null ? '—' : `${bucket.avgAge.toFixed(1)} hari`}
+                        {bucket.avgAge === null
+                          ? "—"
+                          : `${bucket.avgAge.toFixed(1)} hari`}
                       </td>
                       <td>
                         {bucket.compliance === null
-                          ? '—'
+                          ? "—"
                           : `${bucket.compliance.toFixed(1)}%`}
                       </td>
                     </tr>
@@ -381,12 +461,24 @@ export default function LaporanPage() {
           </section>
 
           <section className="ops-table-card">
-            <h2 className="ops-title" style={{ fontSize: 15, padding: '14px 14px 0' }}>
+            <h2
+              className="ops-title"
+              style={{ fontSize: 15, padding: "14px 14px 0" }}
+            >
               Sebaran Berkas per Tahap
             </h2>
-            <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div
+              style={{
+                padding: 14,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+            >
               {perStage.length === 0 ? (
-                <p className="ops-subtitle">Tidak ada berkas pada filter ini.</p>
+                <p className="ops-subtitle">
+                  Tidak ada berkas pada filter ini.
+                </p>
               ) : (
                 perStage.map((stage) => (
                   <div key={stage.stage} className="rep-bar-row">
@@ -396,11 +488,14 @@ export default function LaporanPage() {
                       </span>
                       <span>
                         {stage.count} berkas
-                        {stage.target ? ` · target ${stage.target} hari` : ''}
+                        {stage.target ? ` · target ${stage.target} hari` : ""}
                       </span>
                     </div>
                     <div className="rep-bar-track">
-                      <div className="rep-bar-fill" style={{ width: `${stage.pct}%` }} />
+                      <div
+                        className="rep-bar-fill"
+                        style={{ width: `${stage.pct}%` }}
+                      />
                     </div>
                   </div>
                 ))
@@ -409,11 +504,18 @@ export default function LaporanPage() {
           </section>
 
           <div className="ops-filter-bar">
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: "flex",
+                gap: 10,
+                alignItems: "center",
+                flexWrap: "wrap",
+              }}
+            >
               <FileSpreadsheet size={15} />
               <span className="ops-subtitle" style={{ margin: 0 }}>
-                Laporan resmi memakai filter di atas. Server mengirim CSV/XLS/PDF sesuai format
-                yang dipilih.
+                Laporan resmi memakai filter di atas. Server mengirim
+                CSV/XLS/PDF sesuai format yang dipilih.
               </span>
             </div>
           </div>
@@ -440,13 +542,18 @@ export default function LaporanPage() {
                   rows.slice(0, 50).map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link to={`/pengajuan/${row.slug}`} className="ops-code is-teal">
+                        <Link
+                          to={`/pengajuan/${row.slug}`}
+                          className="ops-code is-teal"
+                        >
                           {row.displayNo}
                         </Link>
                       </td>
                       <td>
                         <div className="ops-strong">{row.applicantName}</div>
-                        <div className="ops-subline">Unit {row.unitCode || '—'}</div>
+                        <div className="ops-subline">
+                          Unit {row.unitCode || "—"}
+                        </div>
                       </td>
                       <td>{row.stageTitle}</td>
                       <td>{financeStatusLabel(row.financeStatus)}</td>
@@ -461,7 +568,8 @@ export default function LaporanPage() {
           </div>
           {rows.length > 50 ? (
             <p className="ops-subtitle">
-              Menampilkan 50 baris pertama dari {rows.length}. Unduh laporan untuk data lengkap.
+              Menampilkan 50 baris pertama dari {rows.length}. Unduh laporan
+              untuk data lengkap.
             </p>
           ) : null}
         </>
