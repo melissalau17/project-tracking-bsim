@@ -121,6 +121,7 @@ export default function SubmissionDetailPage() {
     rejectSubmission,
     reopenApplication,
     stageOverride,
+    deleteApplication,
     refresh,
     refreshing,
     lastSyncedAt,
@@ -161,6 +162,9 @@ export default function SubmissionDetailPage() {
 
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideForm, setOverrideForm] = useState({ stage: "", reason: "" });
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
 
   const [act, setAct] = useState({
     unitId: "",
@@ -526,6 +530,26 @@ export default function SubmissionDetailPage() {
       );
     } catch (err) {
       setActionError(err?.message || "Pemindahan tahap ditolak server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(event) {
+    event.preventDefault();
+    if (!deleteReason.trim()) {
+      setActionError("Alasan penghapusan wajib diisi.");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      await deleteApplication(applicationId, deleteReason.trim());
+      setDeleteOpen(false);
+      setDeleteReason("");
+      navigate("/dashboard");
+    } catch (err) {
+      setActionError(err?.message || "Penghapusan surat ditolak server.");
     } finally {
       setBusy(false);
     }
@@ -980,6 +1004,20 @@ export default function SubmissionDetailPage() {
               }}
             >
               Pindahkan tahap (Super Admin)
+            </button>
+          ) : null}
+
+          {isSuperAdmin(user) && item.financeStatus !== "PAID" ? (
+            <button
+              type="button"
+              className="detail-btn-danger-outline"
+              onClick={() => {
+                setActionError(null);
+                setDeleteReason("");
+                setDeleteOpen(true);
+              }}
+            >
+              Hapus surat (Super Admin)
             </button>
           ) : null}
         </div>
@@ -2097,6 +2135,51 @@ export default function SubmissionDetailPage() {
                 disabled={busy}
               >
                 {busy ? "Memindahkan…" : "Pindahkan tahap"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
+
+      {deleteOpen ? (
+        <Modal
+          title="Hapus surat"
+          subtitle="Hanya Super Admin. Surat disembunyikan dari portal, tetapi jejak audit tetap tersimpan."
+          eyebrow="Super Admin"
+          size="narrow"
+          onClose={() => setDeleteOpen(false)}
+        >
+          <form className="modal-form-grid" onSubmit={handleDelete}>
+            <label className="modal-field">
+              <span>Alasan (1–500 karakter)</span>
+              <textarea
+                rows={3}
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                maxLength={500}
+                required
+              />
+            </label>
+            {actionError ? (
+              <div className="modal-alert is-danger">
+                <AlertTriangle size={15} />
+                <span>{actionError}</span>
+              </div>
+            ) : null}
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setDeleteOpen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="modal-btn-primary"
+                disabled={busy}
+              >
+                {busy ? "Menghapus…" : "Hapus surat"}
               </button>
             </div>
           </form>
