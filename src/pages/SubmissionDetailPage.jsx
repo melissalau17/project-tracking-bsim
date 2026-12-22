@@ -446,7 +446,11 @@ export default function SubmissionDetailPage() {
     setBusy(true);
     setActionError(null);
     try {
-      await patchApplication(applicationId, editForm);
+      await patchApplication(applicationId, {
+        ...editForm,
+        applicantAddress: String(editForm.applicantAddress || '').trim() || null,
+        documentsComplete: Boolean(editForm.documentsComplete)
+      });
       await addNote(applicationId, `Koreksi data intake oleh ${user?.fullName || 'staf'}: ${editReason.trim()}`);
       setEditOpen(false);
       setEditReason('');
@@ -487,6 +491,8 @@ export default function SubmissionDetailPage() {
       applicantName: item.applicantName || '',
       applicantEmail: item.applicantEmail || '',
       applicantPhone: item.applicantPhone || '',
+      applicantAddress: item.applicantAddress || '',
+      documentsComplete: Boolean(item.documentsComplete),
       applicantLetterNo: item.applicantLetterNo || '',
       letterDate: item.letterDate || '',
       receivedDate: item.receivedDate || '',
@@ -1373,6 +1379,12 @@ export default function SubmissionDetailPage() {
                 <strong>Nama referensi:</strong> {item.referenceName || '—'}
               </p>
               <p>
+                <strong>Alamat:</strong> {item.applicantAddress || '—'}
+              </p>
+              <p>
+                <strong>Dokumen lengkap:</strong> {item.documentsComplete ? 'Ya' : 'Tidak'}
+              </p>
+              <p>
                 <strong>Unit:</strong> {item.unitCode || '—'} {item.unitName ? `(${item.unitName})` : ''}
                 &nbsp;|&nbsp; <strong>PIC:</strong> {activePic?.fullName || 'belum ditunjuk'}
               </p>
@@ -1555,6 +1567,26 @@ export default function SubmissionDetailPage() {
                   value={editForm.applicantPhone || ''}
                   onChange={(e) => setEditForm((p) => ({ ...p, applicantPhone: e.target.value }))}
                 />
+              </label>
+              <label className="modal-field">
+                <span>Alamat pemohon</span>
+                <input
+                  type="text"
+                  value={editForm.applicantAddress || ''}
+                  onChange={(e) => setEditForm((p) => ({ ...p, applicantAddress: e.target.value }))}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Dokumen lengkap</span>
+                <select
+                  value={editForm.documentsComplete ? 'yes' : 'no'}
+                  onChange={(e) =>
+                    setEditForm((p) => ({ ...p, documentsComplete: e.target.value === 'yes' }))
+                  }
+                >
+                  <option value="no">Tidak</option>
+                  <option value="yes">Ya</option>
+                </select>
               </label>
               <label className="modal-field">
                 <span>No. surat asal</span>
