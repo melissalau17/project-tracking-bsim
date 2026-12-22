@@ -533,6 +533,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
     letterDate: toDateInput(row.letterDate),
     receivedDate: toDateInput(row.receivedDate),
     receivedChannel: row.receivedChannel || 'EMAIL',
+    referenceName: row.referenceName || '',
     unitId: row.unitId || ''
   });
   const [reason, setReason] = useState('');
@@ -570,6 +571,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
         letterDate: form.letterDate || null,
         receivedDate: form.receivedDate || null,
         receivedChannel: form.receivedChannel,
+        referenceName: form.referenceName.trim() || null,
         unitId: form.unitId
       },
       reason: reason.trim()
@@ -709,6 +711,17 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             />
           </label>
         </div>
+
+        <label className="modal-field">
+          <span>Nama referensi</span>
+          <input
+            type="text"
+            value={form.referenceName}
+            onChange={(e) => update('referenceName', e.target.value)}
+            disabled={!canEdit}
+            placeholder="Nama perekomendasi / pihak perujuk"
+          />
+        </label>
 
         <label className="modal-field">
           <span>Kanal surat masuk</span>
