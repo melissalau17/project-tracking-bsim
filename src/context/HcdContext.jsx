@@ -98,6 +98,7 @@ const AUDIT_LABELS = {
   APPLICATION_TRANSITION: "Perpindahan tahap",
   APPLICATION_REJECTED: "Pengajuan ditolak",
   APPLICATION_REOPENED: "Pengajuan dibuka kembali",
+  APPLICATION_DELETED: "Surat dihapus",
   STAGE_OVERRIDE: "Tahap dipindahkan manual",
   NOTE_ADDED: "Catatan internal ditambahkan",
   DOCUMENT_UPLOADED: "Berkas diunggah",
@@ -594,6 +595,14 @@ export function HcdProvider({ children }) {
     [refresh, resolveId],
   );
 
+  const deleteApplication = useCallback(
+    async (idOrSlugOrNo, reason) => {
+      await applicationsApi.deleteApplication(resolveId(idOrSlugOrNo), reason);
+      await refresh({ silent: true });
+    },
+    [refresh, resolveId],
+  );
+
   // ---- Notifications ----
 
   const markNotificationRead = useCallback(async (notificationId) => {
@@ -861,6 +870,7 @@ export function HcdProvider({ children }) {
     downloadDocument,
     exportReport,
     stageOverride,
+    deleteApplication,
 
     dispatchUnit,
     assignPic,
