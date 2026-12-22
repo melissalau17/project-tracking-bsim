@@ -11,10 +11,6 @@
   gap: 14px;
 }
 
-
-
-
-
 .catat-page .only-mobile-inline {
   display: inline;
 }
@@ -240,6 +236,11 @@
   cursor: pointer;
 }
 
+button.catat-input {
+  appearance: none;
+  background-color: #ffffff;
+}
+
 .catat-select-wrap {
   position: relative;
 }
@@ -278,7 +279,9 @@
   background-color: #ffffff;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .catat-unit-card.is-selected {
@@ -709,8 +712,8 @@
     width: 100%;
   }
 
-  .catat-actions>button,
-  .catat-actions>a {
+  .catat-actions > button,
+  .catat-actions > a {
     width: 100%;
     min-height: 44px;
     box-sizing: border-box;
