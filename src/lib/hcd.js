@@ -305,6 +305,8 @@ export function mapApplication(dto, { unitsById = new Map(), usersById = new Map
     applicantName: dto.applicantName || '—',
     applicantEmail: dto.applicantEmail || null,
     applicantPhone: dto.applicantPhone || null,
+    applicantAddress: dto.applicantAddress || null,
+    documentsComplete: Boolean(dto.documentsComplete),
     applicantLetterNo: dto.applicantLetterNo || null,
     letterDate: dto.letterDate || null,
     receivedDate: dto.receivedDate || null,
