@@ -491,6 +491,7 @@ export default function SubmissionDetailPage() {
       letterDate: item.letterDate || '',
       receivedDate: item.receivedDate || '',
       receivedChannel: item.receivedChannel || 'EMAIL',
+      referenceName: item.referenceName || '',
       subject: item.subject === '—' ? '' : item.subject || '',
       requestedAmount: item.requestedAmount || '',
       unitId: item.unitId || ''
@@ -1369,6 +1370,9 @@ export default function SubmissionDetailPage() {
                 {channelLabel(item.receivedChannel)}
               </p>
               <p>
+                <strong>Nama referensi:</strong> {item.referenceName || '—'}
+              </p>
+              <p>
                 <strong>Unit:</strong> {item.unitCode || '—'} {item.unitName ? `(${item.unitName})` : ''}
                 &nbsp;|&nbsp; <strong>PIC:</strong> {activePic?.fullName || 'belum ditunjuk'}
               </p>
@@ -1574,6 +1578,14 @@ export default function SubmissionDetailPage() {
                   type="date"
                   value={editForm.receivedDate || ''}
                   onChange={(e) => setEditForm((p) => ({ ...p, receivedDate: e.target.value }))}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Nama referensi</span>
+                <input
+                  type="text"
+                  value={editForm.referenceName || ''}
+                  onChange={(e) => setEditForm((p) => ({ ...p, referenceName: e.target.value }))}
                 />
               </label>
               <label className="modal-field">
