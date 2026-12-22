@@ -5,17 +5,17 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useState
-} from 'react';
-import { useAuth } from './AuthContext';
+  useState,
+} from "react";
+import { useAuth } from "./AuthContext";
 import {
   adminApi,
   applicationsApi,
   auditApi,
   getAccessToken,
   notificationsApi,
-  reportsApi
-} from '../services/api';
+  reportsApi,
+} from "../services/api";
 import {
   formatDate,
   formatDateTime,
@@ -23,8 +23,8 @@ import {
   relativeTime,
   sortApplications,
   stageCodeFromOrder,
-  summarize
-} from '../lib/hcd';
+  summarize,
+} from "../lib/hcd";
 
 const HcdContext = createContext(null);
 
@@ -35,114 +35,114 @@ const EMPTY_SUMMARY = {
   disbursement: 0,
   overdue: 0,
   rejected: 0,
-  drafts: 0
+  drafts: 0,
 };
 
 const NOTIFICATION_CATEGORY = {
-  ROUTE_UNIT: 'Disposisi Unit',
-  ASSIGN_PIC: 'Disposisi Unit',
-  RECEIVE_UNIT: 'Perubahan Tahap',
-  SUBMIT: 'Perubahan Tahap',
-  REVIEW_ASSESSMENT: 'Perubahan Tahap',
-  REVIEW_RISK: 'Perubahan Tahap',
-  FORWARD_TO_BOARD: 'Perubahan Tahap',
-  BOARD_DECIDE: 'Perubahan Tahap',
-  UPLOAD_DOCS: 'Perubahan Tahap',
-  VERIFY_DOCS: 'Perubahan Tahap',
-  HAND_OFF_FSG: 'Update FSG',
-  MARK_DISBURSED: 'Update FSG',
-  REJECT: 'Penolakan',
-  REOPEN: 'Perubahan Tahap',
-  SLA_OVERDUE: 'SLA Overdue',
-  SLA_WARNING: 'SLA Overdue'
+  ROUTE_UNIT: "Disposisi Unit",
+  ASSIGN_PIC: "Disposisi Unit",
+  RECEIVE_UNIT: "Perubahan Tahap",
+  SUBMIT: "Perubahan Tahap",
+  REVIEW_ASSESSMENT: "Perubahan Tahap",
+  REVIEW_RISK: "Perubahan Tahap",
+  FORWARD_TO_BOARD: "Perubahan Tahap",
+  BOARD_DECIDE: "Perubahan Tahap",
+  UPLOAD_DOCS: "Perubahan Tahap",
+  VERIFY_DOCS: "Perubahan Tahap",
+  HAND_OFF_FSG: "Update FSG",
+  MARK_DISBURSED: "Update FSG",
+  REJECT: "Penolakan",
+  REOPEN: "Perubahan Tahap",
+  SLA_OVERDUE: "SLA Overdue",
+  SLA_WARNING: "SLA Overdue",
 };
 
 function mapNotification(row) {
-  const eventType = String(row.eventType || 'INFO');
-  const category = NOTIFICATION_CATEGORY[eventType] || 'Perubahan Tahap';
-  const isDanger = category === 'SLA Overdue' || category === 'Penolakan';
-  const haystack = `${row.title || ''} ${row.body || ''}`;
+  const eventType = String(row.eventType || "INFO");
+  const category = NOTIFICATION_CATEGORY[eventType] || "Perubahan Tahap";
+  const isDanger = category === "SLA Overdue" || category === "Penolakan";
+  const haystack = `${row.title || ""} ${row.body || ""}`;
   const regMatch = /HCD\/\d{4}\/\d{3,}/.exec(haystack);
   return {
     id: row.id,
     category,
     eventType,
     title: row.title || eventType,
-    detail: row.body || '',
+    detail: row.body || "",
     time: relativeTime(row.createdAt),
     createdAt: row.createdAt,
     unread: !row.readAt,
     readAt: row.readAt || null,
-    tone: isDanger ? 'red' : category === 'Update FSG' ? 'teal' : 'teal',
-    submissionId: regMatch ? regMatch[0] : null
+    tone: isDanger ? "red" : category === "Update FSG" ? "teal" : "teal",
+    submissionId: regMatch ? regMatch[0] : null,
   };
 }
 
 function auditCategoryOf(action) {
-  if (action.includes('REJECT')) return 'REJECT_WBS';
-  if (action.includes('BANK')) return 'ACCOUNT';
-  if (action.includes('UPDATE') || action.includes('EDIT')) return 'EDIT_DBG';
-  if (action.startsWith('AUTH')) return 'AUTH';
-  return 'STAGE';
+  if (action.includes("REJECT")) return "REJECT_WBS";
+  if (action.includes("BANK")) return "ACCOUNT";
+  if (action.includes("UPDATE") || action.includes("EDIT")) return "EDIT_DBG";
+  if (action.startsWith("AUTH")) return "AUTH";
+  return "STAGE";
 }
 
 // Human labels for the actions the server writes into the audit trail.
 const AUDIT_LABELS = {
-  AUTH_LOGIN: 'Masuk sistem',
-  AUTH_LOGOUT: 'Keluar sistem',
-  AUTH_LOGIN_FAILED: 'Percobaan masuk gagal',
-  AUTH_PASSWORD_RESET: 'Reset kata sandi',
-  APPLICATION_CREATED: 'Draf surat dibuat',
-  APPLICATION_SUBMITTED: 'Surat diajukan',
-  APPLICATION_UPDATED: 'Koreksi data intake',
-  APPLICATION_TRANSITION: 'Perpindahan tahap',
-  APPLICATION_REJECTED: 'Pengajuan ditolak',
-  APPLICATION_REOPENED: 'Pengajuan dibuka kembali',
-  STAGE_OVERRIDE: 'Tahap dipindahkan manual',
-  NOTE_ADDED: 'Catatan internal ditambahkan',
-  DOCUMENT_UPLOADED: 'Berkas diunggah',
-  DOCUMENT_DOWNLOADED: 'Berkas diunduh',
-  BANK_ACCOUNT_REVEALED: 'Rekening penuh dibuka',
-  USER_CREATED: 'Pengguna dibuat',
-  USER_UPDATED: 'Pengguna diperbarui',
-  USER_LEAVE_UPDATED: 'Status cuti pengguna diubah',
-  ROLE_PERMISSIONS_UPDATED: 'Matriks peran diubah',
-  SETTINGS_UPDATED: 'Pengaturan sistem diubah',
-  SLA_CONFIG_UPDATED: 'Konfigurasi SLA diubah',
-  HOLIDAY_CREATED: 'Hari libur ditambahkan',
-  HOLIDAY_DELETED: 'Hari libur dihapus',
-  FINANCE_IMPORT_COMMITTED: 'Impor Baiqcore di-commit',
-  WBS_TICKET_CREATED: 'Tiket WBS dibuat'
+  AUTH_LOGIN: "Masuk sistem",
+  AUTH_LOGOUT: "Keluar sistem",
+  AUTH_LOGIN_FAILED: "Percobaan masuk gagal",
+  AUTH_PASSWORD_RESET: "Reset kata sandi",
+  APPLICATION_CREATED: "Draf surat dibuat",
+  APPLICATION_SUBMITTED: "Surat diajukan",
+  APPLICATION_UPDATED: "Koreksi data intake",
+  APPLICATION_TRANSITION: "Perpindahan tahap",
+  APPLICATION_REJECTED: "Pengajuan ditolak",
+  APPLICATION_REOPENED: "Pengajuan dibuka kembali",
+  STAGE_OVERRIDE: "Tahap dipindahkan manual",
+  NOTE_ADDED: "Catatan internal ditambahkan",
+  DOCUMENT_UPLOADED: "Berkas diunggah",
+  DOCUMENT_DOWNLOADED: "Berkas diunduh",
+  BANK_ACCOUNT_REVEALED: "Rekening penuh dibuka",
+  USER_CREATED: "Pengguna dibuat",
+  USER_UPDATED: "Pengguna diperbarui",
+  USER_LEAVE_UPDATED: "Status cuti pengguna diubah",
+  ROLE_PERMISSIONS_UPDATED: "Matriks peran diubah",
+  SETTINGS_UPDATED: "Pengaturan sistem diubah",
+  SLA_CONFIG_UPDATED: "Konfigurasi SLA diubah",
+  HOLIDAY_CREATED: "Hari libur ditambahkan",
+  HOLIDAY_DELETED: "Hari libur dihapus",
+  FINANCE_IMPORT_COMMITTED: "Impor Baiqcore di-commit",
+  WBS_TICKET_CREATED: "Tiket WBS dibuat",
 };
 
 function auditLabelOf(action) {
   if (AUDIT_LABELS[action]) return AUDIT_LABELS[action];
   return action
     .toLowerCase()
-    .split('_')
+    .split("_")
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+    .join(" ");
 }
 
 function registrationNoFromAudit(row) {
   const direct = row.newValues?.registrationNo || row.oldValues?.registrationNo;
   if (direct) return direct;
-  const match = /HCD\/\d{4}\/\d{3,}/.exec(String(row.description || ''));
+  const match = /HCD\/\d{4}\/\d{3,}/.exec(String(row.description || ""));
   return match ? match[0] : null;
 }
 
 function mapAudit(row) {
-  const action = String(row.action || 'ACTIVITY');
+  const action = String(row.action || "ACTIVITY");
   const createdAt = row.createdAt ? new Date(row.createdAt) : null;
-  const timeDesktop = createdAt ? formatDateTime(createdAt) : '—';
+  const timeDesktop = createdAt ? formatDateTime(createdAt) : "—";
   const category = auditCategoryOf(action);
   return {
     id: row.id,
     createdAt: row.createdAt,
     timeDesktop,
     timeTablet: timeDesktop,
-    timeMobile: createdAt ? relativeTime(createdAt) : '—',
+    timeMobile: createdAt ? relativeTime(createdAt) : "—",
     actor: auditLabelOf(action),
     actorTablet: auditLabelOf(action),
     actorShort: auditLabelOf(action),
@@ -156,16 +156,20 @@ function mapAudit(row) {
     oldValues: row.oldValues || null,
     newValues: row.newValues || null,
     submissionId: registrationNoFromAudit(row),
-    result: action.includes('FAILED') ? 'Gagal' : category === 'REJECT_WBS' ? 'Ditolak' : 'Sukses',
-    ip: '—',
+    result: action.includes("FAILED")
+      ? "Gagal"
+      : category === "REJECT_WBS"
+        ? "Ditolak"
+        : "Sukses",
+    ip: "—",
     tone:
-      category === 'REJECT_WBS'
-        ? 'red'
-        : action.includes('FAILED')
-        ? 'amber'
-        : category === 'ACCOUNT'
-        ? 'mint'
-        : 'blue'
+      category === "REJECT_WBS"
+        ? "red"
+        : action.includes("FAILED")
+          ? "amber"
+          : category === "ACCOUNT"
+            ? "mint"
+            : "blue",
   };
 }
 
@@ -183,7 +187,7 @@ export function HcdProvider({ children }) {
     picMaxActiveAssignments: 6,
     picWarningThreshold: 5,
     staffSessionHours: 8,
-    publicLookupLimit: 5
+    publicLookupLimit: 5,
   });
 
   const [loading, setLoading] = useState(true);
@@ -194,14 +198,27 @@ export function HcdProvider({ children }) {
 
   const inFlight = useRef(null);
 
-  const unitsById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const unitsByCode = useMemo(() => new Map(units.map((u) => [u.code, u])), [units]);
-  const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+  const unitsById = useMemo(
+    () => new Map(units.map((u) => [u.id, u])),
+    [units],
+  );
+  const unitsByCode = useMemo(
+    () => new Map(units.map((u) => [u.code, u])),
+    [units],
+  );
+  const usersById = useMemo(
+    () => new Map(users.map((u) => [u.id, u])),
+    [users],
+  );
 
   const submissions = useMemo(
     () =>
-      sortApplications(applications.map((dto) => mapApplication(dto, { unitsById, usersById }))),
-    [applications, unitsById, usersById]
+      sortApplications(
+        applications.map((dto) =>
+          mapApplication(dto, { unitsById, usersById }),
+        ),
+      ),
+    [applications, unitsById, usersById],
   );
 
   const summary = useMemo(() => {
@@ -214,103 +231,111 @@ export function HcdProvider({ children }) {
    * permission-gated on the server, so a 403 only marks the module as
    * unavailable instead of breaking the whole screen.
    */
-  const refresh = useCallback(
-    async ({ silent = false } = {}) => {
-      if (!getAccessToken()) {
+  const refresh = useCallback(async ({ silent = false } = {}) => {
+    if (!getAccessToken()) {
+      setLoading(false);
+      return;
+    }
+    if (inFlight.current) return inFlight.current;
+
+    if (!silent) setRefreshing(true);
+
+    const denied = [];
+
+    async function optional(label, promise, fallback) {
+      try {
+        const value = await promise;
+        return value ?? fallback;
+      } catch (err) {
+        if (err?.statusCode === 403 || err?.statusCode === 401) {
+          denied.push(label);
+          return fallback;
+        }
+        throw err;
+      }
+    }
+
+    const task = (async () => {
+      try {
+        const [unitList, appList, summaryRes] = await Promise.all([
+          optional("units", applicationsApi.listUnits(), []),
+          applicationsApi.listApplications({ includeRejected: true }),
+          applicationsApi.getSummary().catch(() => null),
+        ]);
+
+        setUnits(Array.isArray(unitList) ? unitList : []);
+        setApplications(Array.isArray(appList) ? appList : []);
+
+        const [
+          userList,
+          notifList,
+          auditList,
+          slaList,
+          holidayList,
+          settingsRes,
+        ] = await Promise.all([
+          optional("users", adminApi.listUsers(), []),
+          optional("notifications", notificationsApi.list(), []),
+          optional("audit", auditApi.listAuditLogs(), []),
+          optional("sla", adminApi.getSlaConfigs(), []),
+          optional("holidays", adminApi.listHolidays(), []),
+          optional("settings", adminApi.getSettings(), null),
+        ]);
+
+        setUsers(Array.isArray(userList) ? userList : []);
+        setNotifications(
+          Array.isArray(notifList) ? notifList.map(mapNotification) : [],
+        );
+        setAuditLogs(Array.isArray(auditList) ? auditList.map(mapAudit) : []);
+        setSlaConfigs(
+          Array.isArray(slaList)
+            ? slaList.map((row) => ({
+                stageCode: row.stageCode,
+                stage: row.stageOrder,
+                name: row.stageName,
+                target: row.targetBusinessDays,
+                warn: row.warningThresholdDays,
+                escalateToRole: row.escalateToRole || null,
+                publicStepCode: row.publicStepCode,
+                publicStepName: row.publicStepName,
+              }))
+            : [],
+        );
+        setHolidays(
+          Array.isArray(holidayList)
+            ? holidayList.map((h) => ({
+                holidayDate: h.holidayDate,
+                date: formatDate(h.holidayDate),
+                label: h.description,
+              }))
+            : [],
+        );
+        if (
+          settingsRes &&
+          typeof settingsRes.picMaxActiveAssignments === "number"
+        ) {
+          setSettings(settingsRes);
+        }
+
+        setAccessDenied(denied);
+        setError(null);
+        setLastSyncedAt(new Date());
+        if (summaryRes && typeof summaryRes.active === "number") {
+          // Summary endpoint is authoritative for KPI counts when available.
+          setApplications((prev) => prev);
+        }
+      } catch (err) {
+        setError(err?.message || "Gagal memuat data dari server.");
+      } finally {
         setLoading(false);
-        return;
+        setRefreshing(false);
+        inFlight.current = null;
       }
-      if (inFlight.current) return inFlight.current;
+    })();
 
-      if (!silent) setRefreshing(true);
-
-      const denied = [];
-
-      async function optional(label, promise, fallback) {
-        try {
-          const value = await promise;
-          return value ?? fallback;
-        } catch (err) {
-          if (err?.statusCode === 403 || err?.statusCode === 401) {
-            denied.push(label);
-            return fallback;
-          }
-          throw err;
-        }
-      }
-
-      const task = (async () => {
-        try {
-          const [unitList, appList, summaryRes] = await Promise.all([
-            applicationsApi.listUnits(),
-            applicationsApi.listApplications({ includeRejected: true }),
-            applicationsApi.getSummary().catch(() => null)
-          ]);
-
-          setUnits(Array.isArray(unitList) ? unitList : []);
-          setApplications(Array.isArray(appList) ? appList : []);
-
-          const [userList, notifList, auditList, slaList, holidayList, settingsRes] =
-            await Promise.all([
-              optional('users', adminApi.listUsers(), []),
-              optional('notifications', notificationsApi.list(), []),
-              optional('audit', auditApi.listAuditLogs(), []),
-              optional('sla', adminApi.getSlaConfigs(), []),
-              optional('holidays', adminApi.listHolidays(), []),
-              optional('settings', adminApi.getSettings(), null)
-            ]);
-
-          setUsers(Array.isArray(userList) ? userList : []);
-          setNotifications(Array.isArray(notifList) ? notifList.map(mapNotification) : []);
-          setAuditLogs(Array.isArray(auditList) ? auditList.map(mapAudit) : []);
-          setSlaConfigs(
-            Array.isArray(slaList)
-              ? slaList.map((row) => ({
-                  stageCode: row.stageCode,
-                  stage: row.stageOrder,
-                  name: row.stageName,
-                  target: row.targetBusinessDays,
-                  warn: row.warningThresholdDays,
-                  escalateToRole: row.escalateToRole || null,
-                  publicStepCode: row.publicStepCode,
-                  publicStepName: row.publicStepName
-                }))
-              : []
-          );
-          setHolidays(
-            Array.isArray(holidayList)
-              ? holidayList.map((h) => ({
-                  holidayDate: h.holidayDate,
-                  date: formatDate(h.holidayDate),
-                  label: h.description
-                }))
-              : []
-          );
-          if (settingsRes && typeof settingsRes.picMaxActiveAssignments === 'number') {
-            setSettings(settingsRes);
-          }
-
-          setAccessDenied(denied);
-          setError(null);
-          setLastSyncedAt(new Date());
-          if (summaryRes && typeof summaryRes.active === 'number') {
-            // Summary endpoint is authoritative for KPI counts when available.
-            setApplications((prev) => prev);
-          }
-        } catch (err) {
-          setError(err?.message || 'Gagal memuat data dari server.');
-        } finally {
-          setLoading(false);
-          setRefreshing(false);
-          inFlight.current = null;
-        }
-      })();
-
-      inFlight.current = task;
-      return task;
-    },
-    []
-  );
+    inFlight.current = task;
+    return task;
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -349,7 +374,7 @@ export function HcdProvider({ children }) {
         null
       );
     },
-    [submissions]
+    [submissions],
   );
 
   const getSubmission = useCallback(
@@ -359,7 +384,7 @@ export function HcdProvider({ children }) {
       const dto = await applicationsApi.getApplication(idOrSlugOrNo);
       return mapApplication(dto, { unitsById, usersById });
     },
-    [findSubmission, unitsById, usersById]
+    [findSubmission, unitsById, usersById],
   );
 
   // -------------------------------------------------------------------------
@@ -368,7 +393,7 @@ export function HcdProvider({ children }) {
 
   const resolveId = useCallback(
     (idOrSlugOrNo) => findSubmission(idOrSlugOrNo)?.id || idOrSlugOrNo,
-    [findSubmission]
+    [findSubmission],
   );
 
   const transition = useCallback(
@@ -378,7 +403,7 @@ export function HcdProvider({ children }) {
       await refresh({ silent: true });
       return result;
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   const patchApplication = useCallback(
@@ -388,7 +413,7 @@ export function HcdProvider({ children }) {
       await refresh({ silent: true });
       return result;
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   const createApplication = useCallback(
@@ -397,7 +422,7 @@ export function HcdProvider({ children }) {
       await refresh({ silent: true });
       return created;
     },
-    [refresh]
+    [refresh],
   );
 
   const submitApplication = useCallback(
@@ -407,7 +432,7 @@ export function HcdProvider({ children }) {
       await refresh({ silent: true });
       return result;
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   const reopenApplication = useCallback(
@@ -417,7 +442,7 @@ export function HcdProvider({ children }) {
       await refresh({ silent: true });
       return result;
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   const addNote = useCallback(
@@ -426,117 +451,125 @@ export function HcdProvider({ children }) {
       const result = await applicationsApi.addNote(id, body);
       return result;
     },
-    [resolveId]
+    [resolveId],
   );
 
   const listNotes = useCallback(
     (idOrSlugOrNo) => applicationsApi.listNotes(resolveId(idOrSlugOrNo)),
-    [resolveId]
+    [resolveId],
   );
 
   const revealBankAccount = useCallback(
     async (idOrSlugOrNo) => {
-      const res = await applicationsApi.revealBankAccount(resolveId(idOrSlugOrNo));
+      const res = await applicationsApi.revealBankAccount(
+        resolveId(idOrSlugOrNo),
+      );
       return res?.accountNumber || null;
     },
-    [resolveId]
+    [resolveId],
   );
 
   const uploadDocument = useCallback(
-    async (idOrSlugOrNo, file, category = 'SURAT') => {
+    async (idOrSlugOrNo, file, category = "SURAT") => {
       const res = await applicationsApi.uploadDocument(
         resolveId(idOrSlugOrNo),
         file,
         file.name,
-        category
+        category,
       );
       await refresh({ silent: true });
       return res;
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   const downloadDocument = useCallback(
     async (idOrSlugOrNo, documentId) => {
-      const res = await applicationsApi.getDocumentDownloadUrl(resolveId(idOrSlugOrNo), documentId);
+      const res = await applicationsApi.getDocumentDownloadUrl(
+        resolveId(idOrSlugOrNo),
+        documentId,
+      );
       return res;
     },
-    [resolveId]
+    [resolveId],
   );
 
   const exportReport = useCallback(
     (params) => reportsApi.exportApplications(params),
-    []
+    [],
   );
 
   // ---- Stage-specific actions (exactly the documented transition bodies) ----
 
   const dispatchUnit = useCallback(
-    (idOrSlugOrNo, unitId) => transition(idOrSlugOrNo, { action: 'ROUTE_UNIT', unitId }),
-    [transition]
+    (idOrSlugOrNo, unitId) =>
+      transition(idOrSlugOrNo, { action: "ROUTE_UNIT", unitId }),
+    [transition],
   );
 
   const assignPic = useCallback(
-    (idOrSlugOrNo, picUserId) => transition(idOrSlugOrNo, { action: 'ASSIGN_PIC', picUserId }),
-    [transition]
+    (idOrSlugOrNo, picUserId) =>
+      transition(idOrSlugOrNo, { action: "ASSIGN_PIC", picUserId }),
+    [transition],
   );
 
   const submitAssessment = useCallback(
     (idOrSlugOrNo, { score, programCategoryId } = {}) => {
-      const payload = { action: 'SUBMIT_ASSESSMENT' };
-      if (score !== undefined && score !== null && score !== '') {
+      const payload = { action: "SUBMIT_ASSESSMENT" };
+      if (score !== undefined && score !== null && score !== "") {
         payload.score = Number(score);
       }
       if (programCategoryId) payload.programCategoryId = programCategoryId;
       return transition(idOrSlugOrNo, payload);
     },
-    [transition]
+    [transition],
   );
 
   const reviewAssessment = useCallback(
     (idOrSlugOrNo, decision, extra = {}) =>
       transition(idOrSlugOrNo, {
-        action: 'REVIEW_ASSESSMENT',
+        action: "REVIEW_ASSESSMENT",
         decision,
-        ...extra
+        ...extra,
       }),
-    [transition]
+    [transition],
   );
 
   const reviewRisk = useCallback(
-    (idOrSlugOrNo, decision) => transition(idOrSlugOrNo, { action: 'REVIEW_RISK', decision }),
-    [transition]
+    (idOrSlugOrNo, decision) =>
+      transition(idOrSlugOrNo, { action: "REVIEW_RISK", decision }),
+    [transition],
   );
 
   const forwardToBoard = useCallback(
-    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: 'FORWARD_TO_BOARD' }),
-    [transition]
+    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: "FORWARD_TO_BOARD" }),
+    [transition],
   );
 
   const boardDecide = useCallback(
     (idOrSlugOrNo, decision, extra = {}) =>
-      transition(idOrSlugOrNo, { action: 'BOARD_DECIDE', decision, ...extra }),
-    [transition]
+      transition(idOrSlugOrNo, { action: "BOARD_DECIDE", decision, ...extra }),
+    [transition],
   );
 
   const uploadDocs = useCallback(
-    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: 'UPLOAD_DOCS' }),
-    [transition]
+    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: "UPLOAD_DOCS" }),
+    [transition],
   );
 
   const verifyDocs = useCallback(
-    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: 'VERIFY_DOCS' }),
-    [transition]
+    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: "VERIFY_DOCS" }),
+    [transition],
   );
 
   const handOffFsg = useCallback(
-    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: 'HAND_OFF_FSG' }),
-    [transition]
+    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: "HAND_OFF_FSG" }),
+    [transition],
   );
 
   const markDisbursed = useCallback(
-    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: 'MARK_DISBURSED' }),
-    [transition]
+    (idOrSlugOrNo) => transition(idOrSlugOrNo, { action: "MARK_DISBURSED" }),
+    [transition],
   );
 
   const rejectApplication = useCallback(
@@ -544,35 +577,36 @@ export function HcdProvider({ children }) {
       transition(idOrSlugOrNo, {
         action,
         rejectionReasonCode,
-        rejectionNotes
+        rejectionNotes,
       }),
-    [transition]
+    [transition],
   );
 
   const stageOverride = useCallback(
     async (idOrSlugOrNo, stageOrder, reason) => {
-      await applicationsApi.stageOverride(resolveId(idOrSlugOrNo), stageCodeFromOrder(stageOrder), reason);
+      await applicationsApi.stageOverride(
+        resolveId(idOrSlugOrNo),
+        stageCodeFromOrder(stageOrder),
+        reason,
+      );
       await refresh({ silent: true });
     },
-    [refresh, resolveId]
+    [refresh, resolveId],
   );
 
   // ---- Notifications ----
 
-  const markNotificationRead = useCallback(
-    async (notificationId) => {
-      await notificationsApi.markRead(notificationId);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === notificationId ? { ...n, unread: false } : n))
-      );
-    },
-    []
-  );
+  const markNotificationRead = useCallback(async (notificationId) => {
+    await notificationsApi.markRead(notificationId);
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notificationId ? { ...n, unread: false } : n)),
+    );
+  }, []);
 
   const markAllNotificationsRead = useCallback(async () => {
     const unread = notifications.filter((n) => n.unread);
     await Promise.all(
-      unread.map((n) => notificationsApi.markRead(n.id).catch(() => null))
+      unread.map((n) => notificationsApi.markRead(n.id).catch(() => null)),
     );
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   }, [notifications]);
@@ -584,7 +618,7 @@ export function HcdProvider({ children }) {
       await adminApi.addHoliday(holidayDate, description);
       await refresh({ silent: true });
     },
-    [refresh]
+    [refresh],
   );
 
   const deleteHoliday = useCallback(
@@ -592,7 +626,7 @@ export function HcdProvider({ children }) {
       await adminApi.deleteHoliday(holidayDate);
       await refresh({ silent: true });
     },
-    [refresh]
+    [refresh],
   );
 
   const saveSlaConfigs = useCallback(
@@ -600,17 +634,14 @@ export function HcdProvider({ children }) {
       await adminApi.updateSlaConfigs(stages);
       await refresh({ silent: true });
     },
-    [refresh]
+    [refresh],
   );
 
-  const updateAppSettings = useCallback(
-    async (payload) => {
-      const res = await adminApi.updateSettings(payload);
-      if (res) setSettings(res);
-      return res;
-    },
-    []
-  );
+  const updateAppSettings = useCallback(async (payload) => {
+    const res = await adminApi.updateSettings(payload);
+    if (res) setSettings(res);
+    return res;
+  }, []);
 
   // ---- Users / PIC helpers ----
 
@@ -628,12 +659,16 @@ export function HcdProvider({ children }) {
   }, []);
 
   const editSubmissionByDbg = useCallback(
-    async (idOrSlugOrNo, updates = {}, actorName = 'Tim DBG') => {
+    async (idOrSlugOrNo, updates = {}, actorName = "Tim DBG") => {
       const current = findSubmission(idOrSlugOrNo);
       const payload = {};
       if (updates.applicant) payload.applicantName = updates.applicant;
-      if (updates.amount !== undefined && updates.amount !== null && updates.amount !== '') {
-        const numeric = Number(String(updates.amount).replace(/[^0-9]/g, ''));
+      if (
+        updates.amount !== undefined &&
+        updates.amount !== null &&
+        updates.amount !== ""
+      ) {
+        const numeric = Number(String(updates.amount).replace(/[^0-9]/g, ""));
         if (numeric) payload.requestedAmount = numeric;
       }
       if (updates.subject) payload.subject = updates.subject;
@@ -641,127 +676,142 @@ export function HcdProvider({ children }) {
       if (current?.unitId) payload.unitId = payload.unitId || current.unitId;
 
       if (Object.keys(payload).length) {
-        await applicationsApi.updateApplication(resolveId(idOrSlugOrNo), payload);
+        await applicationsApi.updateApplication(
+          resolveId(idOrSlugOrNo),
+          payload,
+        );
       }
       if (updates.reason) {
         await applicationsApi.addNote(
           resolveId(idOrSlugOrNo),
-          `Koreksi data oleh ${actorName}: ${updates.reason}`
+          `Koreksi data oleh ${actorName}: ${updates.reason}`,
         );
       }
       await refresh({ silent: true });
     },
-    [findSubmission, refresh, resolveId]
+    [findSubmission, refresh, resolveId],
   );
 
   // ---- Backwards-compatible action names used by older screens ----
 
   const approveAsmenToDbg = useCallback(
-    (idOrSlugOrNo, actorName = 'Asmen Unit', disbursementNo) =>
-      reviewAssessment(idOrSlugOrNo, 'APPROVED', {
-        disbursementNo: disbursementNo || `SALUR-${Date.now().toString().slice(-4)}`
+    (idOrSlugOrNo, actorName = "Asmen Unit", disbursementNo) =>
+      reviewAssessment(idOrSlugOrNo, "APPROVED", {
+        disbursementNo:
+          disbursementNo || `SALUR-${Date.now().toString().slice(-4)}`,
       }),
-    [reviewAssessment]
+    [reviewAssessment],
   );
 
   const requestPicRevision = useCallback(
-    async (idOrSlugOrNo, actorName = 'Asmen Unit', reason = 'Lengkapi berkas asesmen.') => {
+    async (
+      idOrSlugOrNo,
+      actorName = "Asmen Unit",
+      reason = "Lengkapi berkas asesmen.",
+    ) => {
       const row = findSubmission(idOrSlugOrNo);
       if (row?.stage === 10) {
         return verifyDocs(idOrSlugOrNo);
       }
-      return reviewAssessment(idOrSlugOrNo, 'REVISION');
+      return reviewAssessment(idOrSlugOrNo, "REVISION");
     },
-    [findSubmission, reviewAssessment, verifyDocs]
+    [findSubmission, reviewAssessment, verifyDocs],
   );
 
   const rejectSubmission = useCallback(
-    async (idOrSlugOrNo, actorName = 'Staf HCD', reason = 'Persyaratan tidak terpenuhi.', reasonCode) => {
+    async (
+      idOrSlugOrNo,
+      actorName = "Staf HCD",
+      reason = "Persyaratan tidak terpenuhi.",
+      reasonCode,
+    ) => {
       const row = findSubmission(idOrSlugOrNo);
       const stage = row?.stage || 1;
-      const notes = reason?.trim() || 'Persyaratan administrasi tidak terpenuhi.';
+      const notes =
+        reason?.trim() || "Persyaratan administrasi tidak terpenuhi.";
       if (stage === 8) {
-        return boardDecide(idOrSlugOrNo, 'REJECTED', {
-          rejectionReasonCode: reasonCode || 'BOARD_REJECTED',
-          rejectionNotes: notes
+        return boardDecide(idOrSlugOrNo, "REJECTED", {
+          rejectionReasonCode: reasonCode || "BOARD_REJECTED",
+          rejectionNotes: notes,
         });
       }
       if (stage === 6) {
-        return reviewAssessment(idOrSlugOrNo, 'REJECTED', {
-          rejectionReasonCode: reasonCode || 'SYARAT_TIDAK_TERPENUHI',
-          rejectionNotes: notes
+        return reviewAssessment(idOrSlugOrNo, "REJECTED", {
+          rejectionReasonCode: reasonCode || "SYARAT_TIDAK_TERPENUHI",
+          rejectionNotes: notes,
         });
       }
       return rejectApplication(idOrSlugOrNo, {
-        action: 'REJECT',
-        rejectionReasonCode: reasonCode || 'SYARAT_TIDAK_TERPENUHI',
-        rejectionNotes: notes
+        action: "REJECT",
+        rejectionReasonCode: reasonCode || "SYARAT_TIDAK_TERPENUHI",
+        rejectionNotes: notes,
       });
     },
-    [boardDecide, findSubmission, rejectApplication, reviewAssessment]
+    [boardDecide, findSubmission, rejectApplication, reviewAssessment],
   );
 
   const reopenSubmission = useCallback(
     (idOrSlugOrNo, actorName, reason) =>
-      reopenApplication(idOrSlugOrNo, reason || 'Dokumen dilengkapi.'),
-    [reopenApplication]
+      reopenApplication(idOrSlugOrNo, reason || "Dokumen dilengkapi."),
+    [reopenApplication],
   );
 
   const handoffToFsg = useCallback(
     (idOrSlugOrNo) => handOffFsg(idOrSlugOrNo),
-    [handOffFsg]
+    [handOffFsg],
   );
 
   const updateFsgStatus = useCallback(
     async (idOrSlugOrNo, nextStatus) => {
-      if (nextStatus === 'HANDED_OFF') return handOffFsg(idOrSlugOrNo);
-      if (nextStatus === 'PAID') return markDisbursed(idOrSlugOrNo);
+      if (nextStatus === "HANDED_OFF") return handOffFsg(idOrSlugOrNo);
+      if (nextStatus === "PAID") return markDisbursed(idOrSlugOrNo);
       return null;
     },
-    [handOffFsg, markDisbursed]
+    [handOffFsg, markDisbursed],
   );
 
   const uploadSubmissionDocument = useCallback(
-    (idOrSlugOrNo, file, category = 'SURAT') => uploadDocument(idOrSlugOrNo, file, category),
-    [uploadDocument]
+    (idOrSlugOrNo, file, category = "SURAT") =>
+      uploadDocument(idOrSlugOrNo, file, category),
+    [uploadDocument],
   );
 
   const downloadSubmissionDocument = useCallback(
     async (idOrSlugOrNo, documentId) => {
       const res = await downloadDocument(idOrSlugOrNo, documentId);
       if (res?.url) {
-        const target = res.url.startsWith('/') ? res.url : res.url;
-        window.open(target, '_blank', 'noopener,noreferrer');
+        const target = res.url.startsWith("/") ? res.url : res.url;
+        window.open(target, "_blank", "noopener,noreferrer");
       }
       return res;
     },
-    [downloadDocument]
+    [downloadDocument],
   );
 
   const picCandidates = useMemo(() => {
     const max = Number(settings.picMaxActiveAssignments) || 6;
     return users
       .filter((u) => u.isActive !== false)
-      .filter((u) => (u.roleCodes || []).includes('PIC_ASESMEN'))
+      .filter((u) => (u.roleCodes || []).includes("PIC_ASESMEN"))
       .map((u) => {
         const load = submissions.filter(
           (s) =>
             s.assignedPicId === u.id &&
-            s.recordStatus === 'ACTIVE' &&
+            s.recordStatus === "ACTIVE" &&
             s.stage >= 4 &&
             s.stage <= 10 &&
-            !s.isCompleted
+            !s.isCompleted,
         ).length;
         return {
           id: u.id,
           name: u.fullName,
           email: u.email,
           unitId: u.unitId || null,
-          availabilityStatus: u.availabilityStatus || 'ACTIVE',
+          availabilityStatus: u.availabilityStatus || "ACTIVE",
           activeAssignments: load,
           capacity: max,
           atCapacity: load >= max,
-          available: u.availabilityStatus !== 'ON_LEAVE' && load < max
+          available: u.availabilityStatus !== "ON_LEAVE" && load < max,
         };
       })
       .sort((a, b) => a.activeAssignments - b.activeAssignments);
@@ -842,7 +892,7 @@ export function HcdProvider({ children }) {
     handoffToFsg,
     updateFsgStatus,
     uploadSubmissionDocument,
-    downloadSubmissionDocument
+    downloadSubmissionDocument,
   };
 
   return <HcdContext.Provider value={value}>{children}</HcdContext.Provider>;
@@ -851,7 +901,7 @@ export function HcdProvider({ children }) {
 export function useHcd() {
   const ctx = useContext(HcdContext);
   if (!ctx) {
-    throw new Error('useHcd must be used inside HcdProvider');
+    throw new Error("useHcd must be used inside HcdProvider");
   }
   return ctx;
 }
