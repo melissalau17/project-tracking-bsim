@@ -31,7 +31,7 @@ function todayIso() {
 export default function CatatSuratPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { createApplication, submitApplication, transition, units, loadUnits, refresh } = useHcd();
+  const { createApplication, submitApplication, transition, addNote, units, loadUnits, refresh } = useHcd();
 
   const savedDraft = loadInitialDraft();
   const canCreate = hasAnyRole(user, ['ADMIN_BSIM']);
@@ -70,6 +70,7 @@ export default function CatatSuratPage() {
     letterDate: savedDraft?.letterDate || todayIso(),
     receivedDate: savedDraft?.receivedDate || todayIso(),
     receivedChannel: savedDraft?.receivedChannel || 'EMAIL',
+    referenceName: savedDraft?.referenceName || '',
     subject: savedDraft?.subject || '',
     requestedAmount: savedDraft?.requestedAmount || '',
     unitId: savedDraft?.unitId || ''
@@ -146,6 +147,9 @@ export default function CatatSuratPage() {
     setBusy(true);
     try {
       const created = await createApplication(buildPayload());
+      if (form.referenceName.trim()) {
+        await addNote(created.id, `Nama Referensi: ${form.referenceName.trim()}`).catch(() => {});
+      }
       showToast(`Draft tersimpan di server (${String(created?.id || '').slice(0, 8)}…).`);
     } catch (err) {
       setErrorMsg(err?.message || 'Gagal menyimpan draft ke server.');
@@ -169,6 +173,9 @@ export default function CatatSuratPage() {
     setBusy(true);
     try {
       const created = await createApplication(buildPayload());
+      if (form.referenceName.trim()) {
+        await addNote(created.id, `Nama Referensi: ${form.referenceName.trim()}`).catch(() => {});
+      }
       const submitted = await submitApplication(created.id);
 
       if (rejectEarlyMode && rejectReason.trim()) {
@@ -342,23 +349,36 @@ export default function CatatSuratPage() {
           </label>
         </div>
 
-        <label className="catat-field">
-          <span className="catat-label">Diterima Melalui *</span>
-          <div className="catat-select-wrap">
-            <select
+        <div className="catat-row-2">
+          <label className="catat-field">
+            <span className="catat-label">Diterima Melalui *</span>
+            <div className="catat-select-wrap">
+              <select
+                className="catat-input"
+                value={form.receivedChannel}
+                onChange={(e) => update('receivedChannel', e.target.value)}
+              >
+                {CHANNELS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} className="catat-select-chevron" />
+            </div>
+          </label>
+
+          <label className="catat-field">
+            <span className="catat-label">Nama Referensi</span>
+            <input
+              type="text"
               className="catat-input"
-              value={form.receivedChannel}
-              onChange={(e) => update('receivedChannel', e.target.value)}
-            >
-              {CHANNELS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={15} className="catat-select-chevron" />
-          </div>
-        </label>
+              value={form.referenceName}
+              onChange={(e) => update('referenceName', e.target.value)}
+              placeholder="Contoh: Nama perekomendasi / pihak perujuk"
+            />
+          </label>
+        </div>
 
         <h2 className="catat-sec-heading only-desktop-block">
           2. Keperluan Bantuan &amp; Perkiraan Nominal
