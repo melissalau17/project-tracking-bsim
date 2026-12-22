@@ -527,6 +527,8 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
     applicantName: row.applicantName || '',
     applicantLetterNo: row.applicantLetterNo || '',
     applicantPhone: row.applicantPhone || '',
+    applicantAddress: row.applicantAddress || '',
+    documentsComplete: Boolean(row.documentsComplete),
     applicantEmail: row.applicantEmail || '',
     subject: row.subject === '—' ? '' : row.subject || '',
     requestedAmount: row.requestedAmount || 0,
@@ -565,6 +567,8 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
         applicantName: form.applicantName.trim(),
         applicantLetterNo: form.applicantLetterNo.trim() || null,
         applicantPhone: form.applicantPhone.trim() || null,
+        applicantAddress: form.applicantAddress.trim() || null,
+        documentsComplete: Boolean(form.documentsComplete),
         applicantEmail: form.applicantEmail.trim(),
         subject: form.subject.trim(),
         requestedAmount: amount,
@@ -721,6 +725,29 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             disabled={!canEdit}
             placeholder="Nama perekomendasi / pihak perujuk"
           />
+        </label>
+
+        <label className="modal-field">
+          <span>Alamat pemohon</span>
+          <input
+            type="text"
+            value={form.applicantAddress}
+            onChange={(e) => update('applicantAddress', e.target.value)}
+            disabled={!canEdit}
+            placeholder="Alamat lembaga / pemohon"
+          />
+        </label>
+
+        <label className="modal-field">
+          <span>Dokumen lengkap</span>
+          <select
+            value={form.documentsComplete ? 'yes' : 'no'}
+            onChange={(e) => update('documentsComplete', e.target.value === 'yes')}
+            disabled={!canEdit}
+          >
+            <option value="no">Tidak</option>
+            <option value="yes">Ya</option>
+          </select>
         </label>
 
         <label className="modal-field">
