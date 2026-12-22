@@ -31,7 +31,16 @@ function todayIso() {
 export default function CatatSuratPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { createApplication, submitApplication, transition, units, loadUnits, refresh } = useHcd();
+  const {
+    createApplication,
+    patchApplication,
+    submitApplication,
+    transition,
+    uploadDocument,
+    units,
+    loadUnits,
+    refresh
+  } = useHcd();
 
   const savedDraft = loadInitialDraft();
   const canCreate = hasAnyRole(user, ['ADMIN_BSIM']);
@@ -80,6 +89,8 @@ export default function CatatSuratPage() {
   const [rejectReason, setRejectReason] = useState(savedDraft?.rejectReason || '');
   const [rejectCode, setRejectCode] = useState('SURAT_TIDAK_VALID');
   const [documentsComplete, setDocumentsComplete] = useState(Boolean(savedDraft?.documentsComplete));
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [savedDraftId, setSavedDraftId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -141,6 +152,41 @@ export default function CatatSuratPage() {
     return null;
   }
 
+  function addPendingFiles(fileList) {
+    const next = [];
+    for (const file of Array.from(fileList || [])) {
+      if (file.size > 15 * 1024 * 1024) {
+        setErrorMsg(`Ukuran berkas ${file.name} melebihi 15 MB.`);
+        return;
+      }
+      next.push(file);
+    }
+    if (next.length) {
+      setErrorMsg(null);
+      setPendingFiles((prev) => [...prev, ...next]);
+    }
+  }
+
+  async function persistServerDraft() {
+    const payload = buildPayload();
+    if (savedDraftId) {
+      await patchApplication(savedDraftId, payload);
+      return savedDraftId;
+    }
+    const created = await createApplication(payload);
+    const id = created?.id;
+    if (!id) throw new Error('Server tidak mengembalikan id draft.');
+    setSavedDraftId(id);
+    return id;
+  }
+
+  async function uploadPendingFiles(applicationId) {
+    for (const file of pendingFiles) {
+      await uploadDocument(applicationId, file, 'SURAT');
+    }
+    if (pendingFiles.length) setPendingFiles([]);
+  }
+
   async function handleSaveDraft() {
     setErrorMsg(null);
     persistLocalDraft();
@@ -151,8 +197,9 @@ export default function CatatSuratPage() {
     }
     setBusy(true);
     try {
-      const created = await createApplication(buildPayload());
-      showToast(`Draft tersimpan di server (${String(created?.id || '').slice(0, 8)}…).`);
+      const id = await persistServerDraft();
+      await uploadPendingFiles(id);
+      showToast(`Draft tersimpan di server (${String(id).slice(0, 8)}…).`);
     } catch (err) {
       setErrorMsg(err?.message || 'Gagal menyimpan draft ke server.');
     } finally {
@@ -174,11 +221,12 @@ export default function CatatSuratPage() {
     }
     setBusy(true);
     try {
-      const created = await createApplication(buildPayload());
-      const submitted = await submitApplication(created.id);
+      const draftId = await persistServerDraft();
+      await uploadPendingFiles(draftId);
+      const submitted = await submitApplication(draftId);
 
       if (rejectEarlyMode && rejectReason.trim()) {
-        await transition(created.id, {
+        await transition(draftId, {
           action: 'REJECT',
           rejectionReasonCode: rejectCode,
           rejectionNotes: rejectReason.trim()
@@ -191,7 +239,7 @@ export default function CatatSuratPage() {
       }
 
       // Stage 1 -> 2 so the letter lands in the DBG disposition queue.
-      await transition(created.id, { action: 'RECEIVE_UNIT' });
+      await transition(draftId, { action: 'RECEIVE_UNIT' });
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       showToast(`${submitted.registrationNo} terkirim ke Tim DBG (Tahap 2).`);
       navigate(`/pengajuan/${submitted.registrationNo.replace(/\//g, '-')}`);
@@ -423,6 +471,47 @@ export default function CatatSuratPage() {
             />
           </label>
         </div>
+
+        <h2 className="catat-sec-heading only-desktop-block">
+          3. Unggah Dokumen (opsional)
+        </h2>
+
+        <label className="catat-field">
+          <span className="catat-label">Berkas permohonan</span>
+          <input
+            type="file"
+            className="catat-input catat-file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            multiple
+            onChange={(e) => {
+              addPendingFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <span className="catat-file-hint">
+            PDF/JPG/PNG, maksimal 15 MB per berkas. Boleh dikosongkan.
+          </span>
+        </label>
+
+        {pendingFiles.length ? (
+          <ul className="catat-file-list">
+            {pendingFiles.map((file, index) => (
+              <li key={`${file.name}-${file.size}-${index}`}>
+                <span>
+                  {file.name} • {(file.size / 1024).toFixed(0)} KB
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPendingFiles((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
+                  }
+                >
+                  Hapus
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         <label className="catat-checkbox-row">
           <input
