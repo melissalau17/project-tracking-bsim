@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, Bell, Plus, Menu, ChevronDown, Clock, LogOut, X, User } from 'lucide-react';
 import Sidebar from './Sidebar';
 import MobileBottomNav from './MobileBottomNav';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
+import { useAccess } from '../context/AccessContext';
 import { useHcd } from '../context/HcdContext';
 import { fromSubmissionSlug, toSubmissionSlug } from '../lib/hcd';
 import '../styles/dashboard.css';
 
 export default function AppShell() {
   const { user, logout } = useAuth();
+  const { ready, canOpen } = useAccess();
   const { notifications, markNotificationRead } = useHcd();
   const navigate = useNavigate();
   const location = useLocation();
@@ -153,16 +155,17 @@ export default function AppShell() {
               <Search size={17} />
             </button>
 
-            {/* Primary CTA: + Input Surat */}
-            <button
-              type="button"
-              className="topbar-cta-btn"
-              onClick={() => navigate('/catat-surat')}
-            >
-              <Plus size={16} />
-              <span className="cta-label-desktop">Input Surat</span>
-              <span className="cta-label-tablet">Catat</span>
-            </button>
+            {canOpen('/catat-surat') ? (
+              <button
+                type="button"
+                className="topbar-cta-btn"
+                onClick={() => navigate('/catat-surat')}
+              >
+                <Plus size={16} />
+                <span className="cta-label-desktop">Input Surat</span>
+                <span className="cta-label-tablet">Catat</span>
+              </button>
+            ) : null}
 
             {/* Notifications */}
             <div className="popover-anchor">
@@ -361,7 +364,16 @@ export default function AppShell() {
         ) : null}
 
         <div className="shell-content">
-          <Outlet context={{ globalSearch, setGlobalSearch }} />
+          {!ready ? (
+            <div className="app-boot-screen" role="status" aria-live="polite">
+              <div className="app-boot-spinner" aria-hidden="true" />
+              <p>Memuat izin peran…</p>
+            </div>
+          ) : !canOpen(location.pathname) ? (
+            <Navigate to="/403" replace />
+          ) : (
+            <Outlet context={{ globalSearch, setGlobalSearch }} />
+          )}
         </div>
       </div>
 
