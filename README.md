@@ -12,11 +12,11 @@ verification, and FSG hand-off.
 
 ## 1. Prerequisites
 
-| Tool | Version | Check |
-| --- | --- | --- |
-| Node.js | **20 or 22 LTS** (repo pins 22 in `.nvmrc`) | `node -v` |
-| npm | 10+ | `npm -v` |
-| Git | any recent | `git --version` |
+| Tool    | Version                                     | Check           |
+| ------- | ------------------------------------------- | --------------- |
+| Node.js | **20 or 22 LTS** (repo pins 22 in `.nvmrc`) | `node -v`       |
+| npm     | 10+                                         | `npm -v`        |
+| Git     | any recent                                  | `git --version` |
 
 Optional but recommended: [nvm](https://github.com/nvm-sh/nvm) (macOS/Linux) or
 [nvm-windows](https://github.com/coreybutler/nvm-windows) to match the pinned Node version.
@@ -57,29 +57,29 @@ If `npm ci` fails on an old npm, use `npm install` instead.
 All variables are read at build time and **must** be prefixed with `VITE_`. They live in `.env`
 (never committed). Start from `.env.example`.
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `VITE_API_BASE_URL` | yes | `https://hcd-dev.hearme-foundation.org/` | Backend base URL (no `/api/v1` suffix; the app appends it) |
-| `VITE_USE_PROXY` | yes | `true` | In dev, route `/api/*` through the Vite proxy to avoid CORS and make the httpOnly `refresh_token` cookie work |
-| `VITE_BYPASS_AUTH` | no | `false` | **Local QA only.** Skips the login form (see §6). Ignored by production builds |
-| `VITE_BYPASS_EMAIL` | no | — | Account used by the QA bypass |
-| `VITE_BYPASS_PASSWORD` | no | — | Password used by the QA bypass |
+| Variable               | Required | Default                                  | Purpose                                                                                                       |
+| ---------------------- | -------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`    | yes      | `https://hcd-dev.hearme-foundation.org/` | Backend base URL (no `/api/v1` suffix; the app appends it)                                                    |
+| `VITE_USE_PROXY`       | yes      | `true`                                   | In dev, route `/api/*` through the Vite proxy to avoid CORS and make the httpOnly `refresh_token` cookie work |
+| `VITE_BYPASS_AUTH`     | no       | `false`                                  | **Local QA only.** Skips the login form (see §6). Ignored by production builds                                |
+| `VITE_BYPASS_EMAIL`    | no       | —                                        | Account used by the QA bypass                                                                                 |
+| `VITE_BYPASS_PASSWORD` | no       | —                                        | Password used by the QA bypass                                                                                |
 
 ### Environments
 
-| Env | File | Notes |
-| --- | --- | --- |
-| Local dev | `.env` | Uses the dev API through the proxy |
+| Env              | File                         | Notes                                                                                                                           |
+| ---------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Local dev        | `.env`                       | Uses the dev API through the proxy                                                                                              |
 | Production build | `.env.production` (optional) | If absent, the defaults in `vite.config.js` apply. Set `VITE_USE_PROXY=false` so the browser calls `VITE_API_BASE_URL` directly |
 
 ---
 
 ## 4. Available scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server with HMR on `http://localhost:5173` (also exposed on your LAN IP) |
-| `npm run build` | Production build into `dist/` |
+| Command           | What it does                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run dev`     | Dev server with HMR on `http://localhost:5173` (also exposed on your LAN IP)                       |
+| `npm run build`   | Production build into `dist/`                                                                      |
 | `npm run preview` | Serve the built `dist/` on `http://localhost:4173` — use this to verify a production build locally |
 
 There is no lint or test script configured yet.
@@ -95,7 +95,7 @@ The dev server already binds to all interfaces (`server.host: true`).
 1. Find your computer's LAN IP:
    - macOS: `ipconfig getifaddr en0`
    - Linux: `hostname -I | awk '{print $1}'`
-   - Windows: `ipconfig` → *IPv4 Address*
+   - Windows: `ipconfig` → _IPv4 Address_
 2. Start the server: `npm run dev`
 3. On the phone, open `http://<LAN-IP>:5173` (e.g. `http://192.168.1.24:5173`)
 
@@ -198,28 +198,28 @@ call its actions. `src/services/api.js` holds every endpoint, grouped as `authAp
 
 ## 9. Routes
 
-| Route | Page | Purpose |
-| --- | --- | --- |
-| `/login` | LoginPage | Email/password + Microsoft SSO |
-| `/reset-password` | ResetPasswordPage | Forgot / reset password |
-| `/dashboard` | DashboardPage | KPIs, task queue, recent letters |
-| `/pengajuan`, `/pengajuan/:slug` | SubmissionDetailPage | Detail, timeline, per-stage actions, notes, documents |
-| `/tugas` | TugasArsipPage | Task queue + archive, filtered by stage |
-| `/catat-surat` | CatatSuratPage | Record an incoming letter |
-| `/disposisi-dbg` | DisposisiDbgPage | DBG disposition |
-| `/unit-cag-crg` | UnitCagCrgPage | Unit CAG/CRG view |
-| `/asesmen` | AsesmenReviewPage | T4–T6 assessment & review |
-| `/review-risiko` | ReviewRisikoPage | T7 risk review |
-| `/direksi-berkas` | DireksiBerkasPage | T8 board decision + T9/T10 documents |
-| `/review-fsg` | ReviewFsgPage | FSG hand-off |
-| `/laporan` | LaporanPage | Executive report + export |
-| `/notifikasi` | NotifikasiPage | Notification center |
-| `/profil` | ProfilPage | Staff profile, leave, delegate |
-| `/users` | UserManagementPage | Users, RBAC matrix, SLA setup |
-| `/audit-log` | AuditLogPage | Audit trail |
-| `/sla-email` | SlaEmailPage | SLA configs, holidays, notification templates |
-| `/error-pages`, `/403`, `/404`, `/session-timeout` | ErrorPagesPage | Error states |
-| `/portal-publik` | PortalPublikPage | **Public** tracking lookup — no login required |
+| Route                                              | Page                 | Purpose                                               |
+| -------------------------------------------------- | -------------------- | ----------------------------------------------------- |
+| `/login`                                           | LoginPage            | Email/password + Microsoft SSO                        |
+| `/reset-password`                                  | ResetPasswordPage    | Forgot / reset password                               |
+| `/dashboard`                                       | DashboardPage        | KPIs, task queue, recent letters                      |
+| `/pengajuan`, `/pengajuan/:slug`                   | SubmissionDetailPage | Detail, timeline, per-stage actions, notes, documents |
+| `/tugas`                                           | TugasArsipPage       | Task queue + archive, filtered by stage               |
+| `/catat-surat`                                     | CatatSuratPage       | Record an incoming letter                             |
+| `/disposisi-dbg`                                   | DisposisiDbgPage     | DBG disposition                                       |
+| `/unit-cag-crg`                                    | UnitCagCrgPage       | Unit CAG/CRG view                                     |
+| `/asesmen`                                         | AsesmenReviewPage    | T4–T6 assessment & review                             |
+| `/review-risiko`                                   | ReviewRisikoPage     | T7 risk review                                        |
+| `/direksi-berkas`                                  | DireksiBerkasPage    | T8 board decision + T9/T10 documents                  |
+| `/review-fsg`                                      | ReviewFsgPage        | FSG hand-off                                          |
+| `/laporan`                                         | LaporanPage          | Executive report + export                             |
+| `/notifikasi`                                      | NotifikasiPage       | Notification center                                   |
+| `/profil`                                          | ProfilPage           | Staff profile, leave, delegate                        |
+| `/users`                                           | UserManagementPage   | Users, RBAC matrix, SLA setup                         |
+| `/audit-log`                                       | AuditLogPage         | Audit trail                                           |
+| `/sla-email`                                       | SlaEmailPage         | SLA configs, holidays, notification templates         |
+| `/error-pages`, `/403`, `/404`, `/session-timeout` | ErrorPagesPage       | Error states                                          |
+| `/portal-publik`                                   | PortalPublikPage     | **Public** tracking lookup — no login required        |
 
 ---
 
@@ -227,18 +227,18 @@ call its actions. `src/services/api.js` holds every endpoint, grouped as `authAp
 
 Ten stages, in order. The current stage decides which action a user may submit.
 
-| # | Stage code | Action | Who |
-| --- | --- | --- | --- |
-| 1 | `STAGE_01_LETTER_INTAKE` | `RECEIVE_UNIT` | Admin BSIM |
-| 2 | `STAGE_02_UNIT_ROUTING` | `ROUTE_UNIT` (`unitId`) | Admin BSIM |
-| 3 | `STAGE_03_PIC_ASSIGNMENT` | `ASSIGN_PIC` (`picUserId`) | Asmen Unit |
-| 4 | `STAGE_04_UNIT_ASSESSMENT` | `SUBMIT_ASSESSMENT` (**no score**) | PIC Asesmen |
-| 5 | `STAGE_05_ASMEN_REVIEW` | `SUBMIT_ASSESSMENT` (score 0–100 + `programCategoryId`) | Asmen Unit |
-| 6 | `STAGE_06_DBG_ASSESSMENT` | `REVIEW_ASSESSMENT` → `APPROVED` (+ `disbursementNo`) / `REVISION` / `REJECTED`; or `FORWARD_TO_BOARD` when risk review passed | DBG Officer |
-| 7 | `STAGE_07_RISK_REVIEW` | `REVIEW_RISK` → `PASSED` / `RETURNED` (returns to stage 6) | Risk |
-| 8 | `STAGE_08_BOARD_DECISION` | `BOARD_DECIDE` → `APPROVED` (+ `approvedAmount`) / `DEFERRED` / `RETURNED` / `REJECTED` | Direksi |
-| 9 | `STAGE_09_DOC_UPLOAD` | `UPLOAD_DOCS`, then `VERIFY_DOCS` (T10→T9) | Admin BSIM |
-| 10 | `STAGE_10_DOC_REVIEW` | `HAND_OFF_FSG` (stage stays 10, `financeStatus` → `HANDED_OFF`), then `MARK_DISBURSED` | FSG |
+| #   | Stage code                 | Action                                                                                                                         | Who         |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| 1   | `STAGE_01_LETTER_INTAKE`   | `RECEIVE_UNIT`                                                                                                                 | Admin BSIM  |
+| 2   | `STAGE_02_UNIT_ROUTING`    | `ROUTE_UNIT` (`unitId`)                                                                                                        | Admin BSIM  |
+| 3   | `STAGE_03_PIC_ASSIGNMENT`  | `ASSIGN_PIC` (`picUserId`)                                                                                                     | Asmen Unit  |
+| 4   | `STAGE_04_UNIT_ASSESSMENT` | `SUBMIT_ASSESSMENT` (**no score**)                                                                                             | PIC Asesmen |
+| 5   | `STAGE_05_ASMEN_REVIEW`    | `SUBMIT_ASSESSMENT` (score 0–100 + `programCategoryId`)                                                                        | Asmen Unit  |
+| 6   | `STAGE_06_DBG_ASSESSMENT`  | `REVIEW_ASSESSMENT` → `APPROVED` (+ `disbursementNo`) / `REVISION` / `REJECTED`; or `FORWARD_TO_BOARD` when risk review passed | DBG Officer |
+| 7   | `STAGE_07_RISK_REVIEW`     | `REVIEW_RISK` → `PASSED` / `RETURNED` (returns to stage 6)                                                                     | Risk        |
+| 8   | `STAGE_08_BOARD_DECISION`  | `BOARD_DECIDE` → `APPROVED` (+ `approvedAmount`) / `DEFERRED` / `RETURNED` / `REJECTED`                                        | Direksi     |
+| 9   | `STAGE_09_DOC_UPLOAD`      | `UPLOAD_DOCS`, then `VERIFY_DOCS` (T10→T9)                                                                                     | Admin BSIM  |
+| 10  | `STAGE_10_DOC_REVIEW`      | `HAND_OFF_FSG` (stage stays 10, `financeStatus` → `HANDED_OFF`), then `MARK_DISBURSED`                                         | FSG         |
 
 Other transitions: `REJECT` (only at T1/T6/T8) and `POST /applications/:id/reopen`
 (always reopens at stage 5).
@@ -249,17 +249,17 @@ All transitions go through `POST /applications/:id/transitions` with `{ action, 
 
 ## 11. Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| `npm ci` fails | Use `npm install`; confirm `node -v` is 20/22 |
-| Blank page after `npm run dev` | Check the terminal for a Vite error; open `/login` directly |
-| Login returns 401 | Verify the account exists on the dev API; try `curl -X POST <API>/api/v1/auth/login` |
-| API calls fail with CORS | Keep `VITE_USE_PROXY=true` in dev. In production, allow your origin on the backend or reverse-proxy `/api` |
-| Session drops immediately after login | The `refresh_token` cookie needs a same-site origin — use the proxy in dev, same-origin in prod |
-| Deep link 404 on a static host | Add the SPA fallback rewrite to `index.html` (see §5.3) |
-| Phone cannot reach the dev server | Same Wi-Fi, correct LAN IP, and allow Node in the OS firewall |
-| Env change has no effect | Restart `npm run dev`; `VITE_*` values are baked at startup |
-| Login screen never appears | `VITE_BYPASS_AUTH=true` is set — see §6 |
+| Symptom                               | Fix                                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm ci` fails                        | Use `npm install`; confirm `node -v` is 20/22                                                              |
+| Blank page after `npm run dev`        | Check the terminal for a Vite error; open `/login` directly                                                |
+| Login returns 401                     | Verify the account exists on the dev API; try `curl -X POST <API>/api/v1/auth/login`                       |
+| API calls fail with CORS              | Keep `VITE_USE_PROXY=true` in dev. In production, allow your origin on the backend or reverse-proxy `/api` |
+| Session drops immediately after login | The `refresh_token` cookie needs a same-site origin — use the proxy in dev, same-origin in prod            |
+| Deep link 404 on a static host        | Add the SPA fallback rewrite to `index.html` (see §5.3)                                                    |
+| Phone cannot reach the dev server     | Same Wi-Fi, correct LAN IP, and allow Node in the OS firewall                                              |
+| Env change has no effect              | Restart `npm run dev`; `VITE_*` values are baked at startup                                                |
+| Login screen never appears            | `VITE_BYPASS_AUTH=true` is set — see §6                                                                    |
 
 ---
 
