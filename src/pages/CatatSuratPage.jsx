@@ -31,7 +31,7 @@ function todayIso() {
 export default function CatatSuratPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { createApplication, submitApplication, transition, addNote, units, loadUnits, refresh } = useHcd();
+  const { createApplication, submitApplication, transition, units, loadUnits, refresh } = useHcd();
 
   const savedDraft = loadInitialDraft();
   const canCreate = hasAnyRole(user, ['ADMIN_BSIM']);
@@ -110,6 +110,7 @@ export default function CatatSuratPage() {
       letterDate: form.letterDate || undefined,
       receivedDate: form.receivedDate || undefined,
       receivedChannel: form.receivedChannel,
+      referenceName: form.referenceName.trim() || undefined,
       subject: form.subject.trim(),
       requestedAmount: amount || 0,
       unitId: form.unitId || undefined
@@ -147,9 +148,6 @@ export default function CatatSuratPage() {
     setBusy(true);
     try {
       const created = await createApplication(buildPayload());
-      if (form.referenceName.trim()) {
-        await addNote(created.id, `Nama Referensi: ${form.referenceName.trim()}`).catch(() => {});
-      }
       showToast(`Draft tersimpan di server (${String(created?.id || '').slice(0, 8)}…).`);
     } catch (err) {
       setErrorMsg(err?.message || 'Gagal menyimpan draft ke server.');
@@ -173,9 +171,6 @@ export default function CatatSuratPage() {
     setBusy(true);
     try {
       const created = await createApplication(buildPayload());
-      if (form.referenceName.trim()) {
-        await addNote(created.id, `Nama Referensi: ${form.referenceName.trim()}`).catch(() => {});
-      }
       const submitted = await submitApplication(created.id);
 
       if (rejectEarlyMode && rejectReason.trim()) {
