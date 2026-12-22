@@ -139,8 +139,11 @@ async function refreshAccessToken() {
       });
     }
 
-    if (res.status === 401 || res.status === 403) {
+    // Only an expired or revoked refresh token ends the session. A 403 is an
+    // origin/permission failure and must not be treated as refresh expiry.
+    if (res.status === 401) {
       setAccessToken('');
+      onUnauthorizedCallback?.();
       return null;
     }
 
@@ -153,6 +156,8 @@ async function refreshAccessToken() {
       setAccessToken(data.accessToken);
       return data.accessToken;
     }
+    setAccessToken('');
+    onUnauthorizedCallback?.();
     return null;
   })().finally(() => {
     refreshPromise = null;
@@ -223,8 +228,6 @@ async function apiRequest(
         _retried: true
       });
     }
-    setAccessToken('');
-    onUnauthorizedCallback?.();
   }
 
   if (!res.ok) {
