@@ -56,7 +56,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 2px 8px rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.28),
+    0 2px 8px rgba(15, 23, 42, 0.08);
   animation: modal-card-in 160ms ease-out;
 }
 
@@ -127,7 +129,9 @@
   background-color: #f8fafc;
   color: #475569;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .modal-close:hover {
@@ -174,15 +178,30 @@
   font-weight: 500;
   color: #0f172a;
   outline: none;
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
 }
 
 .modal-field input,
-.modal-field select {
+.modal-field select,
+.modal-field .placeholder-select-trigger {
   height: 40px;
   min-height: 40px;
   padding: 0 12px;
   line-height: 1.4;
+}
+
+.modal-field .placeholder-select-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
 }
 
 .modal-field input[type="file"] {
@@ -193,7 +212,8 @@
 
 .modal-field input:focus,
 .modal-field select:focus,
-.modal-field textarea:focus {
+.modal-field textarea:focus,
+.modal-field .placeholder-select-trigger:focus {
   border-color: #0f766e;
   background-color: #ffffff;
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
@@ -201,7 +221,8 @@
 
 .modal-field input:disabled,
 .modal-field select:disabled,
-.modal-field textarea:disabled {
+.modal-field textarea:disabled,
+.modal-field .placeholder-select-trigger:disabled {
   background-color: #f1f5f9;
   color: #94a3b8;
   cursor: not-allowed;
@@ -241,7 +262,10 @@
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
 }
 
 .modal-btn-secondary {
@@ -307,7 +331,10 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .modal-choice:hover {
