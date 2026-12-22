@@ -1,22 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Pencil, Search } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useHcd } from '../context/HcdContext';
-import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
-import Modal from '../components/Modal';
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Pencil,
+  Search,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useHcd } from "../context/HcdContext";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
+import Modal from "../components/Modal";
+import PlaceholderSelect from "../components/PlaceholderSelect";
 import {
   CHANNELS,
   channelLabel,
   formatDate,
   formatRupiah,
   hasAnyRole,
-  isSuperAdmin
-} from '../lib/hcd';
-import '../styles/ops-pages.css';
+  isSuperAdmin,
+  unitOptionLabel,
+} from "../lib/hcd";
+import "../styles/ops-pages.css";
 
 function toDateInput(value) {
-  if (!value) return '';
+  if (!value) return "";
   return String(value).slice(0, 10);
 }
 
@@ -31,24 +43,24 @@ export default function DisposisiDbgPage() {
     dispatchUnit,
     loading,
     error,
-    refresh
+    refresh,
   } = useHcd();
 
-  const [search, setSearch] = useState('');
-  const [chipFilter, setChipFilter] = useState('all');
+  const [search, setSearch] = useState("");
+  const [chipFilter, setChipFilter] = useState("all");
   const [editingRow, setEditingRow] = useState(null);
   const [dispatchRow, setDispatchRow] = useState(null);
-  const [dispatchUnitId, setDispatchUnitId] = useState('');
+  const [dispatchUnitId, setDispatchUnitId] = useState("");
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const canDispatch = hasAnyRole(user, ['DBG_OFFICER']);
-  const canEdit = isSuperAdmin(user) || hasAnyRole(user, ['ADMIN_BSIM']);
+  const canDispatch = hasAnyRole(user, ["DBG_OFFICER"]);
+  const canEdit = isSuperAdmin(user) || hasAnyRole(user, ["ADMIN_BSIM"]);
 
   const rows = useMemo(() => {
     return submissions.filter((s) => {
-      if (s.recordStatus === 'REJECTED') return true;
-      if (s.recordStatus === 'DRAFT') return true;
+      if (s.recordStatus === "REJECTED") return true;
+      if (s.recordStatus === "DRAFT") return true;
       if (s.stage === 2) return true;
       if (s.stage >= 3 && s.stage <= 4) return true;
       return false;
@@ -58,23 +70,34 @@ export default function DisposisiDbgPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => {
-      if (chipFilter === 'pending' && !(row.stage === 2 && row.recordStatus === 'ACTIVE')) return false;
-      if (chipFilter === 'draft' && row.recordStatus !== 'DRAFT') return false;
-      if (chipFilter === 'done' && !(row.stage >= 3 && row.recordStatus === 'ACTIVE')) return false;
-      if (chipFilter === 'overdue' && row.slaStatus !== 'overdue') return false;
+      if (
+        chipFilter === "pending" &&
+        !(row.stage === 2 && row.recordStatus === "ACTIVE")
+      )
+        return false;
+      if (chipFilter === "draft" && row.recordStatus !== "DRAFT") return false;
+      if (
+        chipFilter === "done" &&
+        !(row.stage >= 3 && row.recordStatus === "ACTIVE")
+      )
+        return false;
+      if (chipFilter === "overdue" && row.slaStatus !== "overdue") return false;
       if (!q) return true;
-      const hay = `${row.displayNo} ${row.applicantName} ${row.unitCode || ''} ${row.subject}`;
+      const hay = `${row.displayNo} ${row.applicantName} ${row.unitCode || ""} ${row.subject}`;
       return hay.toLowerCase().includes(q);
     });
   }, [rows, search, chipFilter]);
 
   useEffect(() => {
     if (!dispatchRow) return;
-    const preferred = dispatchRow.unitId || units.find((u) => u.code === 'CAG')?.id || units[0]?.id;
-    setDispatchUnitId(preferred || '');
+    const preferred =
+      dispatchRow.unitId ||
+      units.find((u) => u.code === "CAG")?.id ||
+      units[0]?.id;
+    setDispatchUnitId(preferred || "");
   }, [dispatchRow, units]);
 
-  function showToast(message, tone = 'success') {
+  function showToast(message, tone = "success") {
     setToast({ message, tone });
     window.setTimeout(() => setToast(null), 3600);
   }
@@ -86,11 +109,11 @@ export default function DisposisiDbgPage() {
       await dispatchUnit(dispatchRow.id, dispatchUnitId);
       const unit = units.find((u) => u.id === dispatchUnitId);
       showToast(
-        `${dispatchRow.displayNo} didisposisikan ke ${unit?.name || 'unit tujuan'} (Tahap 3). Notifikasi terkirim.`
+        `${dispatchRow.displayNo} didisposisikan ke ${unit?.name || "unit tujuan"} (Tahap 3). Notifikasi terkirim.`,
       );
       setDispatchRow(null);
     } catch (err) {
-      showToast(err?.message || 'Gagal mendisposisikan surat.', 'error');
+      showToast(err?.message || "Gagal mendisposisikan surat.", "error");
     } finally {
       setSaving(false);
     }
@@ -104,53 +127,68 @@ export default function DisposisiDbgPage() {
       if (payload.reason) {
         await addNote(
           editingRow.id,
-          `Koreksi data intake oleh ${user?.name || 'staf'}: ${payload.reason}`
+          `Koreksi data intake oleh ${user?.name || "staf"}: ${payload.reason}`,
         );
       }
-      showToast(`Data surat ${editingRow.displayNo} diperbarui dan tercatat pada audit log.`);
+      showToast(
+        `Data surat ${editingRow.displayNo} diperbarui dan tercatat pada audit log.`,
+      );
       setEditingRow(null);
     } catch (err) {
-      showToast(err?.message || 'Gagal menyimpan koreksi surat.', 'error');
+      showToast(err?.message || "Gagal menyimpan koreksi surat.", "error");
     } finally {
       setSaving(false);
     }
   }
 
   function rowState(row) {
-    if (row.recordStatus === 'REJECTED') return { key: 'rejected', label: 'Ditolak', tone: 'is-danger' };
-    if (row.recordStatus === 'DRAFT') return { key: 'draft', label: 'Draft', tone: 'is-amber' };
-    if (row.stage === 2) return { key: 'pending', label: 'Menunggu disposisi', tone: 'is-amber' };
+    if (row.recordStatus === "REJECTED")
+      return { key: "rejected", label: "Ditolak", tone: "is-danger" };
+    if (row.recordStatus === "DRAFT")
+      return { key: "draft", label: "Draft", tone: "is-amber" };
+    if (row.stage === 2)
+      return { key: "pending", label: "Menunggu disposisi", tone: "is-amber" };
     return {
-      key: 'done',
-      label: `Sudah didisposisi (Unit ${row.unitCode || '—'})`,
-      tone: 'is-teal'
+      key: "done",
+      label: `Sudah didisposisi (Unit ${row.unitCode || "—"})`,
+      tone: "is-teal",
     };
   }
 
   return (
     <div className="ops-page">
-
       <div className="ops-back-row">
-        <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
+        <button
+          type="button"
+          className="ops-back-pill"
+          onClick={() => navigate("/dashboard")}
+        >
           <ArrowLeft size={14} /> Kembali ke Dashboard
         </button>
         <span className="ops-access-pill">Akses: Tim DBG (Tahap 2)</span>
       </div>
 
       <div className="ops-title-block">
-        <h1 className="ops-title">Disposisi &amp; Edit Surat Masuk (Tim DBG)</h1>
+        <h1 className="ops-title">
+          Disposisi &amp; Edit Surat Masuk (Tim DBG)
+        </h1>
         <p className="ops-subtitle">
-          Terima surat masuk dari sekretariat lalu teruskan ke unit CAG/CRG yang dituju.
+          Terima surat masuk dari sekretariat lalu teruskan ke unit CAG/CRG yang
+          dituju.
         </p>
       </div>
 
       {toast ? (
         <div
-          className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
+          className={`ops-toast ${toast.tone === "error" ? "is-error" : ""}`}
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === "error" ? (
+            <AlertTriangle size={14} />
+          ) : (
+            <CheckCircle2 size={14} />
+          )}
           <span>{toast.message}</span>
         </div>
       ) : null}
@@ -170,32 +208,36 @@ export default function DisposisiDbgPage() {
         <div className="ops-chip-row">
           <button
             type="button"
-            className={`ops-chip ${chipFilter === 'all' ? 'is-active' : ''}`}
-            onClick={() => setChipFilter('all')}
+            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
+            onClick={() => setChipFilter("all")}
           >
             Semua ({rows.length})
           </button>
           <button
             type="button"
-            className={`ops-chip ${chipFilter === 'pending' ? 'is-active' : ''}`}
-            onClick={() => setChipFilter('pending')}
+            className={`ops-chip ${chipFilter === "pending" ? "is-active" : ""}`}
+            onClick={() => setChipFilter("pending")}
           >
             Menunggu Disposisi (
-            {rows.filter((r) => r.stage === 2 && r.recordStatus === 'ACTIVE').length})
+            {
+              rows.filter((r) => r.stage === 2 && r.recordStatus === "ACTIVE")
+                .length
+            }
+            )
           </button>
           <button
             type="button"
-            className={`ops-chip ${chipFilter === 'draft' ? 'is-active' : ''}`}
-            onClick={() => setChipFilter('draft')}
+            className={`ops-chip ${chipFilter === "draft" ? "is-active" : ""}`}
+            onClick={() => setChipFilter("draft")}
           >
-            Draft ({rows.filter((r) => r.recordStatus === 'DRAFT').length})
+            Draft ({rows.filter((r) => r.recordStatus === "DRAFT").length})
           </button>
           <button
             type="button"
-            className={`ops-chip is-danger ${chipFilter === 'overdue' ? 'is-active' : ''}`}
-            onClick={() => setChipFilter('overdue')}
+            className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
+            onClick={() => setChipFilter("overdue")}
           >
-            SLA Overdue ({rows.filter((r) => r.slaStatus === 'overdue').length})
+            SLA Overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
           </button>
         </div>
       </div>
@@ -215,15 +257,19 @@ export default function DisposisiDbgPage() {
         />
       ) : filtered.length === 0 ? (
         <EmptyStateCard
-          title={rows.length === 0 ? 'Belum ada surat masuk' : 'Tidak ada surat yang cocok'}
+          title={
+            rows.length === 0
+              ? "Belum ada surat masuk"
+              : "Tidak ada surat yang cocok"
+          }
           description={
             rows.length === 0
-              ? 'Surat baru akan muncul di sini setelah Admin BSIM mencatat surat masuk pada Tahap 1.'
-              : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
+              ? "Surat baru akan muncul di sini setelah Admin BSIM mencatat surat masuk pada Tahap 1."
+              : "Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat."
           }
           onReset={() => {
-            setSearch('');
-            setChipFilter('all');
+            setSearch("");
+            setChipFilter("all");
           }}
         />
       ) : (
@@ -248,21 +294,26 @@ export default function DisposisiDbgPage() {
                         <div className="ops-code is-teal">{row.displayNo}</div>
                         <div className="ops-strong">{row.applicantName}</div>
                         <div className="ops-subline">
-                          Asal: {row.applicantLetterNo || '—'} · {channelLabel(row.receivedChannel)}
+                          Asal: {row.applicantLetterNo || "—"} ·{" "}
+                          {channelLabel(row.receivedChannel)}
                         </div>
                       </td>
                       <td>
                         <div className="ops-subline" style={{ marginTop: 0 }}>
                           Masuk {formatDate(row.receivedDate)}
                         </div>
-                        <div className="ops-strong">{formatRupiah(row.requestedAmount)}</div>
+                        <div className="ops-strong">
+                          {formatRupiah(row.requestedAmount)}
+                        </div>
                       </td>
                       <td>
-                        <span className={`ops-pill ${state.tone}`}>{state.label}</span>
+                        <span className={`ops-pill ${state.tone}`}>
+                          {state.label}
+                        </span>
                         <div className="ops-subline">
                           {row.unitCode
                             ? `Manager & Asmen ${row.unitCode} terinfo`
-                            : 'Notif CC Manager otomatis saat disimpan'}
+                            : "Notif CC Manager otomatis saat disimpan"}
                         </div>
                       </td>
                       <td>
@@ -270,13 +321,13 @@ export default function DisposisiDbgPage() {
                           className="ops-strong"
                           style={{
                             color:
-                              row.slaStatus === 'overdue'
-                                ? '#dc2626'
-                                : row.slaStatus === 'warning'
-                                ? '#d97706'
-                                : row.slaStatus === 'done'
-                                ? '#0d9488'
-                                : '#0f172a'
+                              row.slaStatus === "overdue"
+                                ? "#dc2626"
+                                : row.slaStatus === "warning"
+                                  ? "#d97706"
+                                  : row.slaStatus === "done"
+                                    ? "#0d9488"
+                                    : "#0f172a",
                           }}
                         >
                           {row.slaBadge}
@@ -285,7 +336,7 @@ export default function DisposisiDbgPage() {
                       </td>
                       <td>
                         <div className="ops-actions-cell">
-                          {state.key === 'pending' && (
+                          {state.key === "pending" && (
                             <>
                               <button
                                 type="button"
@@ -293,8 +344,8 @@ export default function DisposisiDbgPage() {
                                 disabled={!canEdit}
                                 title={
                                   canEdit
-                                    ? 'Koreksi data intake (PATCH /applications/:id)'
-                                    : 'Hanya Admin BSIM yang dapat mengoreksi data intake'
+                                    ? "Koreksi data intake (PATCH /applications/:id)"
+                                    : "Hanya Admin BSIM yang dapat mengoreksi data intake"
                                 }
                                 onClick={() => setEditingRow(row)}
                               >
@@ -306,8 +357,8 @@ export default function DisposisiDbgPage() {
                                 disabled={!canDispatch}
                                 title={
                                   canDispatch
-                                    ? 'Disposisi ke unit CAG / CRG'
-                                    : 'Hanya Tim DBG yang dapat mendisposisikan surat'
+                                    ? "Disposisi ke unit CAG / CRG"
+                                    : "Hanya Tim DBG yang dapat mendisposisikan surat"
                                 }
                                 onClick={() => setDispatchRow(row)}
                               >
@@ -315,7 +366,7 @@ export default function DisposisiDbgPage() {
                               </button>
                             </>
                           )}
-                          {state.key === 'draft' && (
+                          {state.key === "draft" && (
                             <button
                               type="button"
                               className="ops-btn-outline"
@@ -324,7 +375,7 @@ export default function DisposisiDbgPage() {
                               Lengkapi Draft
                             </button>
                           )}
-                          {state.key === 'done' && (
+                          {state.key === "done" && (
                             <button
                               type="button"
                               className="ops-btn-outline"
@@ -333,7 +384,7 @@ export default function DisposisiDbgPage() {
                               Detail
                             </button>
                           )}
-                          {state.key === 'rejected' && (
+                          {state.key === "rejected" && (
                             <button
                               type="button"
                               className="ops-btn-outline"
@@ -358,28 +409,38 @@ export default function DisposisiDbgPage() {
                 <div
                   key={row.id}
                   className={`ops-mobile-card ${
-                    state.key === 'done' ? 'is-done-bg' : state.key === 'pending' ? 'is-amber' : ''
+                    state.key === "done"
+                      ? "is-done-bg"
+                      : state.key === "pending"
+                        ? "is-amber"
+                        : ""
                   }`}
                 >
                   <div className="ops-mobile-top">
                     <div>
                       <div className="ops-code is-teal">
-                        {row.displayNo} &nbsp;|&nbsp; {formatDate(row.receivedDate)}
+                        {row.displayNo} &nbsp;|&nbsp;{" "}
+                        {formatDate(row.receivedDate)}
                       </div>
                       <div className="ops-strong" style={{ marginTop: 4 }}>
-                        {row.applicantName} &nbsp;|&nbsp; {formatRupiah(row.requestedAmount)}
+                        {row.applicantName} &nbsp;|&nbsp;{" "}
+                        {formatRupiah(row.requestedAmount)}
                       </div>
                     </div>
-                    <span className={`ops-pill ${state.tone}`}>{state.label}</span>
+                    <span className={`ops-pill ${state.tone}`}>
+                      {state.label}
+                    </span>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>
-                      {row.unitCode ? `Unit ${row.unitCode}` : 'Unit belum ditentukan'} ·{' '}
-                      {row.slaBadge}
+                      {row.unitCode
+                        ? `Unit ${row.unitCode}`
+                        : "Unit belum ditentukan"}{" "}
+                      · {row.slaBadge}
                     </span>
                     <span>{row.slaDetail}</span>
                   </div>
-                  {state.key === 'pending' && (
+                  {state.key === "pending" && (
                     <div className="ops-mobile-actions">
                       <button
                         type="button"
@@ -400,14 +461,14 @@ export default function DisposisiDbgPage() {
                       </button>
                     </div>
                   )}
-                  {state.key !== 'pending' && (
+                  {state.key !== "pending" && (
                     <div className="ops-mobile-actions">
                       <button
                         type="button"
                         className="ops-btn-outline"
                         onClick={() => navigate(`/pengajuan/${row.slug}`)}
                       >
-                        {state.key === 'rejected' ? 'Riwayat' : 'Detail'}
+                        {state.key === "rejected" ? "Riwayat" : "Detail"}
                       </button>
                     </div>
                   )}
@@ -435,8 +496,9 @@ export default function DisposisiDbgPage() {
           eyebrow="Tahap 2 · Distribusi"
           subtitle={
             <>
-              Pilih unit tujuan untuk <strong>{dispatchRow.applicantName}</strong>. Manager &amp;
-              Asmen unit terkait menerima notifikasi otomatis.
+              Pilih unit tujuan untuk{" "}
+              <strong>{dispatchRow.applicantName}</strong>. Manager &amp; Asmen
+              unit terkait menerima notifikasi otomatis.
             </>
           }
           onClose={() => (saving ? null : setDispatchRow(null))}
@@ -456,7 +518,7 @@ export default function DisposisiDbgPage() {
                 onClick={handleConfirmDispatch}
                 disabled={!dispatchUnitId || saving || !canDispatch}
               >
-                {saving ? 'Menyimpan…' : 'Konfirmasi Disposisi → T3'}
+                {saving ? "Menyimpan…" : "Konfirmasi Disposisi → T3"}
               </button>
             </>
           }
@@ -476,7 +538,11 @@ export default function DisposisiDbgPage() {
             </div>
             <div className="modal-summary-item">
               <dt>Jatuh tempo T2</dt>
-              <dd>{dispatchRow.stageDueDate ? formatDate(dispatchRow.stageDueDate) : '—'}</dd>
+              <dd>
+                {dispatchRow.stageDueDate
+                  ? formatDate(dispatchRow.stageDueDate)
+                  : "—"}
+              </dd>
             </div>
           </div>
 
@@ -485,15 +551,14 @@ export default function DisposisiDbgPage() {
               <button
                 key={unit.id}
                 type="button"
-                className={`modal-choice ${dispatchUnitId === unit.id ? 'is-selected' : ''}`}
+                className={`modal-choice ${dispatchUnitId === unit.id ? "is-selected" : ""}`}
                 onClick={() => setDispatchUnitId(unit.id)}
               >
                 <span className="modal-choice-name">
-                  <strong>Unit {unit.code}</strong>
-                  <span>{unit.name}</span>
+                  <strong>{unitOptionLabel(unit)}</strong>
                 </span>
                 <span className="modal-choice-meta">
-                  {dispatchUnitId === unit.id ? 'Dipilih' : 'Pilih'}
+                  {dispatchUnitId === unit.id ? "Dipilih" : "Pilih"}
                 </span>
               </button>
             ))}
@@ -503,16 +568,16 @@ export default function DisposisiDbgPage() {
             <div className="modal-alert is-warning">
               <AlertTriangle size={15} />
               <span>
-                Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim DBG untuk
-                mendisposisikan surat.
+                Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim
+                DBG untuk mendisposisikan surat.
               </span>
             </div>
           ) : (
             <div className="modal-alert is-info">
               <CheckCircle2 size={15} />
               <span>
-                Disposisi mengirim aksi disposisi unit dan memindahkan surat ke Tahap 3
-                (Terima unit).
+                Disposisi mengirim aksi disposisi unit dan memindahkan surat ke
+                Tahap 3 (Terima unit).
               </span>
             </div>
           )}
@@ -524,21 +589,21 @@ export default function DisposisiDbgPage() {
 
 function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
   const [form, setForm] = useState({
-    applicantName: row.applicantName || '',
-    applicantLetterNo: row.applicantLetterNo || '',
-    applicantPhone: row.applicantPhone || '',
-    applicantAddress: row.applicantAddress || '',
+    applicantName: row.applicantName || "",
+    applicantLetterNo: row.applicantLetterNo || "",
+    applicantPhone: row.applicantPhone || "",
+    applicantAddress: row.applicantAddress || "",
     documentsComplete: Boolean(row.documentsComplete),
-    applicantEmail: row.applicantEmail || '',
-    subject: row.subject === '—' ? '' : row.subject || '',
+    applicantEmail: row.applicantEmail || "",
+    subject: row.subject === "—" ? "" : row.subject || "",
     requestedAmount: row.requestedAmount || 0,
     letterDate: toDateInput(row.letterDate),
     receivedDate: toDateInput(row.receivedDate),
-    receivedChannel: row.receivedChannel || 'EMAIL',
-    referenceName: row.referenceName || '',
-    unitId: row.unitId || ''
+    receivedChannel: row.receivedChannel || "EMAIL",
+    referenceName: row.referenceName || "",
+    unitId: row.unitId || "",
   });
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState("");
   const [validation, setValidation] = useState(null);
 
   function update(field, value) {
@@ -548,16 +613,18 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
   function handleSubmit(event) {
     event.preventDefault();
     if (!reason.trim()) {
-      setValidation('Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.');
+      setValidation(
+        "Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.",
+      );
       return;
     }
-    const amount = Number(String(form.requestedAmount).replace(/[^0-9]/g, ''));
+    const amount = Number(String(form.requestedAmount).replace(/[^0-9]/g, ""));
     if (!amount) {
-      setValidation('Nominal pengajuan wajib berupa angka lebih besar dari 0.');
+      setValidation("Nominal pengajuan wajib berupa angka lebih besar dari 0.");
       return;
     }
     if (!form.unitId) {
-      setValidation('Unit tujuan wajib dipilih agar surat dapat disubmit.');
+      setValidation("Unit tujuan wajib dipilih agar surat dapat disubmit.");
       return;
     }
     setValidation(null);
@@ -576,9 +643,9 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
         receivedDate: form.receivedDate || null,
         receivedChannel: form.receivedChannel,
         referenceName: form.referenceName.trim() || null,
-        unitId: form.unitId
+        unitId: form.unitId,
       },
-      reason: reason.trim()
+      reason: reason.trim(),
     });
   }
 
@@ -591,7 +658,12 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="modal-btn-secondary" onClick={onClose} disabled={saving}>
+          <button
+            type="button"
+            className="modal-btn-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
             Batal
           </button>
           <button
@@ -600,19 +672,23 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             className="modal-btn-primary"
             disabled={saving || !canEdit}
           >
-            {saving ? 'Menyimpan…' : 'Simpan Koreksi & Catat Log'}
+            {saving ? "Menyimpan…" : "Simpan Koreksi & Catat Log"}
           </button>
         </>
       }
     >
-      <form id="edit-letter-form" className="modal-form-grid" onSubmit={handleSubmit}>
+      <form
+        id="edit-letter-form"
+        className="modal-form-grid"
+        onSubmit={handleSubmit}
+      >
         <div className="modal-grid-2">
           <label className="modal-field">
             <span>Nama pemohon</span>
             <input
               type="text"
               value={form.applicantName}
-              onChange={(e) => update('applicantName', e.target.value)}
+              onChange={(e) => update("applicantName", e.target.value)}
               disabled={!canEdit}
               required
             />
@@ -622,7 +698,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <input
               type="text"
               value={form.applicantLetterNo}
-              onChange={(e) => update('applicantLetterNo', e.target.value)}
+              onChange={(e) => update("applicantLetterNo", e.target.value)}
               disabled={!canEdit}
               placeholder="024/SK-YYS/XI/2026"
             />
@@ -634,7 +710,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
           <input
             type="text"
             value={form.subject}
-            onChange={(e) => update('subject', e.target.value)}
+            onChange={(e) => update("subject", e.target.value)}
             disabled={!canEdit}
             required
           />
@@ -648,27 +724,27 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
               min="1"
               step="1"
               value={form.requestedAmount}
-              onChange={(e) => update('requestedAmount', e.target.value)}
+              onChange={(e) => update("requestedAmount", e.target.value)}
               disabled={!canEdit}
               required
             />
-            <span className="modal-field-hint">{formatRupiah(form.requestedAmount)}</span>
+            <span className="modal-field-hint">
+              {formatRupiah(form.requestedAmount)}
+            </span>
           </label>
           <label className="modal-field">
             <span>Unit tujuan</span>
-            <select
+            <PlaceholderSelect
               value={form.unitId}
-              onChange={(e) => update('unitId', e.target.value)}
+              onChange={(unitId) => update("unitId", unitId)}
               disabled={!canEdit}
               required
-            >
-              <option value="">— Pilih unit —</option>
-              {units.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.code} · {unit.name}
-                </option>
-              ))}
-            </select>
+              placeholder="— Pilih unit —"
+              options={units.map((unit) => ({
+                value: unit.id,
+                label: unitOptionLabel(unit),
+              }))}
+            />
           </label>
         </div>
 
@@ -678,7 +754,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <input
               type="tel"
               value={form.applicantPhone}
-              onChange={(e) => update('applicantPhone', e.target.value)}
+              onChange={(e) => update("applicantPhone", e.target.value)}
               disabled={!canEdit}
               placeholder="08123456789"
             />
@@ -688,7 +764,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <input
               type="email"
               value={form.applicantEmail}
-              onChange={(e) => update('applicantEmail', e.target.value)}
+              onChange={(e) => update("applicantEmail", e.target.value)}
               disabled={!canEdit}
               required
             />
@@ -701,7 +777,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <input
               type="date"
               value={form.letterDate}
-              onChange={(e) => update('letterDate', e.target.value)}
+              onChange={(e) => update("letterDate", e.target.value)}
               disabled={!canEdit}
             />
           </label>
@@ -710,7 +786,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <input
               type="date"
               value={form.receivedDate}
-              onChange={(e) => update('receivedDate', e.target.value)}
+              onChange={(e) => update("receivedDate", e.target.value)}
               disabled={!canEdit}
             />
           </label>
@@ -721,7 +797,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
           <input
             type="text"
             value={form.referenceName}
-            onChange={(e) => update('referenceName', e.target.value)}
+            onChange={(e) => update("referenceName", e.target.value)}
             disabled={!canEdit}
             placeholder="Nama perekomendasi / pihak perujuk"
           />
@@ -732,7 +808,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
           <input
             type="text"
             value={form.applicantAddress}
-            onChange={(e) => update('applicantAddress', e.target.value)}
+            onChange={(e) => update("applicantAddress", e.target.value)}
             disabled={!canEdit}
             placeholder="Alamat lembaga / pemohon"
           />
@@ -741,8 +817,8 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
         <label className="modal-field">
           <span>Dokumen lengkap</span>
           <select
-            value={form.documentsComplete ? 'yes' : 'no'}
-            onChange={(e) => update('documentsComplete', e.target.value === 'yes')}
+            value={form.documentsComplete ? "yes" : "no"}
+            onChange={(e) => update("documentsComplete", e.target.value === "yes")}
             disabled={!canEdit}
           >
             <option value="no">Tidak</option>
@@ -754,7 +830,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
           <span>Kanal surat masuk</span>
           <select
             value={form.receivedChannel}
-            onChange={(e) => update('receivedChannel', e.target.value)}
+            onChange={(e) => update("receivedChannel", e.target.value)}
             disabled={!canEdit}
           >
             {CHANNELS.map((c) => (
@@ -788,8 +864,8 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
           <div className="modal-alert is-warning">
             <AlertTriangle size={15} />
             <span>
-              Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data intake. Hubungi Admin
-              BSIM untuk perubahan ini.
+              Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data
+              intake. Hubungi Admin BSIM untuk perubahan ini.
             </span>
           </div>
         ) : null}

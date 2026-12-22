@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,11 +10,12 @@ import {
   FileText,
   RefreshCw,
   ShieldAlert,
-  Upload
-} from 'lucide-react';
-import { useHcd } from '../context/HcdContext';
-import { useAuth } from '../context/AuthContext';
-import Modal from '../components/Modal';
+  Upload,
+} from "lucide-react";
+import { useHcd } from "../context/HcdContext";
+import { useAuth } from "../context/AuthContext";
+import Modal from "../components/Modal";
+import PlaceholderSelect from "../components/PlaceholderSelect";
 import {
   STAGES,
   STAGE_BY_ORDER,
@@ -26,26 +27,35 @@ import {
   hasAnyRole,
   isSuperAdmin,
   relativeTime,
-  roleLabelOf
-} from '../lib/hcd';
-import '../styles/detail.css';
+  roleLabelOf,
+  unitOptionLabel,
+} from "../lib/hcd";
+import "../styles/detail.css";
 
 // Rejection reason vocabulary used by the three documented rejection doors
 // (tahap 1, tahap 6, tahap 8). The API stores the code as a free string.
 const REJECTION_REASONS = [
-  { value: 'SYARAT_TIDAK_TERPENUHI', label: 'Persyaratan administrasi tidak terpenuhi' },
-  { value: 'DOKUMEN_TIDAK_VALID', label: 'Dokumen pendukung tidak valid' },
-  { value: 'PROPOSAL_GANDA', label: 'Proposal ganda pada tahun berjalan' },
-  { value: 'TIDAK_SESUAI_PROGRAM', label: 'Tidak sesuai kriteria program' },
-  { value: 'TIDAK_SESUAI_KEBIJAKAN', label: 'Tidak sesuai kebijakan penyaluran' }
+  {
+    value: "SYARAT_TIDAK_TERPENUHI",
+    label: "Persyaratan administrasi tidak terpenuhi",
+  },
+  { value: "DOKUMEN_TIDAK_VALID", label: "Dokumen pendukung tidak valid" },
+  { value: "PROPOSAL_GANDA", label: "Proposal ganda pada tahun berjalan" },
+  { value: "TIDAK_SESUAI_PROGRAM", label: "Tidak sesuai kriteria program" },
+  {
+    value: "TIDAK_SESUAI_KEBIJAKAN",
+    label: "Tidak sesuai kebijakan penyaluran",
+  },
 ];
 
-const DOCS_STORAGE_PREFIX = 'hcd.detail.docs.';
+const DOCS_STORAGE_PREFIX = "hcd.detail.docs.";
 
 function readStoredDocs(applicationId) {
   if (!applicationId) return [];
   try {
-    const raw = window.sessionStorage.getItem(DOCS_STORAGE_PREFIX + applicationId);
+    const raw = window.sessionStorage.getItem(
+      DOCS_STORAGE_PREFIX + applicationId,
+    );
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -56,16 +66,19 @@ function readStoredDocs(applicationId) {
 function storeDocs(applicationId, list) {
   if (!applicationId) return;
   try {
-    window.sessionStorage.setItem(DOCS_STORAGE_PREFIX + applicationId, JSON.stringify(list));
+    window.sessionStorage.setItem(
+      DOCS_STORAGE_PREFIX + applicationId,
+      JSON.stringify(list),
+    );
   } catch {
     /* storage can be blocked; the in-memory list still works for this view */
   }
 }
 
 function normalizeKey(value) {
-  return String(value || '')
+  return String(value || "")
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+    .replace(/[^a-z0-9]/g, "");
 }
 
 function daysBetween(startValue, endValue = new Date()) {
@@ -78,9 +91,9 @@ function daysBetween(startValue, endValue = new Date()) {
 }
 
 function timelineStateFor(order, stage, isRejected) {
-  if (order < stage) return 'done';
-  if (order > stage) return 'upcoming';
-  return isRejected ? 'alert' : 'active';
+  if (order < stage) return "done";
+  if (order > stage) return "upcoming";
+  return isRejected ? "alert" : "active";
 }
 
 export default function SubmissionDetailPage() {
@@ -110,20 +123,24 @@ export default function SubmissionDetailPage() {
     stageOverride,
     refresh,
     refreshing,
-    lastSyncedAt
+    lastSyncedAt,
   } = useHcd();
 
   const [notes, setNotes] = useState([]);
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesError, setNotesError] = useState(null);
   const [notesVersion, setNotesVersion] = useState(0);
-  const [noteInput, setNoteInput] = useState('');
+  const [noteInput, setNoteInput] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
   const [documents, setDocuments] = useState([]);
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
-  const [bankState, setBankState] = useState({ status: 'idle', number: null, message: null });
+  const [bankState, setBankState] = useState({
+    status: "idle",
+    number: null,
+    message: null,
+  });
 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
@@ -132,31 +149,31 @@ export default function SubmissionDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectForm, setRejectForm] = useState({
     reasonCode: REJECTION_REASONS[0].value,
-    notes: ''
+    notes: "",
   });
 
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [reopenReason, setReopenReason] = useState('');
+  const [reopenReason, setReopenReason] = useState("");
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({});
-  const [editReason, setEditReason] = useState('');
+  const [editReason, setEditReason] = useState("");
 
   const [overrideOpen, setOverrideOpen] = useState(false);
-  const [overrideForm, setOverrideForm] = useState({ stage: '', reason: '' });
+  const [overrideForm, setOverrideForm] = useState({ stage: "", reason: "" });
 
   const [act, setAct] = useState({
-    unitId: '',
-    picId: '',
-    score: '',
-    categoryId: '',
-    decision: '',
-    disbursementNo: '',
-    approvedAmount: '',
-    notes: ''
+    unitId: "",
+    picId: "",
+    score: "",
+    categoryId: "",
+    decision: "",
+    disbursementNo: "",
+    approvedAmount: "",
+    notes: "",
   });
 
-  const showToast = useCallback((message, tone = 'success') => {
+  const showToast = useCallback((message, tone = "success") => {
     setToast({ message, tone });
   }, []);
 
@@ -179,7 +196,7 @@ export default function SubmissionDetailPage() {
     } catch {
       raw = slug;
     }
-    const candidates = [raw, raw.replace(/-/g, '/'), slug];
+    const candidates = [raw, raw.replace(/-/g, "/"), slug];
     for (const candidate of candidates) {
       const found = findSubmission(candidate);
       if (found) return found;
@@ -208,7 +225,7 @@ export default function SubmissionDetailPage() {
       .catch((err) => {
         if (!alive) return;
         setNotes([]);
-        setNotesError(err?.message || 'Gagal memuat catatan internal.');
+        setNotesError(err?.message || "Gagal memuat catatan internal.");
       })
       .finally(() => {
         if (alive) setNotesLoading(false);
@@ -222,17 +239,17 @@ export default function SubmissionDetailPage() {
   // session keeps the ids it created and can download them again).
   useEffect(() => {
     setDocuments(readStoredDocs(applicationId));
-    setBankState({ status: 'idle', number: null, message: null });
+    setBankState({ status: "idle", number: null, message: null });
     setActionError(null);
     setAct({
-      unitId: item?.unitId || '',
-      picId: item?.assignedPicId || '',
-      score: '',
-      categoryId: '',
-      decision: '',
-      disbursementNo: '',
-      approvedAmount: '',
-      notes: ''
+      unitId: item?.unitId || "",
+      picId: item?.assignedPicId || "",
+      score: "",
+      categoryId: "",
+      decision: "",
+      disbursementNo: "",
+      approvedAmount: "",
+      notes: "",
     });
   }, [applicationId, item?.unitId, item?.assignedPicId]);
 
@@ -242,33 +259,44 @@ export default function SubmissionDetailPage() {
     if (!item) return [];
     return STAGES.map((stage) => {
       const state = timelineStateFor(stage.order, item.stage, item.isRejected);
-      let meta = 'Menunggu giliran';
-      if (state === 'done') meta = 'Selesai';
-      if (state === 'active') {
+      let meta = "Menunggu giliran";
+      if (state === "done") meta = "Selesai";
+      if (state === "active") {
         const parts = [];
-        if (item.stageEnteredAt) parts.push(`Masuk ${formatDate(item.stageEnteredAt)}`);
-        if (item.stageDueDate) parts.push(`jatuh tempo ${formatDate(item.stageDueDate)}`);
-        meta = parts.join(' • ') || 'Sedang berjalan';
+        if (item.stageEnteredAt)
+          parts.push(`Masuk ${formatDate(item.stageEnteredAt)}`);
+        if (item.stageDueDate)
+          parts.push(`jatuh tempo ${formatDate(item.stageDueDate)}`);
+        meta = parts.join(" • ") || "Sedang berjalan";
       }
       return {
         ...stage,
         state,
         meta,
         duration:
-          state === 'done' ? 'Selesai' : state === 'active' ? (item.isRejected ? 'Ditolak' : 'Berjalan') : '—'
+          state === "done"
+            ? "Selesai"
+            : state === "active"
+              ? item.isRejected
+                ? "Ditolak"
+                : "Berjalan"
+              : "—",
       };
     });
   }, [item]);
 
   const relatedAudit = useMemo(() => {
     if (!item) return [];
-    const keys = [normalizeKey(item.registrationNo), normalizeKey(item.id)].filter(Boolean);
+    const keys = [
+      normalizeKey(item.registrationNo),
+      normalizeKey(item.id),
+    ].filter(Boolean);
     return (auditLogs || [])
       .filter((log) => {
         const haystack = normalizeKey(
-          `${log.detail || ''} ${JSON.stringify(log.newValues || {})} ${JSON.stringify(
-            log.oldValues || {}
-          )}`
+          `${log.detail || ""} ${JSON.stringify(log.newValues || {})} ${JSON.stringify(
+            log.oldValues || {},
+          )}`,
         );
         return keys.some((key) => key && haystack.includes(key));
       })
@@ -276,7 +304,9 @@ export default function SubmissionDetailPage() {
   }, [auditLogs, item]);
 
   const elapsedDays = daysBetween(item?.receivedDate);
-  const activePic = item?.assignedPicId ? usersById.get(item.assignedPicId) : null;
+  const activePic = item?.assignedPicId
+    ? usersById.get(item.assignedPicId)
+    : null;
 
   // ---------------------------------------------------------------------
   // Mutations
@@ -290,12 +320,12 @@ export default function SubmissionDetailPage() {
         if (successMessage) showToast(successMessage);
         setNotesVersion((v) => v + 1);
       } catch (err) {
-        setActionError(err?.message || 'Tindakan ditolak server.');
+        setActionError(err?.message || "Tindakan ditolak server.");
       } finally {
         setBusy(false);
       }
     },
-    [showToast]
+    [showToast],
   );
 
   async function handleSaveNote(event) {
@@ -305,75 +335,76 @@ export default function SubmissionDetailPage() {
     setSavingNote(true);
     try {
       await addNote(applicationId, body);
-      setNoteInput('');
+      setNoteInput("");
       setNotesVersion((v) => v + 1);
-      showToast('Catatan internal tersimpan.');
+      showToast("Catatan internal tersimpan.");
     } catch (err) {
-      showToast(err?.message || 'Gagal menyimpan catatan.', 'error');
+      showToast(err?.message || "Gagal menyimpan catatan.", "error");
     } finally {
       setSavingNote(false);
     }
   }
 
   async function handleRevealBank() {
-    setBankState({ status: 'loading', number: null, message: null });
+    setBankState({ status: "loading", number: null, message: null });
     try {
       const number = await revealBankAccount(applicationId);
       if (!number) {
         setBankState({
-          status: 'empty',
+          status: "empty",
           number: null,
-          message: 'Pengajuan ini belum memiliki data rekening penerima.'
+          message: "Pengajuan ini belum memiliki data rekening penerima.",
         });
         return;
       }
-      setBankState({ status: 'revealed', number, message: null });
-      showToast('Nomor rekening ditampilkan. Akses ini tercatat di audit log.');
+      setBankState({ status: "revealed", number, message: null });
+      showToast("Nomor rekening ditampilkan. Akses ini tercatat di audit log.");
     } catch (err) {
-      const message = err?.message || 'Gagal membuka nomor rekening.';
+      const message = err?.message || "Gagal membuka nomor rekening.";
       if (/tidak ditemukan|not found/i.test(message)) {
         setBankState({
-          status: 'empty',
+          status: "empty",
           number: null,
-          message: 'Pengajuan ini belum memiliki data rekening penerima.'
+          message: "Pengajuan ini belum memiliki data rekening penerima.",
         });
       } else if (/tidak berhak|forbidden|403/i.test(message)) {
         setBankState({
-          status: 'denied',
+          status: "denied",
           number: null,
-          message: 'Peran Anda tidak memiliki izin melihat rekening penuh (canViewUnmaskedBank).'
+          message:
+            "Peran Anda tidak memiliki izin melihat rekening penuh (canViewUnmaskedBank).",
         });
       } else {
-        setBankState({ status: 'error', number: null, message });
+        setBankState({ status: "error", number: null, message });
       }
     }
   }
 
   async function handleUploadFile(event) {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    event.target.value = "";
     if (!file || !applicationId) return;
     if (file.size > 15 * 1024 * 1024) {
-      showToast('Ukuran berkas melebihi 15 MB.', 'error');
+      showToast("Ukuran berkas melebihi 15 MB.", "error");
       return;
     }
     setUploadingDoc(true);
     try {
-      const created = await uploadDocument(applicationId, file, 'SURAT');
+      const created = await uploadDocument(applicationId, file, "SURAT");
       const next = [
         {
           id: created?.id || `local-${Date.now()}`,
           filename: file.name,
-          category: 'SURAT',
-          uploadedAt: new Date().toISOString()
+          category: "SURAT",
+          uploadedAt: new Date().toISOString(),
         },
-        ...readStoredDocs(applicationId)
+        ...readStoredDocs(applicationId),
       ];
       storeDocs(applicationId, next);
       setDocuments(next);
       showToast(`Berkas ${file.name} tersimpan di server.`);
     } catch (err) {
-      showToast(err?.message || 'Gagal mengunggah berkas.', 'error');
+      showToast(err?.message || "Gagal mengunggah berkas.", "error");
     } finally {
       setUploadingDoc(false);
     }
@@ -384,33 +415,40 @@ export default function SubmissionDetailPage() {
       const res = await downloadDocument(applicationId, documentId);
       const url = res?.url;
       if (!url) {
-        showToast('Server tidak mengembalikan tautan unduhan.', 'error');
+        showToast("Server tidak mengembalikan tautan unduhan.", "error");
         return;
       }
-      const target = url.startsWith('/') ? url : url;
-      window.open(target, '_blank', 'noopener,noreferrer');
-      showToast(`Tautan unduh ${filename} berlaku ${res?.expiresInSeconds || 60} detik.`);
+      const target = url.startsWith("/") ? url : url;
+      window.open(target, "_blank", "noopener,noreferrer");
+      showToast(
+        `Tautan unduh ${filename} berlaku ${res?.expiresInSeconds || 60} detik.`,
+      );
     } catch (err) {
-      showToast(err?.message || 'Gagal membuat tautan unduhan.', 'error');
+      showToast(err?.message || "Gagal membuat tautan unduhan.", "error");
     }
   }
 
   async function handleReject(event) {
     event.preventDefault();
     if (!rejectForm.notes.trim()) {
-      setActionError('Catatan penolakan wajib diisi.');
+      setActionError("Catatan penolakan wajib diisi.");
       return;
     }
     setBusy(true);
     setActionError(null);
     try {
-      await rejectSubmission(applicationId, user?.fullName, rejectForm.notes.trim(), rejectForm.reasonCode);
+      await rejectSubmission(
+        applicationId,
+        user?.fullName,
+        rejectForm.notes.trim(),
+        rejectForm.reasonCode,
+      );
       setRejectOpen(false);
-      setRejectForm({ reasonCode: REJECTION_REASONS[0].value, notes: '' });
+      setRejectForm({ reasonCode: REJECTION_REASONS[0].value, notes: "" });
       setNotesVersion((v) => v + 1);
       showToast(`${item.displayNo} ditandai REJECTED.`);
     } catch (err) {
-      setActionError(err?.message || 'Penolakan ditolak server.');
+      setActionError(err?.message || "Penolakan ditolak server.");
     } finally {
       setBusy(false);
     }
@@ -419,7 +457,7 @@ export default function SubmissionDetailPage() {
   async function handleReopen(event) {
     event.preventDefault();
     if (!reopenReason.trim()) {
-      setActionError('Alasan buka kembali wajib diisi.');
+      setActionError("Alasan buka kembali wajib diisi.");
       return;
     }
     setBusy(true);
@@ -427,11 +465,11 @@ export default function SubmissionDetailPage() {
     try {
       await reopenApplication(applicationId, reopenReason.trim());
       setReopenOpen(false);
-      setReopenReason('');
+      setReopenReason("");
       setNotesVersion((v) => v + 1);
       showToast(`${item.displayNo} dibuka kembali ke Tahap 5.`);
     } catch (err) {
-      setActionError(err?.message || 'Buka kembali ditolak server.');
+      setActionError(err?.message || "Buka kembali ditolak server.");
     } finally {
       setBusy(false);
     }
@@ -440,7 +478,7 @@ export default function SubmissionDetailPage() {
   async function handleEditSave(event) {
     event.preventDefault();
     if (!editReason.trim()) {
-      setActionError('Alasan koreksi wajib diisi agar tercatat di audit log.');
+      setActionError("Alasan koreksi wajib diisi agar tercatat di audit log.");
       return;
     }
     setBusy(true);
@@ -448,16 +486,19 @@ export default function SubmissionDetailPage() {
     try {
       await patchApplication(applicationId, {
         ...editForm,
-        applicantAddress: String(editForm.applicantAddress || '').trim() || null,
-        documentsComplete: Boolean(editForm.documentsComplete)
+        applicantAddress: String(editForm.applicantAddress || "").trim() || null,
+        documentsComplete: Boolean(editForm.documentsComplete),
       });
-      await addNote(applicationId, `Koreksi data intake oleh ${user?.fullName || 'staf'}: ${editReason.trim()}`);
+      await addNote(
+        applicationId,
+        `Koreksi data intake oleh ${user?.fullName || "staf"}: ${editReason.trim()}`,
+      );
       setEditOpen(false);
-      setEditReason('');
+      setEditReason("");
       setNotesVersion((v) => v + 1);
-      showToast('Koreksi data surat tersimpan.');
+      showToast("Koreksi data surat tersimpan.");
     } catch (err) {
-      setActionError(err?.message || 'Koreksi data ditolak server.');
+      setActionError(err?.message || "Koreksi data ditolak server.");
     } finally {
       setBusy(false);
     }
@@ -466,19 +507,25 @@ export default function SubmissionDetailPage() {
   async function handleOverride(event) {
     event.preventDefault();
     if (!overrideForm.stage || !overrideForm.reason.trim()) {
-      setActionError('Tahap tujuan dan alasan wajib diisi.');
+      setActionError("Tahap tujuan dan alasan wajib diisi.");
       return;
     }
     setBusy(true);
     setActionError(null);
     try {
-      await stageOverride(applicationId, Number(overrideForm.stage), overrideForm.reason.trim());
+      await stageOverride(
+        applicationId,
+        Number(overrideForm.stage),
+        overrideForm.reason.trim(),
+      );
       setOverrideOpen(false);
-      setOverrideForm({ stage: '', reason: '' });
+      setOverrideForm({ stage: "", reason: "" });
       setNotesVersion((v) => v + 1);
-      showToast(`Tahap ${item.displayNo} dipindahkan ke tahap ${overrideForm.stage}.`);
+      showToast(
+        `Tahap ${item.displayNo} dipindahkan ke tahap ${overrideForm.stage}.`,
+      );
     } catch (err) {
-      setActionError(err?.message || 'Pemindahan tahap ditolak server.');
+      setActionError(err?.message || "Pemindahan tahap ditolak server.");
     } finally {
       setBusy(false);
     }
@@ -486,21 +533,21 @@ export default function SubmissionDetailPage() {
 
   function openEdit() {
     setActionError(null);
-    setEditReason('');
+    setEditReason("");
     setEditForm({
-      applicantName: item.applicantName || '',
-      applicantEmail: item.applicantEmail || '',
-      applicantPhone: item.applicantPhone || '',
-      applicantAddress: item.applicantAddress || '',
+      applicantName: item.applicantName || "",
+      applicantEmail: item.applicantEmail || "",
+      applicantPhone: item.applicantPhone || "",
+      applicantAddress: item.applicantAddress || "",
       documentsComplete: Boolean(item.documentsComplete),
-      applicantLetterNo: item.applicantLetterNo || '',
-      letterDate: item.letterDate || '',
-      receivedDate: item.receivedDate || '',
-      receivedChannel: item.receivedChannel || 'EMAIL',
-      referenceName: item.referenceName || '',
-      subject: item.subject === '—' ? '' : item.subject || '',
-      requestedAmount: item.requestedAmount || '',
-      unitId: item.unitId || ''
+      applicantLetterNo: item.applicantLetterNo || "",
+      letterDate: item.letterDate || "",
+      receivedDate: item.receivedDate || "",
+      receivedChannel: item.receivedChannel || "EMAIL",
+      referenceName: item.referenceName || "",
+      subject: item.subject === "—" ? "" : item.subject || "",
+      requestedAmount: item.requestedAmount || "",
+      unitId: item.unitId || "",
     });
     setEditOpen(true);
   }
@@ -510,9 +557,12 @@ export default function SubmissionDetailPage() {
   // ---------------------------------------------------------------------
   const stageMeta = STAGE_BY_ORDER.get(item?.stage || 1);
   const canActThisStage = item ? hasAnyRole(user, [stageMeta.role]) : false;
-  const canRejectHere = item && !item.isRejected && [1, 6, 8].includes(item.stage);
+  const canRejectHere =
+    item && !item.isRejected && [1, 6, 8].includes(item.stage);
   const canEditHere =
-    item && (isSuperAdmin(user) || can(['ADMIN_BSIM'])) && (item.isDraft || item.stage <= 2);
+    item &&
+    (isSuperAdmin(user) || can(["ADMIN_BSIM"])) &&
+    (item.isDraft || item.stage <= 2);
 
   function handleStageSubmit(event) {
     event.preventDefault();
@@ -520,89 +570,111 @@ export default function SubmissionDetailPage() {
 
     if (item.stage === 1) {
       runAction(
-        () => transition(applicationId, { action: 'RECEIVE_UNIT' }),
-        `${item.displayNo} diterima dan diteruskan ke Tahap 2 (Distribusi).`
+        () => transition(applicationId, { action: "RECEIVE_UNIT" }),
+        `${item.displayNo} diterima dan diteruskan ke Tahap 2 (Distribusi).`,
       );
       return;
     }
 
     if (item.stage === 2) {
       if (!act.unitId) {
-        setActionError('Pilih unit tujuan (CAG atau CRG) lebih dulu.');
+        setActionError("Pilih unit tujuan (CAG atau CRG) lebih dulu.");
         return;
       }
       runAction(
-        () => transition(applicationId, { action: 'ROUTE_UNIT', unitId: act.unitId }),
-        `${item.displayNo} didisposisikan ke unit tujuan.`
+        () =>
+          transition(applicationId, {
+            action: "ROUTE_UNIT",
+            unitId: act.unitId,
+          }),
+        `${item.displayNo} didisposisikan ke unit tujuan.`,
       );
       return;
     }
 
     if (item.stage === 3) {
       if (!act.picId) {
-        setActionError('Pilih PIC asesmen lebih dulu.');
+        setActionError("Pilih PIC asesmen lebih dulu.");
         return;
       }
       runAction(
-        () => transition(applicationId, { action: 'ASSIGN_PIC', picUserId: act.picId }),
-        `${item.displayNo} diterima unit dan PIC ditetapkan.`
+        () =>
+          transition(applicationId, {
+            action: "ASSIGN_PIC",
+            picUserId: act.picId,
+          }),
+        `${item.displayNo} diterima unit dan PIC ditetapkan.`,
       );
       return;
     }
 
     if (item.stage === 4) {
       runAction(
-        () => transition(applicationId, { action: 'SUBMIT_ASSESSMENT' }),
-        `Penugasan diterima. ${item.displayNo} masuk Tahap 5 (Asesmen).`
+        () => transition(applicationId, { action: "SUBMIT_ASSESSMENT" }),
+        `Penugasan diterima. ${item.displayNo} masuk Tahap 5 (Asesmen).`,
       );
       return;
     }
 
     if (item.stage === 5) {
       const score = Number(act.score);
-      if (!Number.isFinite(score) || act.score === '' || score < 0 || score > 100) {
-        setActionError('Skor asesmen wajib angka 0 sampai 100.');
+      if (
+        !Number.isFinite(score) ||
+        act.score === "" ||
+        score < 0 ||
+        score > 100
+      ) {
+        setActionError("Skor asesmen wajib angka 0 sampai 100.");
         return;
       }
-      const payload = { action: 'SUBMIT_ASSESSMENT', score };
-      if (act.categoryId.trim()) payload.programCategoryId = act.categoryId.trim();
+      const payload = { action: "SUBMIT_ASSESSMENT", score };
+      if (act.categoryId.trim())
+        payload.programCategoryId = act.categoryId.trim();
       runAction(async () => {
         await transition(applicationId, payload);
-        if (act.notes.trim()) await addNote(applicationId, `Hasil asesmen: ${act.notes.trim()}`);
+        if (act.notes.trim())
+          await addNote(applicationId, `Hasil asesmen: ${act.notes.trim()}`);
       }, `${item.displayNo} dikirim ke Review Asmen (Tahap 6) dengan skor ${score}.`);
       return;
     }
 
     if (item.stage === 6) {
-      if (item.riskReviewStatus === 'PASSED') {
+      if (item.riskReviewStatus === "PASSED") {
         runAction(async () => {
-          await transition(applicationId, { action: 'FORWARD_TO_BOARD' });
-          if (act.notes.trim()) await addNote(applicationId, `Catatan Asmen: ${act.notes.trim()}`);
+          await transition(applicationId, { action: "FORWARD_TO_BOARD" });
+          if (act.notes.trim())
+            await addNote(applicationId, `Catatan Asmen: ${act.notes.trim()}`);
         }, `${item.displayNo} diteruskan ke Direksi (Tahap 8).`);
         return;
       }
       if (!act.decision) {
-        setActionError('Pilih keputusan review asesmen.');
+        setActionError("Pilih keputusan review asesmen.");
         return;
       }
-      if (act.decision === 'APPROVED' && !act.disbursementNo.trim()) {
-        setActionError('Nomor penyaluran wajib diisi untuk menyetujui hasil asesmen.');
+      if (act.decision === "APPROVED" && !act.disbursementNo.trim()) {
+        setActionError(
+          "Nomor penyaluran wajib diisi untuk menyetujui hasil asesmen.",
+        );
         return;
       }
-      if (act.decision === 'REJECTED' && !act.notes.trim()) {
-        setActionError('Catatan penolakan wajib diisi.');
+      if (act.decision === "REJECTED" && !act.notes.trim()) {
+        setActionError("Catatan penolakan wajib diisi.");
         return;
       }
-      const payload = { action: 'REVIEW_ASSESSMENT', decision: act.decision };
-      if (act.decision === 'APPROVED') payload.disbursementNo = act.disbursementNo.trim();
-      if (act.decision === 'REJECTED') {
+      const payload = { action: "REVIEW_ASSESSMENT", decision: act.decision };
+      if (act.decision === "APPROVED")
+        payload.disbursementNo = act.disbursementNo.trim();
+      if (act.decision === "REJECTED") {
         payload.rejectionReasonCode = REJECTION_REASONS[0].value;
         payload.rejectionNotes = act.notes.trim();
       }
       runAction(async () => {
         await transition(applicationId, payload);
-        if (act.notes.trim() && act.decision !== 'REJECTED') {
-          await addNote(applicationId, `Review asesmen ${act.decision}: ${act.notes.trim()}`);
+        if (act.notes.trim() && act.decision !== "REJECTED") {
+          await addNote(
+            applicationId,
+            `Review asesmen ${act.decision}: ${act.notes.trim()}`,
+          );
         }
       }, `Keputusan review asesmen ${act.decision} tersimpan.`);
       return;
@@ -610,50 +682,67 @@ export default function SubmissionDetailPage() {
 
     if (item.stage === 7) {
       if (!act.decision) {
-        setActionError('Pilih hasil review risiko (PASSED atau RETURNED).');
+        setActionError("Pilih hasil review risiko (PASSED atau RETURNED).");
         return;
       }
       runAction(async () => {
-        await transition(applicationId, { action: 'REVIEW_RISK', decision: act.decision });
-        if (act.notes.trim()) await addNote(applicationId, `Catatan risiko ${act.decision}: ${act.notes.trim()}`);
+        await transition(applicationId, {
+          action: "REVIEW_RISK",
+          decision: act.decision,
+        });
+        if (act.notes.trim())
+          await addNote(
+            applicationId,
+            `Catatan risiko ${act.decision}: ${act.notes.trim()}`,
+          );
       }, `Review risiko ${act.decision} tersimpan.`);
       return;
     }
 
     if (item.stage === 8) {
       if (!act.decision) {
-        setActionError('Pilih keputusan Direksi.');
+        setActionError("Pilih keputusan Direksi.");
         return;
       }
-      if (act.decision === 'APPROVED') {
+      if (act.decision === "APPROVED") {
         const amount = Number(act.approvedAmount);
         if (!Number.isFinite(amount) || amount <= 0) {
-          setActionError('Nominal yang disetujui wajib lebih besar dari 0.');
+          setActionError("Nominal yang disetujui wajib lebih besar dari 0.");
           return;
         }
-        runAction(async () => {
-          await transition(applicationId, {
-            action: 'BOARD_DECIDE',
-            decision: 'APPROVED',
-            approvedAmount: amount
-          });
-          if (act.notes.trim()) await addNote(applicationId, `Catatan Direksi: ${act.notes.trim()}`);
-        }, `${item.displayNo} disetujui Direksi (${formatRupiah(amount)}) dan lanjut ke Tahap 9.`);
+        runAction(
+          async () => {
+            await transition(applicationId, {
+              action: "BOARD_DECIDE",
+              decision: "APPROVED",
+              approvedAmount: amount,
+            });
+            if (act.notes.trim())
+              await addNote(
+                applicationId,
+                `Catatan Direksi: ${act.notes.trim()}`,
+              );
+          },
+          `${item.displayNo} disetujui Direksi (${formatRupiah(amount)}) dan lanjut ke Tahap 9.`,
+        );
         return;
       }
-      if (act.decision === 'REJECTED' && !act.notes.trim()) {
-        setActionError('Catatan penolakan wajib diisi.');
+      if (act.decision === "REJECTED" && !act.notes.trim()) {
+        setActionError("Catatan penolakan wajib diisi.");
         return;
       }
-      const payload = { action: 'BOARD_DECIDE', decision: act.decision };
-      if (act.decision === 'REJECTED') {
+      const payload = { action: "BOARD_DECIDE", decision: act.decision };
+      if (act.decision === "REJECTED") {
         payload.rejectionReasonCode = REJECTION_REASONS[0].value;
         payload.rejectionNotes = act.notes.trim();
       }
       runAction(async () => {
         await transition(applicationId, payload);
-        if (act.notes.trim() && act.decision !== 'REJECTED') {
-          await addNote(applicationId, `Keputusan Direksi ${act.decision}: ${act.notes.trim()}`);
+        if (act.notes.trim() && act.decision !== "REJECTED") {
+          await addNote(
+            applicationId,
+            `Keputusan Direksi ${act.decision}: ${act.notes.trim()}`,
+          );
         }
       }, `Keputusan Direksi ${act.decision} tersimpan.`);
       return;
@@ -661,16 +750,16 @@ export default function SubmissionDetailPage() {
 
     if (item.stage === 9) {
       runAction(
-        () => transition(applicationId, { action: 'UPLOAD_DOCS' }),
-        `Berkas pencairan ditandai lengkap. ${item.displayNo} masuk Tahap 10.`
+        () => transition(applicationId, { action: "UPLOAD_DOCS" }),
+        `Berkas pencairan ditandai lengkap. ${item.displayNo} masuk Tahap 10.`,
       );
       return;
     }
 
     if (item.stage === 10) {
       runAction(
-        () => transition(applicationId, { action: 'HAND_OFF_FSG' }),
-        `${item.displayNo} diserahkan ke FSG (HANDED_OFF). Tahap tetap 10.`
+        () => transition(applicationId, { action: "HAND_OFF_FSG" }),
+        `${item.displayNo} diserahkan ke FSG (HANDED_OFF). Tahap tetap 10.`,
       );
     }
   }
@@ -684,18 +773,25 @@ export default function SubmissionDetailPage() {
         <section className="detail-card">
           <h2 className="detail-card-title">Pilih pengajuan</h2>
           <p className="detail-meta-line">
-            Buka detail dari daftar pengajuan, atau pilih salah satu surat terbaru di bawah ini.
+            Buka detail dari daftar pengajuan, atau pilih salah satu surat
+            terbaru di bawah ini.
           </p>
           <div className="detail-picker">
             {submissions.slice(0, 8).map((row) => (
-              <Link key={row.id} to={`/pengajuan/${row.slug}`} className="detail-picker-row">
+              <Link
+                key={row.id}
+                to={`/pengajuan/${row.slug}`}
+                className="detail-picker-row"
+              >
                 <span className="detail-picker-no">{row.displayNo}</span>
                 <span className="detail-picker-name">{row.applicantName}</span>
                 <span className="detail-picker-stage">{row.stageTitle}</span>
               </Link>
             ))}
             {submissions.length === 0 ? (
-              <p className="notes-empty">Belum ada pengajuan yang dapat dibuka.</p>
+              <p className="notes-empty">
+                Belum ada pengajuan yang dapat dibuka.
+              </p>
             ) : null}
           </div>
         </section>
@@ -720,16 +816,25 @@ export default function SubmissionDetailPage() {
         <div className="ui-state-card is-empty">
           <div className="ui-state-title">Pengajuan tidak ditemukan</div>
           <p className="ui-state-desc">
-            Nomor <strong>{slug}</strong> tidak ada di server, atau Anda tidak memiliki akses ke
-            surat ini. Surat yang ditolak hanya muncul bila daftar dimuat dengan
+            Nomor <strong>{slug}</strong> tidak ada di server, atau Anda tidak
+            memiliki akses ke surat ini. Surat yang ditolak hanya muncul bila
+            daftar dimuat dengan
             <code> includeRejected=true</code>.
           </p>
           {error ? <p className="ui-state-desc">{error}</p> : null}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="ui-state-btn is-teal" onClick={() => navigate('/dashboard')}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              className="ui-state-btn is-teal"
+              onClick={() => navigate("/dashboard")}
+            >
               Kembali ke daftar
             </button>
-            <button type="button" className="ui-state-btn" onClick={() => refresh()}>
+            <button
+              type="button"
+              className="ui-state-btn"
+              onClick={() => refresh()}
+            >
               Muat ulang data
             </button>
           </div>
@@ -758,7 +863,7 @@ export default function SubmissionDetailPage() {
           disabled={refreshing}
         >
           <RefreshCw size={13} />
-          <span>{refreshing ? 'Menyegarkan…' : 'Segarkan'}</span>
+          <span>{refreshing ? "Menyegarkan…" : "Segarkan"}</span>
         </button>
       </div>
 
@@ -766,7 +871,9 @@ export default function SubmissionDetailPage() {
         <div className="detail-header-main">
           <div className="detail-badges">
             <span className="detail-id-badge">{item.displayNo}</span>
-            <span className={`detail-stage-badge is-${item.slaStatus}`}>{item.stageTitle}</span>
+            <span className={`detail-stage-badge is-${item.slaStatus}`}>
+              {item.stageTitle}
+            </span>
             <span className={`detail-sla-badge is-${item.slaStatus}`}>
               {item.slaBadge} • {item.slaDetail}
             </span>
@@ -783,14 +890,17 @@ export default function SubmissionDetailPage() {
           <h1 className="detail-applicant-title">{item.applicantName}</h1>
 
           <p className="detail-meta-line">
-            {item.subject} &nbsp;|&nbsp; Unit {item.unitCode || '—'} ({item.unitName || 'belum ada'})
-            &nbsp;|&nbsp; PIC: {item.picName || 'belum ditunjuk'} &nbsp;|&nbsp;{' '}
-            {item.amountLabel}
+            {item.subject} &nbsp;|&nbsp; Unit {item.unitCode || "—"} (
+            {item.unitName || "belum ada"}) &nbsp;|&nbsp; PIC:{" "}
+            {item.picName || "belum ditunjuk"} &nbsp;|&nbsp; {item.amountLabel}
           </p>
           <p className="detail-meta-line">
-            Masuk {formatDate(item.receivedDate)} melalui {channelLabel(item.receivedChannel)}
-            {elapsedDays !== null ? ` • ${elapsedDays} hari berjalan` : ''}
-            {item.stageDueDate ? ` • jatuh tempo ${formatDate(item.stageDueDate)}` : ''}
+            Masuk {formatDate(item.receivedDate)} melalui{" "}
+            {channelLabel(item.receivedChannel)}
+            {elapsedDays !== null ? ` • ${elapsedDays} hari berjalan` : ""}
+            {item.stageDueDate
+              ? ` • jatuh tempo ${formatDate(item.stageDueDate)}`
+              : ""}
           </p>
         </div>
 
@@ -798,13 +908,21 @@ export default function SubmissionDetailPage() {
           <button
             type="button"
             className="detail-btn-primary"
-            onClick={() => document.getElementById('stage-action')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onClick={() =>
+              document
+                .getElementById("stage-action")
+                ?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }
           >
             <span>Tindakan Tahap {item.stage}</span>
           </button>
 
           {canEditHere ? (
-            <button type="button" className="detail-btn-teal-outline" onClick={openEdit}>
+            <button
+              type="button"
+              className="detail-btn-teal-outline"
+              onClick={openEdit}
+            >
               Edit Data Surat
             </button>
           ) : null}
@@ -817,7 +935,7 @@ export default function SubmissionDetailPage() {
               onClick={() =>
                 runAction(
                   () => submitApplication(applicationId),
-                  `${item.displayNo} diajukan. Nomor registrasi dan tautan lacak diterbitkan.`
+                  `${item.displayNo} diajukan. Nomor registrasi dan tautan lacak diterbitkan.`,
                 )
               }
             >
@@ -857,7 +975,7 @@ export default function SubmissionDetailPage() {
               className="detail-btn-teal-outline"
               onClick={() => {
                 setActionError(null);
-                setOverrideForm({ stage: String(item.stage), reason: '' });
+                setOverrideForm({ stage: String(item.stage), reason: "" });
                 setOverrideOpen(true);
               }}
             >
@@ -877,35 +995,46 @@ export default function SubmissionDetailPage() {
       <div className="detail-main-grid">
         <div className="detail-col-left">
           {/* ---------------- Stage action ---------------- */}
-          <section className="detail-card" id="stage-action" aria-label="Tindakan tahap berjalan">
+          <section
+            className="detail-card"
+            id="stage-action"
+            aria-label="Tindakan tahap berjalan"
+          >
             <div className="detail-card-head">
-              <h2 className="detail-card-title">Tindakan Tahap {item.stage} — {stageMeta.name}</h2>
-              <span className="detail-total-time">Penanggung jawab: {stageMeta.roleLabel}</span>
+              <h2 className="detail-card-title">
+                Tindakan Tahap {item.stage} — {stageMeta.name}
+              </h2>
+              <span className="detail-total-time">
+                Penanggung jawab: {stageMeta.roleLabel}
+              </span>
             </div>
 
             {item.isRejected ? (
               <div className="modal-alert is-danger">
                 <ShieldAlert size={15} />
                 <span>
-                  Surat ini berstatus REJECTED pada tahap {item.stage}. Satu-satunya jalan maju
-                  adalah buka kembali (kembali ke Tahap 5) oleh Admin atau Asmen.
+                  Surat ini berstatus REJECTED pada tahap {item.stage}.
+                  Satu-satunya jalan maju adalah buka kembali (kembali ke Tahap
+                  5) oleh Admin atau Asmen.
                 </span>
               </div>
             ) : item.isDraft ? (
               <div className="modal-alert is-warning">
                 <AlertTriangle size={15} />
                 <span>
-                  Masih DRAFT: belum ada nomor registrasi. Lengkapi telepon, nomor surat, tanggal
-                  terima, kanal, perihal, nominal, dan unit sebelum submit.
+                  Masih DRAFT: belum ada nomor registrasi. Lengkapi telepon,
+                  nomor surat, tanggal terima, kanal, perihal, nominal, dan unit
+                  sebelum submit.
                 </span>
               </div>
             ) : !canActThisStage ? (
               <div className="modal-alert is-info">
                 <CheckCircle2 size={15} />
                 <span>
-                  Tahap ini ditangani <strong>{stageMeta.roleLabel}</strong>. Anda masuk sebagai{' '}
-                  <strong>{roleLabelOf(user)}</strong>, sehingga formulir tindakan dinonaktifkan.
-                  Kontrol di bawah tetap dapat dipakai untuk koreksi administratif.
+                  Tahap ini ditangani <strong>{stageMeta.roleLabel}</strong>.
+                  Anda masuk sebagai <strong>{roleLabelOf(user)}</strong>,
+                  sehingga formulir tindakan dinonaktifkan. Kontrol di bawah
+                  tetap dapat dipakai untuk koreksi administratif.
                 </span>
               </div>
             ) : null}
@@ -914,27 +1043,27 @@ export default function SubmissionDetailPage() {
               <form className="detail-action-form" onSubmit={handleStageSubmit}>
                 {item.stage === 1 ? (
                   <p className="detail-action-note">
-                    Surat sudah ACTIVE di Tahap 1. Terima surat untuk membuka Tahap 2 (Distribusi
-                    ke DBG).
+                    Surat sudah ACTIVE di Tahap 1. Terima surat untuk membuka
+                    Tahap 2 (Distribusi ke DBG).
                   </p>
                 ) : null}
 
                 {item.stage === 2 ? (
                   <label className="modal-field">
                     <span>Unit tujuan (ROUTE_UNIT)</span>
-                    <select
+                    <PlaceholderSelect
                       value={act.unitId}
-                      onChange={(e) => setAct((prev) => ({ ...prev, unitId: e.target.value }))}
+                      onChange={(unitId) =>
+                        setAct((prev) => ({ ...prev, unitId }))
+                      }
                       disabled={!canActThisStage}
                       required
-                    >
-                      <option value="">— pilih unit —</option>
-                      {units.map((unit) => (
-                        <option key={unit.id} value={unit.id}>
-                          {unit.code} — {unit.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="— pilih unit —"
+                      options={units.map((unit) => ({
+                        value: unit.id,
+                        label: unitOptionLabel(unit),
+                      }))}
+                    />
                     <span className="modal-field-hint">
                       Hanya unit CAG atau CRG yang diterima mesin transisi.
                     </span>
@@ -944,31 +1073,38 @@ export default function SubmissionDetailPage() {
                 {item.stage === 3 ? (
                   <label className="modal-field">
                     <span>PIC asesmen (ASSIGN_PIC)</span>
-                    <select
+                    <PlaceholderSelect
                       value={act.picId}
-                      onChange={(e) => setAct((prev) => ({ ...prev, picId: e.target.value }))}
+                      onChange={(picId) =>
+                        setAct((prev) => ({ ...prev, picId }))
+                      }
                       disabled={!canActThisStage}
                       required
-                    >
-                      <option value="">— pilih PIC —</option>
-                      {picCandidates.map((pic) => (
-                        <option key={pic.id} value={pic.id} disabled={!pic.available}>
-                          {pic.name} — {pic.activeAssignments}/{pic.capacity} aktif
-                          {pic.available ? '' : pic.availabilityStatus === 'ON_LEAVE' ? ' (cuti)' : ' (penuh)'}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="— pilih PIC —"
+                      options={picCandidates.map((pic) => ({
+                        value: pic.id,
+                        disabled: !pic.available,
+                        label: `${pic.name} — ${pic.activeAssignments}/${pic.capacity} aktif${
+                          pic.available
+                            ? ""
+                            : pic.availabilityStatus === "ON_LEAVE"
+                              ? " (cuti)"
+                              : " (penuh)"
+                        }`,
+                      }))}
+                    />
                     <span className="modal-field-hint">
-                      Batas aktif {settings.picMaxActiveAssignments} surat per PIC. PIC cuti atau
-                      penuh akan ditolak dengan PIC_UNAVAILABLE.
+                      Batas aktif {settings.picMaxActiveAssignments} surat per
+                      PIC. PIC cuti atau penuh akan ditolak dengan
+                      PIC_UNAVAILABLE.
                     </span>
                   </label>
                 ) : null}
 
                 {item.stage === 4 ? (
                   <p className="detail-action-note">
-                    PIC menerima penugasan. Panggilan ini sengaja tanpa skor; skor diisi pada Tahap
-                    5.
+                    PIC menerima penugasan. Panggilan ini sengaja tanpa skor;
+                    skor diisi pada Tahap 5.
                   </p>
                 ) : null}
 
@@ -981,7 +1117,9 @@ export default function SubmissionDetailPage() {
                         min="0"
                         max="100"
                         value={act.score}
-                        onChange={(e) => setAct((prev) => ({ ...prev, score: e.target.value }))}
+                        onChange={(e) =>
+                          setAct((prev) => ({ ...prev, score: e.target.value }))
+                        }
                         disabled={!canActThisStage}
                         placeholder="80"
                         required
@@ -992,7 +1130,12 @@ export default function SubmissionDetailPage() {
                       <input
                         type="text"
                         value={act.categoryId}
-                        onChange={(e) => setAct((prev) => ({ ...prev, categoryId: e.target.value }))}
+                        onChange={(e) =>
+                          setAct((prev) => ({
+                            ...prev,
+                            categoryId: e.target.value,
+                          }))
+                        }
                         disabled={!canActThisStage}
                         placeholder="uuid kategori"
                       />
@@ -1000,30 +1143,45 @@ export default function SubmissionDetailPage() {
                   </div>
                 ) : null}
 
-                {item.stage === 6 && item.riskReviewStatus !== 'PASSED' ? (
+                {item.stage === 6 && item.riskReviewStatus !== "PASSED" ? (
                   <>
                     <label className="modal-field">
                       <span>Keputusan review asesmen</span>
-                      <select
+                      <PlaceholderSelect
                         value={act.decision}
-                        onChange={(e) => setAct((prev) => ({ ...prev, decision: e.target.value }))}
+                        onChange={(decision) =>
+                          setAct((prev) => ({ ...prev, decision }))
+                        }
                         disabled={!canActThisStage}
                         required
-                      >
-                        <option value="">— pilih keputusan —</option>
-                        <option value="APPROVED">APPROVED — lanjut Review Risiko (Tahap 7)</option>
-                        <option value="REVISION">REVISION — kembalikan ke PIC (Tahap 5)</option>
-                        <option value="REJECTED">REJECTED — tolak pengajuan</option>
-                      </select>
+                        placeholder="— pilih keputusan —"
+                        options={[
+                          {
+                            value: "APPROVED",
+                            label: "APPROVED — lanjut Review Risiko (Tahap 7)",
+                          },
+                          {
+                            value: "REVISION",
+                            label: "REVISION — kembalikan ke PIC (Tahap 5)",
+                          },
+                          {
+                            value: "REJECTED",
+                            label: "REJECTED — tolak pengajuan",
+                          },
+                        ]}
+                      />
                     </label>
-                    {act.decision === 'APPROVED' ? (
+                    {act.decision === "APPROVED" ? (
                       <label className="modal-field">
                         <span>Nomor penyaluran (wajib)</span>
                         <input
                           type="text"
                           value={act.disbursementNo}
                           onChange={(e) =>
-                            setAct((prev) => ({ ...prev, disbursementNo: e.target.value }))
+                            setAct((prev) => ({
+                              ...prev,
+                              disbursementNo: e.target.value,
+                            }))
                           }
                           disabled={!canActThisStage}
                           placeholder="SALUR-0001"
@@ -1034,12 +1192,12 @@ export default function SubmissionDetailPage() {
                   </>
                 ) : null}
 
-                {item.stage === 6 && item.riskReviewStatus === 'PASSED' ? (
+                {item.stage === 6 && item.riskReviewStatus === "PASSED" ? (
                   <div className="modal-alert is-info">
                     <CheckCircle2 size={15} />
                     <span>
-                      Review risiko sudah PASSED dan nomor penyaluran tersimpan. Langkah berikutnya
-                      adalah meneruskan surat ke Direksi.
+                      Review risiko sudah PASSED dan nomor penyaluran tersimpan.
+                      Langkah berikutnya adalah meneruskan surat ke Direksi.
                     </span>
                   </div>
                 ) : null}
@@ -1047,19 +1205,28 @@ export default function SubmissionDetailPage() {
                 {item.stage === 7 ? (
                   <label className="modal-field">
                     <span>Hasil review risiko</span>
-                    <select
+                    <PlaceholderSelect
                       value={act.decision}
-                      onChange={(e) => setAct((prev) => ({ ...prev, decision: e.target.value }))}
+                      onChange={(decision) =>
+                        setAct((prev) => ({ ...prev, decision }))
+                      }
                       disabled={!canActThisStage}
                       required
-                    >
-                      <option value="">— pilih hasil —</option>
-                      <option value="PASSED">PASSED — kembali ke Tahap 6 (risiko lolos)</option>
-                      <option value="RETURNED">RETURNED — kembalikan ke Tahap 6</option>
-                    </select>
+                      placeholder="— pilih hasil —"
+                      options={[
+                        {
+                          value: "PASSED",
+                          label: "PASSED — kembali ke Tahap 6 (risiko lolos)",
+                        },
+                        {
+                          value: "RETURNED",
+                          label: "RETURNED — kembalikan ke Tahap 6",
+                        },
+                      ]}
+                    />
                     <span className="modal-field-hint">
-                      APPROVED bukan nilai yang sah di tahap ini; mesin akan menjawab 409
-                      INVALID_TRANSITION.
+                      APPROVED bukan nilai yang sah di tahap ini; mesin akan
+                      menjawab 409 INVALID_TRANSITION.
                     </span>
                   </label>
                 ) : null}
@@ -1068,20 +1235,37 @@ export default function SubmissionDetailPage() {
                   <>
                     <label className="modal-field">
                       <span>Keputusan Direksi</span>
-                      <select
+                      <PlaceholderSelect
                         value={act.decision}
-                        onChange={(e) => setAct((prev) => ({ ...prev, decision: e.target.value }))}
+                        onChange={(decision) =>
+                          setAct((prev) => ({ ...prev, decision }))
+                        }
                         disabled={!canActThisStage}
                         required
-                      >
-                        <option value="">— pilih keputusan —</option>
-                        <option value="APPROVED">APPROVED — lanjut Berkas Pencairan (Tahap 9)</option>
-                        <option value="DEFERRED">DEFERRED — tunda, tetap di Tahap 8</option>
-                        <option value="RETURNED">RETURNED — kembali ke Review Risiko (Tahap 7)</option>
-                        <option value="REJECTED">REJECTED — tolak pengajuan</option>
-                      </select>
+                        placeholder="— pilih keputusan —"
+                        options={[
+                          {
+                            value: "APPROVED",
+                            label:
+                              "APPROVED — lanjut Berkas Pencairan (Tahap 9)",
+                          },
+                          {
+                            value: "DEFERRED",
+                            label: "DEFERRED — tunda, tetap di Tahap 8",
+                          },
+                          {
+                            value: "RETURNED",
+                            label:
+                              "RETURNED — kembali ke Review Risiko (Tahap 7)",
+                          },
+                          {
+                            value: "REJECTED",
+                            label: "REJECTED — tolak pengajuan",
+                          },
+                        ]}
+                      />
                     </label>
-                    {act.decision === 'APPROVED' ? (
+                    {act.decision === "APPROVED" ? (
                       <label className="modal-field">
                         <span>Nominal disetujui (approvedAmount)</span>
                         <input
@@ -1089,7 +1273,10 @@ export default function SubmissionDetailPage() {
                           min="1"
                           value={act.approvedAmount}
                           onChange={(e) =>
-                            setAct((prev) => ({ ...prev, approvedAmount: e.target.value }))
+                            setAct((prev) => ({
+                              ...prev,
+                              approvedAmount: e.target.value,
+                            }))
                           }
                           disabled={!canActThisStage}
                           placeholder={String(item.requestedAmount || 1500000)}
@@ -1106,9 +1293,10 @@ export default function SubmissionDetailPage() {
                 {item.stage === 9 ? (
                   <div className="detail-action-note">
                     <p>
-                      Pemohon mengunggah berkas pencairan lewat portal publik memakai tautan lacak
-                      (<code>{item.trackingUid || 'belum tersedia'}</code>). PIC menandai berkas
-                      lengkap untuk membuka Tahap 10.
+                      Pemohon mengunggah berkas pencairan lewat portal publik
+                      memakai tautan lacak (
+                      <code>{item.trackingUid || "belum tersedia"}</code>). PIC
+                      menandai berkas lengkap untuk membuka Tahap 10.
                     </p>
                   </div>
                 ) : null}
@@ -1116,8 +1304,9 @@ export default function SubmissionDetailPage() {
                 {item.stage === 10 ? (
                   <div className="detail-action-note">
                     <p>
-                      Berkas sudah diverifikasi. Serah terima ke FSG tidak mengubah tahap; hanya
-                      status keuangan menjadi Diserahkan ke FSG.
+                      Berkas sudah diverifikasi. Serah terima ke FSG tidak
+                      mengubah tahap; hanya status keuangan menjadi Diserahkan
+                      ke FSG.
                     </p>
                     <div className="detail-action-row">
                       <button
@@ -1126,22 +1315,31 @@ export default function SubmissionDetailPage() {
                         disabled={busy || !canActThisStage}
                         onClick={() =>
                           runAction(
-                            () => transition(applicationId, { action: 'VERIFY_DOCS' }),
-                            `Checklist dikembalikan. ${item.displayNo} kembali ke Tahap 9.`
+                            () =>
+                              transition(applicationId, {
+                                action: "VERIFY_DOCS",
+                              }),
+                            `Checklist dikembalikan. ${item.displayNo} kembali ke Tahap 9.`,
                           )
                         }
                       >
                         Kembalikan checklist (VERIFY_DOCS)
                       </button>
-                      {item.financeStatus === 'HANDED_OFF' || item.financeStatus === 'PROCESSING' ? (
+                      {item.financeStatus === "HANDED_OFF" ||
+                      item.financeStatus === "PROCESSING" ? (
                         <button
                           type="button"
                           className="modal-btn-primary"
-                          disabled={busy || !can(['FSG_OFFICER', 'DBG_OFFICER'])}
+                          disabled={
+                            busy || !can(["FSG_OFFICER", "DBG_OFFICER"])
+                          }
                           onClick={() =>
                             runAction(
-                              () => transition(applicationId, { action: 'MARK_DISBURSED' }),
-                              `${item.displayNo} ditandai PAID.`
+                              () =>
+                                transition(applicationId, {
+                                  action: "MARK_DISBURSED",
+                                }),
+                              `${item.displayNo} ditandai PAID.`,
                             )
                           }
                         >
@@ -1154,11 +1352,16 @@ export default function SubmissionDetailPage() {
 
                 {item.stage !== 10 ? (
                   <label className="modal-field">
-                    <span>Catatan tindakan (opsional, tersimpan sebagai catatan internal)</span>
+                    <span>
+                      Catatan tindakan (opsional, tersimpan sebagai catatan
+                      internal)
+                    </span>
                     <textarea
                       rows={2}
                       value={act.notes}
-                      onChange={(e) => setAct((prev) => ({ ...prev, notes: e.target.value }))}
+                      onChange={(e) =>
+                        setAct((prev) => ({ ...prev, notes: e.target.value }))
+                      }
                       disabled={!canActThisStage}
                       placeholder="Misal: berkas tambahan sudah diverifikasi."
                     />
@@ -1173,11 +1376,11 @@ export default function SubmissionDetailPage() {
                       busy ||
                       !canActThisStage ||
                       (item.stage === 10 &&
-                        item.financeStatus !== 'NONE' &&
-                        item.financeStatus !== 'HANDED_OFF')
+                        item.financeStatus !== "NONE" &&
+                        item.financeStatus !== "HANDED_OFF")
                     }
                   >
-                    {busy ? 'Menyimpan…' : submitLabelFor(item)}
+                    {busy ? "Menyimpan…" : submitLabelFor(item)}
                   </button>
                 </div>
               </form>
@@ -1185,11 +1388,18 @@ export default function SubmissionDetailPage() {
           </section>
 
           {/* ---------------- Timeline ---------------- */}
-          <section className="detail-card detail-order-timeline" aria-label="Riwayat Proses HCD">
+          <section
+            className="detail-card detail-order-timeline"
+            aria-label="Riwayat Proses HCD"
+          >
             <div className="detail-card-head">
-              <h2 className="detail-card-title">Riwayat Proses HCD (Tahap 1 s.d. 10)</h2>
+              <h2 className="detail-card-title">
+                Riwayat Proses HCD (Tahap 1 s.d. 10)
+              </h2>
               <span className="detail-total-time">
-                {elapsedDays !== null ? `${elapsedDays} hari sejak surat diterima` : 'Tanggal terima belum diisi'}
+                {elapsedDays !== null
+                  ? `${elapsedDays} hari sejak surat diterima`
+                  : "Tanggal terima belum diisi"}
               </span>
             </div>
 
@@ -1197,39 +1407,57 @@ export default function SubmissionDetailPage() {
               {timeline.map((entry) => (
                 <div
                   key={entry.order}
-                  className={`timeline-item ${entry.state === 'active' ? 'is-boxed' : ''} ${
-                    entry.state === 'alert' ? 'is-alert-box' : ''
+                  className={`timeline-item ${entry.state === "active" ? "is-boxed" : ""} ${
+                    entry.state === "alert" ? "is-alert-box" : ""
                   }`}
                 >
                   <div className="timeline-left">
-                    <span className={`timeline-badge is-${entry.state}`}>{entry.order}</span>
+                    <span className={`timeline-badge is-${entry.state}`}>
+                      {entry.order}
+                    </span>
                     <div>
-                      <div className={`timeline-title ${entry.state === 'alert' ? 'is-red' : ''}`}>
+                      <div
+                        className={`timeline-title ${entry.state === "alert" ? "is-red" : ""}`}
+                      >
                         {entry.name}
-                        <span className="timeline-role"> · {entry.roleLabel}</span>
+                        <span className="timeline-role">
+                          {" "}
+                          · {entry.roleLabel}
+                        </span>
                       </div>
                       <div className="timeline-meta">{entry.meta}</div>
                     </div>
                   </div>
-                  <span className={`timeline-duration is-${entry.state}`}>{entry.duration}</span>
+                  <span className={`timeline-duration is-${entry.state}`}>
+                    {entry.duration}
+                  </span>
                 </div>
               ))}
             </div>
           </section>
 
           {/* ---------------- Notes ---------------- */}
-          <section className="detail-card detail-order-notes" aria-label="Catatan Tim Internal">
+          <section
+            className="detail-card detail-order-notes"
+            aria-label="Catatan Tim Internal"
+          >
             <div className="detail-card-head">
               <h2 className="detail-card-title">Catatan Tim Internal</h2>
-              {notesLoading ? <span className="detail-total-time">Memuat…</span> : null}
+              {notesLoading ? (
+                <span className="detail-total-time">Memuat…</span>
+              ) : null}
             </div>
 
             <div className="notes-list">
               {notesError ? (
-                <p className="notes-empty">Gagal memuat catatan: {notesError}</p>
+                <p className="notes-empty">
+                  Gagal memuat catatan: {notesError}
+                </p>
               ) : notes.length === 0 ? (
                 <p className="notes-empty">
-                  {notesLoading ? 'Mengambil catatan dari server…' : 'Belum ada catatan internal untuk pengajuan ini.'}
+                  {notesLoading
+                    ? "Mengambil catatan dari server…"
+                    : "Belum ada catatan internal untuk pengajuan ini."}
                 </p>
               ) : (
                 notes.map((note) => {
@@ -1237,7 +1465,8 @@ export default function SubmissionDetailPage() {
                   return (
                     <div key={note.id} className="note-item">
                       <div className="note-meta">
-                        {author?.fullName || 'Staf HCD'} &nbsp;|&nbsp; {formatDateTime(note.createdAt)}
+                        {author?.fullName || "Staf HCD"} &nbsp;|&nbsp;{" "}
+                        {formatDateTime(note.createdAt)}
                       </div>
                       <p className="note-content">{note.body}</p>
                     </div>
@@ -1255,8 +1484,12 @@ export default function SubmissionDetailPage() {
                 onChange={(e) => setNoteInput(e.target.value)}
                 aria-label="Tulis catatan tim internal"
               />
-              <button type="submit" className="note-submit-btn" disabled={savingNote || !noteInput.trim()}>
-                {savingNote ? 'Menyimpan…' : 'Simpan Catatan'}
+              <button
+                type="submit"
+                className="note-submit-btn"
+                disabled={savingNote || !noteInput.trim()}
+              >
+                {savingNote ? "Menyimpan…" : "Simpan Catatan"}
               </button>
             </form>
           </section>
@@ -1264,8 +1497,13 @@ export default function SubmissionDetailPage() {
 
         <div className="detail-col-right">
           {/* ---------------- Finance & bank ---------------- */}
-          <section className="detail-card detail-order-fsg" aria-label="Status Pencairan dan Rekening Penerima">
-            <h2 className="detail-card-title">Status Pencairan &amp; Rekening Penerima</h2>
+          <section
+            className="detail-card detail-order-fsg"
+            aria-label="Status Pencairan dan Rekening Penerima"
+          >
+            <h2 className="detail-card-title">
+              Status Pencairan &amp; Rekening Penerima
+            </h2>
 
             <div className="docs-list">
               <div className="doc-row">
@@ -1274,11 +1512,15 @@ export default function SubmissionDetailPage() {
               </div>
               <div className="doc-row is-highlighted">
                 <span className="doc-name is-teal-text">Status keuangan</span>
-                <span className="doc-meta is-bold is-teal-text">{financeLabel}</span>
+                <span className="doc-meta is-bold is-teal-text">
+                  {financeLabel}
+                </span>
               </div>
               <div className="doc-row">
                 <span className="doc-name">Nomor penyaluran</span>
-                <span className="doc-meta is-bold">{item.disbursementNo || 'belum terbit'}</span>
+                <span className="doc-meta is-bold">
+                  {item.disbursementNo || "belum terbit"}
+                </span>
               </div>
               <div className="doc-row">
                 <span className="doc-name">Nominal diajukan</span>
@@ -1288,20 +1530,25 @@ export default function SubmissionDetailPage() {
                 <span className="doc-name">Rekening penerima</span>
                 <div className="detail-inline-row">
                   <span className="doc-meta is-bold">
-                    {bankState.status === 'revealed'
+                    {bankState.status === "revealed"
                       ? bankState.number
-                      : bankState.status === 'loading'
-                      ? 'Membuka…'
-                      : '•••• tersembunyi'}
+                      : bankState.status === "loading"
+                        ? "Membuka…"
+                        : "•••• tersembunyi"}
                   </span>
                   <button
                     type="button"
                     className="detail-mini-btn"
                     onClick={handleRevealBank}
-                    disabled={bankState.status === 'loading' || bankState.status === 'revealed'}
+                    disabled={
+                      bankState.status === "loading" ||
+                      bankState.status === "revealed"
+                    }
                   >
                     <Eye size={12} />
-                    <span>{bankState.status === 'revealed' ? 'Terbuka' : 'Lihat'}</span>
+                    <span>
+                      {bankState.status === "revealed" ? "Terbuka" : "Lihat"}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -1315,23 +1562,24 @@ export default function SubmissionDetailPage() {
           <section className="detail-card" aria-label="Berkas lampiran">
             <div className="detail-card-head">
               <h2 className="detail-card-title">Berkas Lampiran</h2>
-              <label className="detail-mini-btn" style={{ cursor: 'pointer' }}>
+              <label className="detail-mini-btn" style={{ cursor: "pointer" }}>
                 <Upload size={12} />
-                <span>{uploadingDoc ? 'Mengunggah…' : 'Unggah'}</span>
+                <span>{uploadingDoc ? "Mengunggah…" : "Unggah"}</span>
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   onChange={handleUploadFile}
                   disabled={uploadingDoc}
-                  style={{ display: 'none' }}
+                  style={{ display: "none" }}
                 />
               </label>
             </div>
 
             {documents.length === 0 ? (
               <p className="detail-mini-note">
-                Belum ada berkas yang diunggah dari perangkat ini. Server tidak menyediakan daftar
-                berkas staf, jadi hanya unggahan pada sesi ini yang dapat diunduh ulang.
+                Belum ada berkas yang diunggah dari perangkat ini. Server tidak
+                menyediakan daftar berkas staf, jadi hanya unggahan pada sesi
+                ini yang dapat diunduh ulang.
               </p>
             ) : (
               <div className="detail-doc-list">
@@ -1358,46 +1606,62 @@ export default function SubmissionDetailPage() {
             )}
 
             <p className="detail-mini-note">
-              PDF/JPG/PNG, maksimal 15 MB. Tautan unduh berlaku 60 detik dan sekali pakai.
+              PDF/JPG/PNG, maksimal 15 MB. Tautan unduh berlaku 60 detik dan
+              sekali pakai.
             </p>
           </section>
 
           {/* ---------------- Applicant & letter ---------------- */}
-          <section className="detail-card detail-order-info" aria-label="Informasi Pemohon dan Asal Surat">
-            <h2 className="detail-card-title">Informasi Pemohon &amp; Asal Surat</h2>
+          <section
+            className="detail-card detail-order-info"
+            aria-label="Informasi Pemohon dan Asal Surat"
+          >
+            <h2 className="detail-card-title">
+              Informasi Pemohon &amp; Asal Surat
+            </h2>
             <div className="info-rows">
               <p>
-                <strong>No. registrasi:</strong> {item.registrationNo || 'belum terbit (DRAFT)'}
-                &nbsp;|&nbsp; <strong>No. surat asal:</strong> {item.applicantLetterNo || '—'}
+                <strong>No. registrasi:</strong>{" "}
+                {item.registrationNo || "belum terbit (DRAFT)"}
+                &nbsp;|&nbsp; <strong>No. surat asal:</strong>{" "}
+                {item.applicantLetterNo || "—"}
               </p>
               <p>
-                <strong>Tanggal surat:</strong> {formatDate(item.letterDate)} &nbsp;|&nbsp;
-                <strong>Diterima:</strong> {formatDate(item.receivedDate)} via{' '}
+                <strong>Tanggal surat:</strong> {formatDate(item.letterDate)}{" "}
+                &nbsp;|&nbsp;
+                <strong>Diterima:</strong> {formatDate(item.receivedDate)} via{" "}
                 {channelLabel(item.receivedChannel)}
               </p>
               <p>
-                <strong>Nama referensi:</strong> {item.referenceName || '—'}
+                <strong>Nama referensi:</strong> {item.referenceName || "—"}
               </p>
               <p>
-                <strong>Alamat:</strong> {item.applicantAddress || '—'}
+                <strong>Alamat:</strong> {item.applicantAddress || "—"}
               </p>
               <p>
-                <strong>Dokumen lengkap:</strong> {item.documentsComplete ? 'Ya' : 'Tidak'}
+                <strong>Dokumen lengkap:</strong>{" "}
+                {item.documentsComplete ? "Ya" : "Tidak"}
               </p>
               <p>
-                <strong>Unit:</strong> {item.unitCode || '—'} {item.unitName ? `(${item.unitName})` : ''}
-                &nbsp;|&nbsp; <strong>PIC:</strong> {activePic?.fullName || 'belum ditunjuk'}
+                <strong>Unit:</strong> {item.unitCode || "—"}{" "}
+                {item.unitName ? `(${item.unitName})` : ""}
+                &nbsp;|&nbsp; <strong>PIC:</strong>{" "}
+                {activePic?.fullName || "belum ditunjuk"}
               </p>
               <p>
-                <strong>Kontak:</strong> {item.applicantPhone || '—'} &nbsp;|&nbsp;{' '}
-                {item.applicantEmail || '—'}
+                <strong>Kontak:</strong> {item.applicantPhone || "—"}{" "}
+                &nbsp;|&nbsp; {item.applicantEmail || "—"}
               </p>
               <p>
                 <strong>Perihal:</strong> {item.subject}
               </p>
               <p>
-                <strong>Tautan lacak publik:</strong>{' '}
-                {item.trackingUid ? <code>{item.trackingUid}</code> : 'belum tersedia'}
+                <strong>Tautan lacak publik:</strong>{" "}
+                {item.trackingUid ? (
+                  <code>{item.trackingUid}</code>
+                ) : (
+                  "belum tersedia"
+                )}
               </p>
             </div>
           </section>
@@ -1413,15 +1677,16 @@ export default function SubmissionDetailPage() {
             </div>
             {relatedAudit.length === 0 ? (
               <p className="detail-mini-note">
-                Belum ada entri audit yang menyebut surat ini. Log audit menyimpan 200 baris
-                terbaru, jadi entri lama bisa sudah tergeser.
+                Belum ada entri audit yang menyebut surat ini. Log audit
+                menyimpan 200 baris terbaru, jadi entri lama bisa sudah
+                tergeser.
               </p>
             ) : (
               <div className="detail-doc-list">
                 {relatedAudit.map((log) => (
                   <div key={log.id} className="detail-doc-item">
                     <div className="detail-doc-body">
-                      <strong>{log.actor.replace(/_/g, ' ')}</strong>
+                      <strong>{log.actor.replace(/_/g, " ")}</strong>
                       <span>
                         {log.detail} • {log.timeDesktop}
                       </span>
@@ -1431,7 +1696,9 @@ export default function SubmissionDetailPage() {
               </div>
             )}
             {lastSyncedAt ? (
-              <p className="detail-mini-note">Data tersinkron {relativeTime(lastSyncedAt)}.</p>
+              <p className="detail-mini-note">
+                Data tersinkron {relativeTime(lastSyncedAt)}.
+              </p>
             ) : null}
           </section>
         </div>
@@ -1456,7 +1723,12 @@ export default function SubmissionDetailPage() {
               <span>Kode alasan (rejectionReasonCode)</span>
               <select
                 value={rejectForm.reasonCode}
-                onChange={(e) => setRejectForm((prev) => ({ ...prev, reasonCode: e.target.value }))}
+                onChange={(e) =>
+                  setRejectForm((prev) => ({
+                    ...prev,
+                    reasonCode: e.target.value,
+                  }))
+                }
               >
                 {REJECTION_REASONS.map((reason) => (
                   <option key={reason.value} value={reason.value}>
@@ -1470,7 +1742,9 @@ export default function SubmissionDetailPage() {
               <textarea
                 rows={3}
                 value={rejectForm.notes}
-                onChange={(e) => setRejectForm((prev) => ({ ...prev, notes: e.target.value }))}
+                onChange={(e) =>
+                  setRejectForm((prev) => ({ ...prev, notes: e.target.value }))
+                }
                 placeholder="Jelaskan bagian yang tidak memenuhi syarat."
                 required
               />
@@ -1482,11 +1756,19 @@ export default function SubmissionDetailPage() {
               </div>
             ) : null}
             <div className="modal-actions">
-              <button type="button" className="modal-btn-secondary" onClick={() => setRejectOpen(false)}>
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setRejectOpen(false)}
+              >
                 Batal
               </button>
-              <button type="submit" className="modal-btn-danger" disabled={busy}>
-                {busy ? 'Menyimpan…' : 'Konfirmasi tolak'}
+              <button
+                type="submit"
+                className="modal-btn-danger"
+                disabled={busy}
+              >
+                {busy ? "Menyimpan…" : "Konfirmasi tolak"}
               </button>
             </div>
           </form>
@@ -1520,11 +1802,19 @@ export default function SubmissionDetailPage() {
               </div>
             ) : null}
             <div className="modal-actions">
-              <button type="button" className="modal-btn-secondary" onClick={() => setReopenOpen(false)}>
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setReopenOpen(false)}
+              >
                 Batal
               </button>
-              <button type="submit" className="modal-btn-primary" disabled={busy}>
-                {busy ? 'Memproses…' : 'Buka kembali'}
+              <button
+                type="submit"
+                className="modal-btn-primary"
+                disabled={busy}
+              >
+                {busy ? "Memproses…" : "Buka kembali"}
               </button>
             </div>
           </form>
@@ -1546,8 +1836,13 @@ export default function SubmissionDetailPage() {
                 <span>Nama pemohon</span>
                 <input
                   type="text"
-                  value={editForm.applicantName || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, applicantName: e.target.value }))}
+                  value={editForm.applicantName || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      applicantName: e.target.value,
+                    }))
+                  }
                   required
                 />
               </label>
@@ -1555,8 +1850,13 @@ export default function SubmissionDetailPage() {
                 <span>Email pemohon</span>
                 <input
                   type="email"
-                  value={editForm.applicantEmail || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, applicantEmail: e.target.value }))}
+                  value={editForm.applicantEmail || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      applicantEmail: e.target.value,
+                    }))
+                  }
                   required
                 />
               </label>
@@ -1564,24 +1864,37 @@ export default function SubmissionDetailPage() {
                 <span>Telepon</span>
                 <input
                   type="text"
-                  value={editForm.applicantPhone || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, applicantPhone: e.target.value }))}
+                  value={editForm.applicantPhone || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      applicantPhone: e.target.value,
+                    }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Alamat pemohon</span>
                 <input
                   type="text"
-                  value={editForm.applicantAddress || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, applicantAddress: e.target.value }))}
+                  value={editForm.applicantAddress || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      applicantAddress: e.target.value,
+                    }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Dokumen lengkap</span>
                 <select
-                  value={editForm.documentsComplete ? 'yes' : 'no'}
+                  value={editForm.documentsComplete ? "yes" : "no"}
                   onChange={(e) =>
-                    setEditForm((p) => ({ ...p, documentsComplete: e.target.value === 'yes' }))
+                    setEditForm((p) => ({
+                      ...p,
+                      documentsComplete: e.target.value === "yes",
+                    }))
                   }
                 >
                   <option value="no">Tidak</option>
@@ -1592,39 +1905,58 @@ export default function SubmissionDetailPage() {
                 <span>No. surat asal</span>
                 <input
                   type="text"
-                  value={editForm.applicantLetterNo || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, applicantLetterNo: e.target.value }))}
+                  value={editForm.applicantLetterNo || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      applicantLetterNo: e.target.value,
+                    }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Tanggal surat</span>
                 <input
                   type="date"
-                  value={editForm.letterDate || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, letterDate: e.target.value }))}
+                  value={editForm.letterDate || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({ ...p, letterDate: e.target.value }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Tanggal diterima</span>
                 <input
                   type="date"
-                  value={editForm.receivedDate || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, receivedDate: e.target.value }))}
+                  value={editForm.receivedDate || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({ ...p, receivedDate: e.target.value }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Nama referensi</span>
                 <input
                   type="text"
-                  value={editForm.referenceName || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, referenceName: e.target.value }))}
+                  value={editForm.referenceName || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      referenceName: e.target.value,
+                    }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Kanal diterima</span>
                 <select
-                  value={editForm.receivedChannel || 'EMAIL'}
-                  onChange={(e) => setEditForm((p) => ({ ...p, receivedChannel: e.target.value }))}
+                  value={editForm.receivedChannel || "EMAIL"}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      receivedChannel: e.target.value,
+                    }))
+                  }
                 >
                   <option value="EMAIL">Email</option>
                   <option value="WALK_IN">Datang langsung</option>
@@ -1637,35 +1969,42 @@ export default function SubmissionDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  value={editForm.requestedAmount || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, requestedAmount: e.target.value }))}
+                  value={editForm.requestedAmount || ""}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      requestedAmount: e.target.value,
+                    }))
+                  }
                 />
               </label>
               <label className="modal-field">
                 <span>Unit tujuan</span>
-                <select
-                  value={editForm.unitId || ''}
-                  onChange={(e) => setEditForm((p) => ({ ...p, unitId: e.target.value }))}
-                >
-                  <option value="">— pilih unit —</option>
-                  {units.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unit.code} — {unit.name}
-                    </option>
-                  ))}
-                </select>
+                <PlaceholderSelect
+                  value={editForm.unitId || ""}
+                  onChange={(unitId) => setEditForm((p) => ({ ...p, unitId }))}
+                  placeholder="— pilih unit —"
+                  options={units.map((unit) => ({
+                    value: unit.id,
+                    label: unitOptionLabel(unit),
+                  }))}
+                />
               </label>
             </div>
             <label className="modal-field">
               <span>Perihal</span>
               <input
                 type="text"
-                value={editForm.subject || ''}
-                onChange={(e) => setEditForm((p) => ({ ...p, subject: e.target.value }))}
+                value={editForm.subject || ""}
+                onChange={(e) =>
+                  setEditForm((p) => ({ ...p, subject: e.target.value }))
+                }
               />
             </label>
             <label className="modal-field">
-              <span>Alasan koreksi (wajib, dicatat sebagai catatan internal)</span>
+              <span>
+                Alasan koreksi (wajib, dicatat sebagai catatan internal)
+              </span>
               <textarea
                 rows={2}
                 value={editReason}
@@ -1681,11 +2020,19 @@ export default function SubmissionDetailPage() {
               </div>
             ) : null}
             <div className="modal-actions">
-              <button type="button" className="modal-btn-secondary" onClick={() => setEditOpen(false)}>
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setEditOpen(false)}
+              >
                 Batal
               </button>
-              <button type="submit" className="modal-btn-primary" disabled={busy}>
-                {busy ? 'Menyimpan…' : 'Simpan koreksi'}
+              <button
+                type="submit"
+                className="modal-btn-primary"
+                disabled={busy}
+              >
+                {busy ? "Menyimpan…" : "Simpan koreksi"}
               </button>
             </div>
           </form>
@@ -1706,7 +2053,9 @@ export default function SubmissionDetailPage() {
               <span>Tahap tujuan</span>
               <select
                 value={overrideForm.stage}
-                onChange={(e) => setOverrideForm((p) => ({ ...p, stage: e.target.value }))}
+                onChange={(e) =>
+                  setOverrideForm((p) => ({ ...p, stage: e.target.value }))
+                }
                 required
               >
                 {STAGES.map((stage) => (
@@ -1721,7 +2070,9 @@ export default function SubmissionDetailPage() {
               <textarea
                 rows={3}
                 value={overrideForm.reason}
-                onChange={(e) => setOverrideForm((p) => ({ ...p, reason: e.target.value }))}
+                onChange={(e) =>
+                  setOverrideForm((p) => ({ ...p, reason: e.target.value }))
+                }
                 maxLength={500}
                 required
               />
@@ -1733,11 +2084,19 @@ export default function SubmissionDetailPage() {
               </div>
             ) : null}
             <div className="modal-actions">
-              <button type="button" className="modal-btn-secondary" onClick={() => setOverrideOpen(false)}>
+              <button
+                type="button"
+                className="modal-btn-secondary"
+                onClick={() => setOverrideOpen(false)}
+              >
                 Batal
               </button>
-              <button type="submit" className="modal-btn-primary" disabled={busy}>
-                {busy ? 'Memindahkan…' : 'Pindahkan tahap'}
+              <button
+                type="submit"
+                className="modal-btn-primary"
+                disabled={busy}
+              >
+                {busy ? "Memindahkan…" : "Pindahkan tahap"}
               </button>
             </div>
           </form>
@@ -1756,28 +2115,28 @@ export default function SubmissionDetailPage() {
 function submitLabelFor(item) {
   switch (item.stage) {
     case 1:
-      return 'Terima surat → Tahap 2';
+      return "Terima surat → Tahap 2";
     case 2:
-      return 'Disposisi ke unit → Tahap 3';
+      return "Disposisi ke unit → Tahap 3";
     case 3:
-      return 'Tunjuk PIC → Tahap 4';
+      return "Tunjuk PIC → Tahap 4";
     case 4:
-      return 'PIC terima penugasan → Tahap 5';
+      return "PIC terima penugasan → Tahap 5";
     case 5:
-      return 'Kirim hasil asesmen → Tahap 6';
+      return "Kirim hasil asesmen → Tahap 6";
     case 6:
-      return item.riskReviewStatus === 'PASSED'
-        ? 'Teruskan ke Direksi → Tahap 8'
-        : 'Simpan keputusan review asesmen';
+      return item.riskReviewStatus === "PASSED"
+        ? "Teruskan ke Direksi → Tahap 8"
+        : "Simpan keputusan review asesmen";
     case 7:
-      return 'Simpan hasil review risiko';
+      return "Simpan hasil review risiko";
     case 8:
-      return 'Simpan keputusan Direksi';
+      return "Simpan keputusan Direksi";
     case 9:
-      return 'Berkas lengkap → Tahap 10';
+      return "Berkas lengkap → Tahap 10";
     case 10:
-      return 'Serah terima ke FSG';
+      return "Serah terima ke FSG";
     default:
-      return 'Simpan';
+      return "Simpan";
   }
 }
