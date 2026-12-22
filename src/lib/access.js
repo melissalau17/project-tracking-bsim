@@ -24,6 +24,7 @@ const STAGE_ROUTES = {
 const OPEN_PATHS = new Set([
   '/',
   '/dashboard',
+  '/laporan',
   '/tugas',
   '/notifikasi',
   '/profil',
@@ -83,7 +84,6 @@ export function canOpenPath(user, grants, pathname) {
   if (OPEN_PATHS.has(path)) return true;
   if (isSuperAdmin(user)) return true;
   if (STAGE_ROUTES[path]) return hasAnyRole(user, STAGE_ROUTES[path]);
-  if (path === '/laporan') return hasGrant(grants, 'REPORTS', 'canExport');
   if (path === '/users') return hasGrant(grants, 'USERS', 'canView');
   if (path === '/audit-log') return hasGrant(grants, 'AUDIT', 'canView');
   if (path === '/sla-email') {
