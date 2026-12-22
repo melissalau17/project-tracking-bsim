@@ -412,6 +412,11 @@ export const applicationsApi = {
       method: 'POST',
       body: { stage, reason }
     }),
+  deleteApplication: (id, reason) =>
+    apiRequest(`/applications/${id}/delete`, {
+      method: 'POST',
+      body: { reason }
+    }),
   uploadDocument: (id, fileOrBytes, filename, category = 'SURAT') =>
     apiRequest(`/applications/${id}/documents`, {
       method: 'POST',
