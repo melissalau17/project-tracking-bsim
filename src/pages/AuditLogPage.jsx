@@ -1,21 +1,19 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, Download, Search } from 'lucide-react';
-import { useHcd } from '../context/HcdContext';
-import { toSubmissionSlug } from '../lib/hcd';
-import { EmptyStateCard, LoadingStateCard } from '../components/UiStateCards';
-import '../styles/audit-log.css';
+import React, { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Download, Search } from "lucide-react";
+import { useHcd } from "../context/HcdContext";
+import { toSubmissionSlug } from "../lib/hcd";
+import { EmptyStateCard, LoadingStateCard } from "../components/UiStateCards";
+import "../styles/audit-log.css";
 
 const PAGE_SIZE = 6;
 
 export default function AuditLogPage() {
   const navigate = useNavigate();
   const { auditLogs } = useHcd();
-  const outletCtx = useOutletContext() || {};
-  const globalSearch = (outletCtx.globalSearch || '').trim().toLowerCase();
 
-  const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
@@ -28,58 +26,74 @@ export default function AuditLogPage() {
   }
 
   const totalCount = auditLogs.length;
-  const stageCount = auditLogs.filter((l) => l.category === 'STAGE').length;
-  const accountCount = auditLogs.filter((l) => l.category === 'ACCOUNT').length;
-  const rejectCount = auditLogs.filter((l) => l.category === 'REJECT_WBS').length;
-  const editCount = auditLogs.filter((l) => l.category === 'EDIT_DBG').length;
-  const authCount = auditLogs.filter((l) => l.category === 'AUTH').length;
+  const stageCount = auditLogs.filter((l) => l.category === "STAGE").length;
+  const accountCount = auditLogs.filter((l) => l.category === "ACCOUNT").length;
+  const rejectCount = auditLogs.filter(
+    (l) => l.category === "REJECT_WBS",
+  ).length;
+  const editCount = auditLogs.filter((l) => l.category === "EDIT_DBG").length;
+  const authCount = auditLogs.filter((l) => l.category === "AUTH").length;
 
   const filteredLogs = useMemo(() => {
-    const q = (query || globalSearch).trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     return auditLogs.filter((log) => {
-      if (categoryFilter !== 'ALL' && log.category !== categoryFilter) return false;
+      if (categoryFilter !== "ALL" && log.category !== categoryFilter)
+        return false;
       if (q) {
-        const hay = `${log.actor} ${log.module} ${log.detail} ${log.submissionId || ''}`.toLowerCase();
+        const hay =
+          `${log.actor} ${log.module} ${log.detail} ${log.submissionId || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [auditLogs, categoryFilter, query, globalSearch]);
+  }, [auditLogs, categoryFilter, query]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const visibleLogs = filteredLogs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const visibleLogs = filteredLogs.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   function resetFilters() {
-    setQuery('');
-    setCategoryFilter('ALL');
+    setQuery("");
+    setCategoryFilter("ALL");
     setPage(1);
   }
 
   function handleExportCsv() {
     setIsExporting(true);
     setTimeout(() => {
-      const headers = ['Waktu (WIB)', 'Pelaku & Peran', 'Modul', 'Rincian Aktivitas', 'Hasil', 'IP Address'];
+      const headers = [
+        "Waktu (WIB)",
+        "Pelaku & Peran",
+        "Modul",
+        "Rincian Aktivitas",
+        "Hasil",
+        "IP Address",
+      ];
       const rows = filteredLogs.map((l) => [
         `"${l.timeDesktop}"`,
         `"${l.actor}"`,
         `"${l.module}"`,
         `"${l.detail.replace(/"/g, '""')}"`,
         l.result,
-        l.ip
+        l.ip,
       ]);
-      const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join(
+        "\n",
+      );
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = 'audit-log-bsim-hcd.csv';
+      a.download = "audit-log-bsim-hcd.csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setIsExporting(false);
-      showToast('File audit-log-bsim-hcd.csv berhasil diekspor.');
+      showToast("File audit-log-bsim-hcd.csv berhasil diekspor.");
     }, 700);
   }
 
@@ -92,7 +106,9 @@ export default function AuditLogPage() {
         <button
           type="button"
           className="audit-inline-link"
-          onClick={() => navigate(`/pengajuan/${toSubmissionSlug(submissionId)}`)}
+          onClick={() =>
+            navigate(`/pengajuan/${toSubmissionSlug(submissionId)}`)
+          }
         >
           {submissionId}
         </button>
@@ -116,7 +132,9 @@ export default function AuditLogPage() {
         <div>
           <h1 className="audit-title">
             <span className="only-desktop-inline">Audit Log Aktivitas</span>
-            <span className="only-mobile-tablet-inline">Log Aktivitas Sistem (Audit Trail)</span>
+            <span className="only-mobile-tablet-inline">
+              Log Aktivitas Sistem (Audit Trail)
+            </span>
           </h1>
         </div>
 
@@ -132,7 +150,10 @@ export default function AuditLogPage() {
       </header>
 
       {/* Desktop 3 KPI Cards */}
-      <section className="audit-kpi-desktop only-desktop-grid" aria-label="Ringkasan Audit Trail">
+      <section
+        className="audit-kpi-desktop only-desktop-grid"
+        aria-label="Ringkasan Audit Trail"
+      >
         <article className="audit-kpi-card">
           <div className="audit-kpi-label">AKTIVITAS TERCATAT</div>
           <div className="audit-kpi-val">{totalCount} Catatan Log</div>
@@ -149,7 +170,9 @@ export default function AuditLogPage() {
         </article>
         <article className="audit-kpi-card">
           <div className="audit-kpi-label">AKSES REKENING PENUH</div>
-          <div className="audit-kpi-val is-teal">{accountCount} Pembukaan Data</div>
+          <div className="audit-kpi-val is-teal">
+            {accountCount} Pembukaan Data
+          </div>
           <div className="audit-kpi-foot">
             Setiap pembukaan rekening penuh tercatat untuk audit
           </div>
@@ -158,7 +181,7 @@ export default function AuditLogPage() {
 
       {/* Filter & Search Toolbar */}
       <section className="audit-toolbar" aria-label="Filter Audit Log">
-        <div className="audit-search-wrap only-desktop-block">
+        <div className="audit-search-wrap">
           <Search size={15} className="audit-search-icon" />
           <input
             type="search"
@@ -177,9 +200,9 @@ export default function AuditLogPage() {
         <div className="audit-pills only-desktop-flex">
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'ALL' ? 'is-active' : ''}`}
+            className={`audit-pill ${categoryFilter === "ALL" ? "is-active" : ""}`}
             onClick={() => {
-              setCategoryFilter('ALL');
+              setCategoryFilter("ALL");
               setPage(1);
             }}
           >
@@ -187,9 +210,9 @@ export default function AuditLogPage() {
           </button>
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'STAGE' ? 'is-active' : ''}`}
+            className={`audit-pill ${categoryFilter === "STAGE" ? "is-active" : ""}`}
             onClick={() => {
-              setCategoryFilter('STAGE');
+              setCategoryFilter("STAGE");
               setPage(1);
             }}
           >
@@ -197,9 +220,9 @@ export default function AuditLogPage() {
           </button>
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'EXPORT' ? 'is-active' : ''}`}
+            className={`audit-pill ${categoryFilter === "EXPORT" ? "is-active" : ""}`}
             onClick={() => {
-              setCategoryFilter('EXPORT');
+              setCategoryFilter("EXPORT");
               setPage(1);
             }}
           >
@@ -207,9 +230,9 @@ export default function AuditLogPage() {
           </button>
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'ACCOUNT' ? 'is-active' : ''}`}
+            className={`audit-pill ${categoryFilter === "ACCOUNT" ? "is-active" : ""}`}
             onClick={() => {
-              setCategoryFilter('ACCOUNT');
+              setCategoryFilter("ACCOUNT");
               setPage(1);
             }}
           >
@@ -218,10 +241,10 @@ export default function AuditLogPage() {
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
+              categoryFilter === "EDIT_DBG" ? "is-active-red" : ""
             }`}
             onClick={() => {
-              setCategoryFilter('EDIT_DBG');
+              setCategoryFilter("EDIT_DBG");
               setPage(1);
             }}
           >
@@ -233,33 +256,33 @@ export default function AuditLogPage() {
         <div className="audit-pills only-tablet-flex">
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'ALL' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('ALL')}
+            className={`audit-pill ${categoryFilter === "ALL" ? "is-active" : ""}`}
+            onClick={() => setCategoryFilter("ALL")}
           >
             Semua ({totalCount})
           </button>
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'STAGE' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('STAGE')}
+            className={`audit-pill ${categoryFilter === "STAGE" ? "is-active" : ""}`}
+            onClick={() => setCategoryFilter("STAGE")}
           >
             Ubah Tahap ({stageCount})
           </button>
           <button
             type="button"
             className={`audit-pill is-mint-pill ${
-              categoryFilter === 'ACCOUNT' ? 'is-active' : ''
+              categoryFilter === "ACCOUNT" ? "is-active" : ""
             }`}
-            onClick={() => setCategoryFilter('ACCOUNT')}
+            onClick={() => setCategoryFilter("ACCOUNT")}
           >
             Akses Rekening ({accountCount})
           </button>
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
+              categoryFilter === "EDIT_DBG" ? "is-active-red" : ""
             }`}
-            onClick={() => setCategoryFilter('EDIT_DBG')}
+            onClick={() => setCategoryFilter("EDIT_DBG")}
           >
             Edit DBG ({editCount})
           </button>
@@ -269,26 +292,26 @@ export default function AuditLogPage() {
         <div className="audit-pills only-mobile-flex">
           <button
             type="button"
-            className={`audit-pill ${categoryFilter === 'ALL' ? 'is-active' : ''}`}
-            onClick={() => setCategoryFilter('ALL')}
+            className={`audit-pill ${categoryFilter === "ALL" ? "is-active" : ""}`}
+            onClick={() => setCategoryFilter("ALL")}
           >
             Semua ({totalCount})
           </button>
           <button
             type="button"
             className={`audit-pill is-mint-pill ${
-              categoryFilter === 'ACCOUNT' ? 'is-active' : ''
+              categoryFilter === "ACCOUNT" ? "is-active" : ""
             }`}
-            onClick={() => setCategoryFilter('ACCOUNT')}
+            onClick={() => setCategoryFilter("ACCOUNT")}
           >
             Rekening ({accountCount})
           </button>
           <button
             type="button"
             className={`audit-pill is-red-pill ${
-              categoryFilter === 'EDIT_DBG' ? 'is-active-red' : ''
+              categoryFilter === "EDIT_DBG" ? "is-active-red" : ""
             }`}
-            onClick={() => setCategoryFilter('EDIT_DBG')}
+            onClick={() => setCategoryFilter("EDIT_DBG")}
           >
             Edit DBG ({editCount})
           </button>
@@ -296,13 +319,19 @@ export default function AuditLogPage() {
       </section>
 
       {isExporting ? (
-        <LoadingStateCard title="Sedang menyiapkan file Audit Log (.csv)..." progress={70} />
+        <LoadingStateCard
+          title="Sedang menyiapkan file Audit Log (.csv)..."
+          progress={70}
+        />
       ) : null}
 
       {/* Desktop 5-Column Audit Table */}
-      <section className="audit-table-card only-desktop-block" aria-label="Tabel Log Aktivitas">
+      <section
+        className="audit-table-card only-desktop-block"
+        aria-label="Tabel Log Aktivitas"
+      >
         {visibleLogs.length === 0 ? (
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: "16px" }}>
             <EmptyStateCard onReset={resetFilters} />
           </div>
         ) : (
@@ -321,9 +350,11 @@ export default function AuditLogPage() {
                 {visibleLogs.map((log) => (
                   <tr
                     key={log.id}
-                    className={log.tone === 'red' ? 'is-row-red' : ''}
+                    className={log.tone === "red" ? "is-row-red" : ""}
                   >
-                    <td className={`audit-time-cell ${log.tone === 'red' ? 'is-red' : ''}`}>
+                    <td
+                      className={`audit-time-cell ${log.tone === "red" ? "is-red" : ""}`}
+                    >
                       {log.timeDesktop}
                     </td>
                     <td>
@@ -335,12 +366,16 @@ export default function AuditLogPage() {
                       </div>
                     </td>
                     <td>
-                      <span className={`audit-mod-pill is-${log.tone}`}>{log.module}</span>
+                      <span className={`audit-mod-pill is-${log.tone}`}>
+                        {log.module}
+                      </span>
                     </td>
                     <td className="audit-detail-cell">
                       {renderDetailText(log.detail, log.submissionId)}
                     </td>
-                    <td className={`audit-result-cell ${log.tone === 'red' ? 'is-red' : ''}`}>
+                    <td
+                      className={`audit-result-cell ${log.tone === "red" ? "is-red" : ""}`}
+                    >
                       {log.result}
                     </td>
                   </tr>
@@ -352,9 +387,10 @@ export default function AuditLogPage() {
 
         <div className="audit-table-footer">
           <span>
-            Menampilkan {filteredLogs.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1} s.d.{' '}
-            {Math.min(safePage * PAGE_SIZE, filteredLogs.length)} dari {filteredLogs.length} entri
-            (server menyimpan 200 baris terbaru)
+            Menampilkan{" "}
+            {filteredLogs.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}{" "}
+            s.d. {Math.min(safePage * PAGE_SIZE, filteredLogs.length)} dari{" "}
+            {filteredLogs.length} entri (server menyimpan 200 baris terbaru)
           </span>
           <div className="audit-pagination">
             <span>
@@ -369,12 +405,17 @@ export default function AuditLogPage() {
               &lt; Sebelumnya
             </button>
             {Array.from({ length: totalPages }, (_, index) => index + 1)
-              .filter((pageNo) => Math.abs(pageNo - safePage) <= 1 || pageNo === 1 || pageNo === totalPages)
+              .filter(
+                (pageNo) =>
+                  Math.abs(pageNo - safePage) <= 1 ||
+                  pageNo === 1 ||
+                  pageNo === totalPages,
+              )
               .map((pageNo) => (
                 <button
                   key={pageNo}
                   type="button"
-                  className={`audit-page-num ${safePage === pageNo ? 'is-active' : ''}`}
+                  className={`audit-page-num ${safePage === pageNo ? "is-active" : ""}`}
                   onClick={() => setPage(pageNo)}
                 >
                   {pageNo}
@@ -393,7 +434,10 @@ export default function AuditLogPage() {
       </section>
 
       {/* Tablet & Mobile Stacked Audit Cards */}
-      <section className="audit-cards-list only-mobile-tablet-flex" aria-label="Daftar Kartu Audit">
+      <section
+        className="audit-cards-list only-mobile-tablet-flex"
+        aria-label="Daftar Kartu Audit"
+      >
         {visibleLogs.length === 0 ? (
           <EmptyStateCard onReset={resetFilters} />
         ) : (
@@ -401,8 +445,8 @@ export default function AuditLogPage() {
             <article
               key={log.id}
               className={`audit-card-item is-${log.tone} ${
-                log.hideOnTabletMobile ? 'is-hidden-compact' : ''
-              } ${log.hideOnMobile ? 'is-hidden-mobile' : ''}`}
+                log.hideOnTabletMobile ? "is-hidden-compact" : ""
+              } ${log.hideOnMobile ? "is-hidden-mobile" : ""}`}
             >
               {/* Tablet Header */}
               <div className="audit-card-head only-tablet-flex">
@@ -420,7 +464,7 @@ export default function AuditLogPage() {
               {/* Mobile Header */}
               <div className="audit-card-mob-head only-mobile-block">
                 <span className={`audit-mob-actor is-${log.tone}`}>
-                  {log.tone === 'mint' || log.tone === 'sky'
+                  {log.tone === "mint" || log.tone === "sky"
                     ? log.actorShort
                     : `${log.timeMobile}  |  ${log.actorShort}`}
                 </span>
@@ -429,7 +473,6 @@ export default function AuditLogPage() {
               <p className="audit-card-body">
                 <span className="only-tablet-inline">
                   {renderDetailText(log.detail, log.submissionId)}
-
                 </span>
                 <span className="only-mobile-inline">
                   {renderDetailText(log.detailMobile, log.submissionId)}
@@ -453,7 +496,8 @@ export default function AuditLogPage() {
       {/* Desktop Footer */}
       <footer className="dash-footer only-desktop-flex">
         <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp; Audit trail server
+          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp;
+          Audit trail server
         </div>
         <Link to="/portal-publik" className="dash-footer-link">
           Buka Lacak Status Pemohon (Publik)

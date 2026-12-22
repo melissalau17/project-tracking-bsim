@@ -1,13 +1,17 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ChevronDown, Search } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useHcd } from '../context/HcdContext';
-import { financeApi } from '../services/api';
-import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
-import Modal from '../components/Modal';
-import { formatDate, formatRupiah, hasAnyRole } from '../lib/hcd';
-import '../styles/review-fsg.css';
+import React, { useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronDown, Search } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useHcd } from "../context/HcdContext";
+import { financeApi } from "../services/api";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
+import Modal from "../components/Modal";
+import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
+import "../styles/review-fsg.css";
 
 export default function ReviewFsgPage() {
   const navigate = useNavigate();
@@ -19,26 +23,23 @@ export default function ReviewFsgPage() {
     verifyDocs,
     loading,
     error,
-    refresh
+    refresh,
   } = useHcd();
-  const outletCtx = useOutletContext() || {};
-  const globalSearch = (outletCtx.globalSearch || '').trim().toLowerCase();
-
-  const [query, setQuery] = useState('');
-  const [unitFilter, setUnitFilter] = useState('ALL');
-  const [slaFilter, setSlaFilter] = useState('ALL');
-  const [statusTab, setStatusTab] = useState('ALL');
+  const [query, setQuery] = useState("");
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [slaFilter, setSlaFilter] = useState("ALL");
+  const [statusTab, setStatusTab] = useState("ALL");
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importPreview, setImportPreview] = useState(null);
   const [importRows, setImportRows] = useState([]);
-  const [importFilename, setImportFilename] = useState('');
+  const [importFilename, setImportFilename] = useState("");
   const [importError, setImportError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
   const fileRef = useRef(null);
 
-  const canReviewDocs = hasAnyRole(user, ['DBG_OFFICER']);
-  const canMarkPaid = hasAnyRole(user, ['FSG_OFFICER']);
+  const canReviewDocs = hasAnyRole(user, ["DBG_OFFICER"]);
+  const canMarkPaid = hasAnyRole(user, ["FSG_OFFICER"]);
 
   function showToast(msg) {
     setToastMsg(msg);
@@ -57,41 +58,52 @@ export default function ReviewFsgPage() {
       const text = await file.text();
       const lines = text.split(/\r?\n/).filter((line) => line.trim().length);
       if (lines.length < 2) {
-        setImportError('Berkas CSV harus memiliki baris header dan minimal satu baris data.');
+        setImportError(
+          "Berkas CSV harus memiliki baris header dan minimal satu baris data.",
+        );
         return;
       }
-      const delimiter = lines[0].includes(';') ? ';' : ',';
-      const headers = lines[0].split(delimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
+      const delimiter = lines[0].includes(";") ? ";" : ",";
+      const headers = lines[0]
+        .split(delimiter)
+        .map((h) => h.trim().replace(/^"|"$/g, ""));
       const rows = lines.slice(1).map((line) => {
-        const cells = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
+        const cells = line
+          .split(delimiter)
+          .map((c) => c.trim().replace(/^"|"$/g, ""));
         const row = {};
         headers.forEach((header, index) => {
-          row[header] = cells[index] ?? '';
+          row[header] = cells[index] ?? "";
         });
         return row;
       });
       setImportFilename(file.name);
       setImportRows(rows);
     } catch {
-      setImportError('Berkas tidak dapat dibaca. Pastikan format CSV Baiqcore.');
+      setImportError(
+        "Berkas tidak dapat dibaca. Pastikan format CSV Baiqcore.",
+      );
     }
   }
 
   async function handlePreviewBaiqcore() {
     if (!importRows.length) {
-      setImportError('Pilih berkas CSV Baiqcore terlebih dahulu.');
+      setImportError("Pilih berkas CSV Baiqcore terlebih dahulu.");
       return;
     }
     setBusy(true);
     setImportError(null);
     try {
-      const res = await financeApi.previewImport(importFilename || 'baiqcore.csv', importRows);
+      const res = await financeApi.previewImport(
+        importFilename || "baiqcore.csv",
+        importRows,
+      );
       setImportPreview(res);
       showToast(
-        `Pratinjau dibuat: ${res.totalRows} baris, ${res.matchedRows} cocok, ${res.updatedRows} akan diperbarui.`
+        `Pratinjau dibuat: ${res.totalRows} baris, ${res.matchedRows} cocok, ${res.updatedRows} akan diperbarui.`,
       );
     } catch (err) {
-      setImportError(err?.message || 'Gagal mempratinjau file Baiqcore.');
+      setImportError(err?.message || "Gagal mempratinjau file Baiqcore.");
     } finally {
       setBusy(false);
     }
@@ -102,14 +114,16 @@ export default function ReviewFsgPage() {
     setBusy(true);
     try {
       const res = await financeApi.commitImport(importPreview.id);
-      showToast(`Commit Baiqcore selesai (${res?.updatedRows ?? 0} baris diterapkan).`);
+      showToast(
+        `Commit Baiqcore selesai (${res?.updatedRows ?? 0} baris diterapkan).`,
+      );
       setImportModalOpen(false);
       setImportPreview(null);
       setImportRows([]);
-      setImportFilename('');
+      setImportFilename("");
       await refresh({ silent: true });
     } catch (err) {
-      setImportError(err?.message || 'Gagal commit import Baiqcore.');
+      setImportError(err?.message || "Gagal commit import Baiqcore.");
     } finally {
       setBusy(false);
     }
@@ -130,40 +144,58 @@ export default function ReviewFsgPage() {
   const rows = useMemo(() => {
     const base = submissions.filter(
       (item) =>
-        item.recordStatus === 'ACTIVE' &&
-        (item.stage === 10 || (item.financeStatus && item.financeStatus !== 'NONE'))
+        item.recordStatus === "ACTIVE" &&
+        (item.stage === 10 ||
+          (item.financeStatus && item.financeStatus !== "NONE")),
     );
 
-    const q = (query || globalSearch).trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     return base.filter((item) => {
-      if (unitFilter !== 'ALL' && item.unitCode !== unitFilter) return false;
-      if (slaFilter === 'OVERDUE' && item.slaStatus !== 'overdue') return false;
-      if (slaFilter === 'STOPPED' && item.financeStatus === 'NONE') return false;
+      if (unitFilter !== "ALL" && item.unitCode !== unitFilter) return false;
+      if (slaFilter === "OVERDUE" && item.slaStatus !== "overdue") return false;
+      if (slaFilter === "STOPPED" && item.financeStatus === "NONE")
+        return false;
 
-      const fsg = item.financeStatus || 'NONE';
-      if (statusTab === 'WAIT' && item.stage !== 10) return false;
-      if (statusTab === 'PASSED' && fsg !== 'NONE') return false;
-      if (statusTab === 'HANDED_OFF' && fsg !== 'HANDED_OFF') return false;
-      if (statusTab === 'PROCESSING' && fsg !== 'PROCESSING') return false;
-      if (statusTab === 'PAID' && fsg !== 'PAID') return false;
+      const fsg = item.financeStatus || "NONE";
+      if (statusTab === "WAIT" && item.stage !== 10) return false;
+      if (statusTab === "PASSED" && fsg !== "NONE") return false;
+      if (statusTab === "HANDED_OFF" && fsg !== "HANDED_OFF") return false;
+      if (statusTab === "PROCESSING" && fsg !== "PROCESSING") return false;
+      if (statusTab === "PAID" && fsg !== "PAID") return false;
 
       if (q) {
-        const hay = `${item.displayNo} ${item.applicantName} ${item.unitCode || ''}`.toLowerCase();
+        const hay =
+          `${item.displayNo} ${item.applicantName} ${item.unitCode || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [submissions, query, globalSearch, unitFilter, slaFilter, statusTab]);
+  }, [submissions, query, unitFilter, slaFilter, statusTab]);
 
   const filterPills = useMemo(
     () => [
-      { key: 'ALL', label: `Semua (${submissions.filter((s) => s.recordStatus === 'ACTIVE' && (s.stage === 10 || s.financeStatus !== 'NONE')).length})` },
-      { key: 'WAIT', label: `Menunggu Review (${submissions.filter((s) => s.recordStatus === 'ACTIVE' && s.stage === 10 && s.financeStatus === 'NONE').length})` },
-      { key: 'HANDED_OFF', label: `Diajukan ke FSG (${submissions.filter((s) => s.financeStatus === 'HANDED_OFF').length})` },
-      { key: 'PROCESSING', label: `Proses Pencairan (${submissions.filter((s) => s.financeStatus === 'PROCESSING').length})` },
-      { key: 'PAID', label: `Sudah Cair (${submissions.filter((s) => s.financeStatus === 'PAID').length})` }
+      {
+        key: "ALL",
+        label: `Semua (${submissions.filter((s) => s.recordStatus === "ACTIVE" && (s.stage === 10 || s.financeStatus !== "NONE")).length})`,
+      },
+      {
+        key: "WAIT",
+        label: `Menunggu Review (${submissions.filter((s) => s.recordStatus === "ACTIVE" && s.stage === 10 && s.financeStatus === "NONE").length})`,
+      },
+      {
+        key: "HANDED_OFF",
+        label: `Diajukan ke FSG (${submissions.filter((s) => s.financeStatus === "HANDED_OFF").length})`,
+      },
+      {
+        key: "PROCESSING",
+        label: `Proses Pencairan (${submissions.filter((s) => s.financeStatus === "PROCESSING").length})`,
+      },
+      {
+        key: "PAID",
+        label: `Sudah Cair (${submissions.filter((s) => s.financeStatus === "PAID").length})`,
+      },
     ],
-    [submissions]
+    [submissions],
   );
 
   function openDetail(item) {
@@ -171,51 +203,62 @@ export default function ReviewFsgPage() {
   }
 
   function resetFilters() {
-    setQuery('');
-    setUnitFilter('ALL');
-    setSlaFilter('ALL');
-    setStatusTab('ALL');
+    setQuery("");
+    setUnitFilter("ALL");
+    setSlaFilter("ALL");
+    setStatusTab("ALL");
   }
 
   function renderFsgBadge(item) {
-    const fsg = item.financeStatus || 'NONE';
-    if (fsg === 'PAID') {
+    const fsg = item.financeStatus || "NONE";
+    if (fsg === "PAID") {
       return {
-        pill: 'Sudah Cair (PAID)',
-        pillClass: 'is-green',
-        sub: 'MARK_DISBURSED · SLA berhenti',
-        subClass: 'is-green-text'
+        pill: "Sudah Cair (PAID)",
+        pillClass: "is-green",
+        sub: "MARK_DISBURSED · SLA berhenti",
+        subClass: "is-green-text",
       };
     }
-    if (fsg === 'PROCESSING') {
+    if (fsg === "PROCESSING") {
       return {
-        pill: 'Proses Pencairan (PROCESSING)',
-        pillClass: 'is-amber',
-        sub: 'Status keuangan (tanpa SLA)',
-        subClass: ''
+        pill: "Proses Pencairan (PROCESSING)",
+        pillClass: "is-amber",
+        sub: "Status keuangan (tanpa SLA)",
+        subClass: "",
       };
     }
-    if (fsg === 'HANDED_OFF') {
+    if (fsg === "HANDED_OFF") {
       return {
-        pill: 'Diajukan ke FSG (HANDED_OFF)',
-        pillClass: 'is-sky',
-        sub: 'SLA berhenti (HAND_OFF_FSG)',
-        subClass: ''
+        pill: "Diajukan ke FSG (HANDED_OFF)",
+        pillClass: "is-sky",
+        sub: "SLA berhenti (HAND_OFF_FSG)",
+        subClass: "",
       };
     }
     return {
-      pill: 'Belum Diajukan (NONE)',
-      pillClass: 'is-gray',
-      sub: item.stageDueDate ? `Jatuh tempo ${formatDate(item.stageDueDate)}` : 'Belum diajukan ke FSG',
-      subClass: item.slaStatus === 'overdue' ? 'is-red-text' : ''
+      pill: "Belum Diajukan (NONE)",
+      pillClass: "is-gray",
+      sub: item.stageDueDate
+        ? `Jatuh tempo ${formatDate(item.stageDueDate)}`
+        : "Belum diajukan ke FSG",
+      subClass: item.slaStatus === "overdue" ? "is-red-text" : "",
     };
   }
 
   return (
     <main className="fsg-page">
       <header className="fsg-header-row">
-        <h1 className="fsg-title">Review Berkas (Tahap 10) &amp; Pencairan FSG</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <h1 className="fsg-title">
+          Review Berkas (Tahap 10) &amp; Pencairan FSG
+        </h1>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
+          }}
+        >
           <button
             type="button"
             className="fsg-btn-teal-outline-sm"
@@ -233,8 +276,11 @@ export default function ReviewFsgPage() {
       </header>
 
       {/* Search & Filter Card (Desktop) */}
-      <section className="fsg-filter-card" aria-label="Filter Review Berkas Tahap 10">
-        <div className="fsg-search-row fsg-only-desktop-flex">
+      <section
+        className="fsg-filter-card"
+        aria-label="Filter Review Berkas Tahap 10"
+      >
+        <div className="fsg-search-row">
           <div className="fsg-search-wrap">
             <Search size={15} className="fsg-search-icon" />
             <input
@@ -275,12 +321,14 @@ export default function ReviewFsgPage() {
         </div>
 
         <div className="fsg-pills-row">
-          <span className="fsg-pills-label fsg-only-desktop-inline">HASIL REVIEW &amp; FSG:</span>
+          <span className="fsg-pills-label fsg-only-desktop-inline">
+            HASIL REVIEW &amp; FSG:
+          </span>
           {filterPills.map((p) => (
             <button
               key={p.key}
               type="button"
-              className={`fsg-filter-pill ${statusTab === p.key ? 'is-active' : ''}`}
+              className={`fsg-filter-pill ${statusTab === p.key ? "is-active" : ""}`}
               onClick={() => setStatusTab(p.key)}
             >
               {p.label}
@@ -290,9 +338,12 @@ export default function ReviewFsgPage() {
       </section>
 
       {/* Desktop Table */}
-      <section className="fsg-table-card fsg-only-desktop-block" aria-label="Tabel Review Berkas Tahap 10">
+      <section
+        className="fsg-table-card fsg-only-desktop-block"
+        aria-label="Tabel Review Berkas Tahap 10"
+      >
         {loading ? (
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: "16px" }}>
             <LoadingStateCard
               title="Memuat berkas Tahap 10…"
               description="Mengambil surat tahap 10 dan status pencairan FSG."
@@ -300,7 +351,7 @@ export default function ReviewFsgPage() {
             />
           </div>
         ) : error ? (
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: "16px" }}>
             <ErrorStateCard
               title="Berkas gagal dimuat"
               description={error}
@@ -309,7 +360,7 @@ export default function ReviewFsgPage() {
             />
           </div>
         ) : rows.length === 0 ? (
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: "16px" }}>
             <EmptyStateCard onReset={resetFilters} />
           </div>
         ) : (
@@ -326,7 +377,7 @@ export default function ReviewFsgPage() {
               </thead>
               <tbody>
                 {rows.map((item) => {
-                  const fsg = item.financeStatus || 'NONE';
+                  const fsg = item.financeStatus || "NONE";
                   const badge = renderFsgBadge(item);
 
                   return (
@@ -339,31 +390,42 @@ export default function ReviewFsgPage() {
                         >
                           {item.displayNo}
                         </button>
-                        <div className="fsg-applicant-name">{item.applicantName}</div>
+                        <div className="fsg-applicant-name">
+                          {item.applicantName}
+                        </div>
                       </td>
                       <td>
                         <div className="fsg-unit-sub">
-                          Unit {item.unitCode || '—'} • {formatDate(item.receivedDate)}
+                          Unit {item.unitCode || "—"} •{" "}
+                          {formatDate(item.receivedDate)}
                         </div>
-                        <div className="fsg-amount">{formatRupiah(item.requestedAmount)}</div>
+                        <div className="fsg-amount">
+                          {formatRupiah(item.requestedAmount)}
+                        </div>
                       </td>
                       <td>
                         <span className="fsg-status-pill is-green">
-                          {item.stage === 10 ? 'Di Tahap 10: Review Berkas' : 'Lolos Review DBG'}
+                          {item.stage === 10
+                            ? "Di Tahap 10: Review Berkas"
+                            : "Lolos Review DBG"}
                         </span>
                         <div className="fsg-sub-note">
                           {item.disbursementNo
                             ? `No. penyaluran ${item.disbursementNo}`
-                            : 'No. penyaluran belum tersimpan'}
+                            : "No. penyaluran belum tersimpan"}
                         </div>
                       </td>
                       <td>
-                        <span className={`fsg-status-pill ${badge.pillClass}`}>{badge.pill}</span>
-                        <div className={`fsg-sub-note ${badge.subClass}`}>{badge.sub}</div>
+                        <span className={`fsg-status-pill ${badge.pillClass}`}>
+                          {badge.pill}
+                        </span>
+                        <div className={`fsg-sub-note ${badge.subClass}`}>
+                          {badge.sub}
+                        </div>
                       </td>
                       <td>
                         <div className="fsg-action-group">
-                          {fsg === 'NONE' && item.stage === 10 ? (
+                          {fsg === "NONE" && item.stage === 10 ? (
                             <>
                               <button
                                 type="button"
@@ -373,7 +435,7 @@ export default function ReviewFsgPage() {
                                   runAction(
                                     () => handOffFsg(item.id),
                                     `${item.displayNo} diajukan ke FSG (HANDED_OFF).`,
-                                    'Gagal mengajukan ke FSG.'
+                                    "Gagal mengajukan ke FSG.",
                                   )
                                 }
                               >
@@ -387,14 +449,14 @@ export default function ReviewFsgPage() {
                                   runAction(
                                     () => verifyDocs(item.id),
                                     `${item.displayNo} dikembalikan ke Tahap 9 untuk perbaikan berkas.`,
-                                    'Gagal mengembalikan berkas.'
+                                    "Gagal mengembalikan berkas.",
                                   )
                                 }
                               >
                                 Kembalikan (T9)
                               </button>
                             </>
-                          ) : fsg === 'PAID' ? (
+                          ) : fsg === "PAID" ? (
                             <button
                               type="button"
                               className="fsg-btn-outline-sm"
@@ -413,7 +475,7 @@ export default function ReviewFsgPage() {
                                     runAction(
                                       () => markDisbursed(item.id),
                                       `${item.displayNo} ditandai Sudah Cair (PAID).`,
-                                      'Gagal menandai pencairan.'
+                                      "Gagal menandai pencairan.",
                                     )
                                   }
                                 >
@@ -441,9 +503,9 @@ export default function ReviewFsgPage() {
 
         <div className="fsg-table-footer">
           <p className="fsg-footer-note">
-            Pembaruan status Ajukan ke FSG (HAND_OFF_FSG), Proses Pencairan (PROCESSING), dan Sudah
-            Cair (MARK_DISBURSED) dilakukan manual di portal. Status keuangan tidak memiliki target
-            SLA.
+            Pembaruan status Ajukan ke FSG (HAND_OFF_FSG), Proses Pencairan
+            (PROCESSING), dan Sudah Cair (MARK_DISBURSED) dilakukan manual di
+            portal. Status keuangan tidak memiliki target SLA.
           </p>
           <Link to="/dashboard" className="fsg-btn-primary">
             Kembali ke Dashboard
@@ -452,7 +514,10 @@ export default function ReviewFsgPage() {
       </section>
 
       {/* Mobile & Tablet Card Stack */}
-      <section className="fsg-cards-responsive fsg-only-mobile-tablet" aria-label="Daftar Kartu FSG">
+      <section
+        className="fsg-cards-responsive fsg-only-mobile-tablet"
+        aria-label="Daftar Kartu FSG"
+      >
         {loading ? (
           <LoadingStateCard
             title="Memuat berkas Tahap 10…"
@@ -470,7 +535,7 @@ export default function ReviewFsgPage() {
           <EmptyStateCard onReset={resetFilters} />
         ) : (
           rows.map((item) => {
-            const fsg = item.financeStatus || 'NONE';
+            const fsg = item.financeStatus || "NONE";
             const badge = renderFsgBadge(item);
             return (
               <article key={item.id} className="fsg-mobile-card">
@@ -479,25 +544,28 @@ export default function ReviewFsgPage() {
                     <span>{item.displayNo}</span>
                     <span className="fsg-mc-sep">|</span>
                     <span className="fsg-mc-meta">
-                      {item.unitCode || '—'} · {formatRupiah(item.requestedAmount)}
+                      {item.unitCode || "—"} ·{" "}
+                      {formatRupiah(item.requestedAmount)}
                     </span>
                   </div>
-                  <span className={`fsg-status-pill ${badge.pillClass}`}>{badge.pill}</span>
+                  <span className={`fsg-status-pill ${badge.pillClass}`}>
+                    {badge.pill}
+                  </span>
                 </div>
 
                 <h3 className="fsg-mc-title">{item.applicantName}</h3>
                 <p className="fsg-mc-sub">
-                  {fsg === 'PAID'
-                    ? 'Sudah cair (PAID) · SLA berhenti · riwayat permanen di audit log'
-                    : fsg === 'PROCESSING'
-                    ? 'Sedang diproses pencairan FSG (tanpa SLA)'
-                    : fsg === 'HANDED_OFF'
-                    ? 'Diserahkan ke FSG (HAND_OFF_FSG) · SLA berhenti'
-                    : `Tahap 10 · ${badge.sub}`}
+                  {fsg === "PAID"
+                    ? "Sudah cair (PAID) · SLA berhenti · riwayat permanen di audit log"
+                    : fsg === "PROCESSING"
+                      ? "Sedang diproses pencairan FSG (tanpa SLA)"
+                      : fsg === "HANDED_OFF"
+                        ? "Diserahkan ke FSG (HAND_OFF_FSG) · SLA berhenti"
+                        : `Tahap 10 · ${badge.sub}`}
                 </p>
 
                 <div className="fsg-mc-actions">
-                  {fsg === 'NONE' && item.stage === 10 ? (
+                  {fsg === "NONE" && item.stage === 10 ? (
                     <>
                       <button
                         type="button"
@@ -507,7 +575,7 @@ export default function ReviewFsgPage() {
                           runAction(
                             () => handOffFsg(item.id),
                             `${item.displayNo} diajukan ke FSG (HANDED_OFF).`,
-                            'Gagal mengajukan ke FSG.'
+                            "Gagal mengajukan ke FSG.",
                           )
                         }
                       >
@@ -521,14 +589,14 @@ export default function ReviewFsgPage() {
                           runAction(
                             () => verifyDocs(item.id),
                             `${item.displayNo} dikembalikan ke Tahap 9.`,
-                            'Gagal mengembalikan berkas.'
+                            "Gagal mengembalikan berkas.",
                           )
                         }
                       >
                         Kembalikan (T9)
                       </button>
                     </>
-                  ) : fsg !== 'PAID' && canMarkPaid ? (
+                  ) : fsg !== "PAID" && canMarkPaid ? (
                     <button
                       type="button"
                       className="fsg-btn-primary-sm"
@@ -537,7 +605,7 @@ export default function ReviewFsgPage() {
                         runAction(
                           () => markDisbursed(item.id),
                           `${item.displayNo} ditandai Sudah Cair (PAID).`,
-                          'Gagal menandai pencairan.'
+                          "Gagal menandai pencairan.",
                         )
                       }
                     >
@@ -577,7 +645,7 @@ export default function ReviewFsgPage() {
             setImportModalOpen(false);
             setImportPreview(null);
             setImportRows([]);
-            setImportFilename('');
+            setImportFilename("");
             setImportError(null);
           }}
           footer={
@@ -588,7 +656,7 @@ export default function ReviewFsgPage() {
                 onClick={handlePreviewBaiqcore}
                 disabled={busy || !importRows.length}
               >
-                {busy ? 'Memproses…' : 'Pratinjau'}
+                {busy ? "Memproses…" : "Pratinjau"}
               </button>
               <button
                 type="button"
@@ -613,7 +681,7 @@ export default function ReviewFsgPage() {
             <span className="modal-field-hint">
               {importFilename
                 ? `${importFilename} · ${importRows.length} baris terbaca`
-                : 'Kolom harus sesuai peta Baiqcore: Nomor Surat, Status, Nominal, Tanggal, Referensi.'}
+                : "Kolom harus sesuai peta Baiqcore: Nomor Surat, Status, Nominal, Tanggal, Referensi."}
             </span>
           </label>
 
@@ -640,8 +708,8 @@ export default function ReviewFsgPage() {
             <div className="modal-alert is-info">
               <Search size={15} />
               <span>
-                Pratinjau tidak mengubah surat. Hanya baris berstatus UPDATED yang diterapkan saat
-                commit.
+                Pratinjau tidak mengubah surat. Hanya baris berstatus UPDATED
+                yang diterapkan saat commit.
               </span>
             </div>
           )}

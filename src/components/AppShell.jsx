@@ -1,14 +1,31 @@
-import React, { useState } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Bell, Plus, Menu, ChevronDown, Clock, LogOut, X, User } from 'lucide-react';
-import Sidebar from './Sidebar';
-import MobileBottomNav from './MobileBottomNav';
-import BrandLogo from './BrandLogo';
-import { useAuth } from '../context/AuthContext';
-import { useAccess } from '../context/AccessContext';
-import { useHcd } from '../context/HcdContext';
-import { fromSubmissionSlug, toSubmissionSlug } from '../lib/hcd';
-import '../styles/dashboard.css';
+import React, { useEffect, useState } from "react";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
+  ArrowLeft,
+  Search,
+  Bell,
+  Plus,
+  Menu,
+  ChevronDown,
+  Clock,
+  LogOut,
+  X,
+  User,
+} from "lucide-react";
+import Sidebar from "./Sidebar";
+import MobileBottomNav from "./MobileBottomNav";
+import BrandLogo from "./BrandLogo";
+import { useAuth } from "../context/AuthContext";
+import { useAccess } from "../context/AccessContext";
+import { useHcd } from "../context/HcdContext";
+import { fromSubmissionSlug, toSubmissionSlug } from "../lib/hcd";
+import "../styles/dashboard.css";
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -19,24 +36,25 @@ export default function AppShell() {
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 
-  const isDetailRoute = location.pathname.startsWith('/pengajuan');
-  const isCatatRoute = location.pathname.startsWith('/catat-surat');
-  const isFsgRoute = location.pathname.startsWith('/review-fsg');
-  const isUsersRoute = location.pathname.startsWith('/users');
-  const isAuditRoute = location.pathname.startsWith('/audit-log');
-  const isNotifRoute = location.pathname.startsWith('/notifikasi');
-  const isLaporanRoute = location.pathname.startsWith('/laporan');
-  const isDisposisiRoute = location.pathname.startsWith('/disposisi-dbg');
-  const isUnitRoute = location.pathname.startsWith('/unit-cag-crg');
-  const isAsesmenRoute = location.pathname.startsWith('/asesmen');
-  const isRisikoRoute = location.pathname.startsWith('/review-risiko');
-  const isDireksiRoute = location.pathname.startsWith('/direksi-berkas');
-  const isProfilRoute = location.pathname.startsWith('/profil');
+  const isDashboardRoute = location.pathname.startsWith("/dashboard");
+  const isDetailRoute = location.pathname.startsWith("/pengajuan");
+  const isCatatRoute = location.pathname.startsWith("/catat-surat");
+  const isFsgRoute = location.pathname.startsWith("/review-fsg");
+  const isUsersRoute = location.pathname.startsWith("/users");
+  const isAuditRoute = location.pathname.startsWith("/audit-log");
+  const isNotifRoute = location.pathname.startsWith("/notifikasi");
+  const isLaporanRoute = location.pathname.startsWith("/laporan");
+  const isDisposisiRoute = location.pathname.startsWith("/disposisi-dbg");
+  const isUnitRoute = location.pathname.startsWith("/unit-cag-crg");
+  const isAsesmenRoute = location.pathname.startsWith("/asesmen");
+  const isRisikoRoute = location.pathname.startsWith("/review-risiko");
+  const isDireksiRoute = location.pathname.startsWith("/direksi-berkas");
+  const isProfilRoute = location.pathname.startsWith("/profil");
   const isErrorRoute =
-    location.pathname.startsWith('/error-pages') ||
-    location.pathname === '/403' ||
-    location.pathname === '/404' ||
-    location.pathname === '/session-timeout';
+    location.pathname.startsWith("/error-pages") ||
+    location.pathname === "/403" ||
+    location.pathname === "/404" ||
+    location.pathname === "/session-timeout";
 
   const hasMobileBackHeader =
     isDetailRoute ||
@@ -53,49 +71,58 @@ export default function AppShell() {
     isProfilRoute ||
     isErrorRoute;
 
-  const detailSlug = isDetailRoute ? location.pathname.replace(/^\/pengajuan\/?/, '') : '';
+  const detailSlug = isDetailRoute
+    ? location.pathname.replace(/^\/pengajuan\/?/, "")
+    : "";
   const mobileBackTitle = isDetailRoute
     ? detailSlug
       ? fromSubmissionSlug(detailSlug)
-      : 'Detail Pengajuan'
+      : "Detail Pengajuan"
     : isFsgRoute
-      ? 'Review Berkas (T10)'
+      ? "Review Berkas (T10)"
       : isUsersRoute
-        ? 'Pengguna & RBAC'
+        ? "Pengguna & RBAC"
         : isAuditRoute
-          ? 'Log Aktivitas'
+          ? "Log Aktivitas"
           : isNotifRoute
-            ? 'Pusat Notifikasi'
+            ? "Pusat Notifikasi"
             : isLaporanRoute
-              ? 'Laporan Pimpinan'
+              ? "Laporan Pimpinan"
               : isDisposisiRoute
-                ? 'Disposisi DBG'
+                ? "Disposisi DBG"
                 : isUnitRoute
-                  ? 'Unit CAG / CRG'
+                  ? "Unit CAG / CRG"
                   : isAsesmenRoute
-                    ? 'Asesmen (T5-T6)'
+                    ? "Asesmen (T5-T6)"
                     : isRisikoRoute
-                      ? 'Review Risiko DBG (T7)'
+                      ? "Review Risiko DBG (T7)"
                       : isDireksiRoute
-                        ? 'Direksi & Berkas (T8-9)'
+                        ? "Direksi & Berkas (T8-9)"
                         : isProfilRoute
-                          ? 'Profil & Cuti'
+                          ? "Profil & Cuti"
                           : isErrorRoute
-                            ? 'Halaman Sistem'
-                            : 'Input Surat Masuk';
+                            ? "Halaman Sistem"
+                            : "Input Surat Masuk";
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState('');
+  const [globalSearch, setGlobalSearch] = useState("");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!isDashboardRoute) {
+      setGlobalSearch("");
+      setMobileSearchOpen(false);
+    }
+  }, [isDashboardRoute]);
+
   function handleSimulateTimeout() {
     setUserMenuOpen(false);
-    logout('timeout');
+    logout("timeout");
     // The reset-password page carries the "session ended" card; its primary
     // button sends the user back to the login / signed-out screen.
-    navigate('/reset-password');
+    navigate("/reset-password");
   }
 
   function handleLogout() {
@@ -111,7 +138,9 @@ export default function AppShell() {
 
       <div className="shell-main-wrapper">
         {/* Responsive Top Header */}
-        <header className={`shell-topbar ${hasMobileBackHeader ? 'is-mobile-detail-header' : ''}`}>
+        <header
+          className={`shell-topbar ${hasMobileBackHeader ? "is-mobile-detail-header" : ""}`}
+        >
           {hasMobileBackHeader ? (
             <div className="mobile-detail-topbar-left">
               <Link to="/dashboard" className="mobile-detail-back">
@@ -131,9 +160,13 @@ export default function AppShell() {
             <span className="topbar-portal-label">Portal HCD</span>
           </div>
 
-          {/* Desktop Search Bar */}
+          {isDashboardRoute ? (
           <div className="topbar-search-desktop">
-            <Search size={16} className="topbar-search-icon" aria-hidden="true" />
+            <Search
+              size={16}
+              className="topbar-search-icon"
+              aria-hidden="true"
+            />
             <input
               type="search"
               className="topbar-search-input"
@@ -143,9 +176,13 @@ export default function AppShell() {
               aria-label="Cari nomor surat, pemohon, atau PIC"
             />
           </div>
+          ) : (
+            <div className="topbar-search-desktop is-placeholder" aria-hidden="true" />
+          )}
 
           {/* Right Controls */}
           <div className="topbar-actions">
+            {isDashboardRoute ? (
             <button
               type="button"
               className="icon-square-btn only-mobile-tablet-btn"
@@ -154,12 +191,13 @@ export default function AppShell() {
             >
               <Search size={17} />
             </button>
+            ) : null}
 
-            {canOpen('/catat-surat') ? (
+            {canOpen("/catat-surat") ? (
               <button
                 type="button"
                 className="topbar-cta-btn"
-                onClick={() => navigate('/catat-surat')}
+                onClick={() => navigate("/catat-surat")}
               >
                 <Plus size={16} />
                 <span className="cta-label-desktop">Input Surat</span>
@@ -179,11 +217,17 @@ export default function AppShell() {
                 }}
               >
                 <Bell size={17} />
-                {unreadCount > 0 ? <span className="notif-badge">{unreadCount}</span> : null}
+                {unreadCount > 0 ? (
+                  <span className="notif-badge">{unreadCount}</span>
+                ) : null}
               </button>
 
               {notifOpen ? (
-                <div className="topbar-popover notif-popover" role="dialog" aria-label="Notifikasi">
+                <div
+                  className="topbar-popover notif-popover"
+                  role="dialog"
+                  aria-label="Notifikasi"
+                >
                   <div className="popover-header">
                     <span>Notifikasi ({unreadCount})</span>
                     <button
@@ -200,7 +244,7 @@ export default function AppShell() {
                       <li
                         key={item.id}
                         className="notif-item"
-                        style={{ cursor: 'pointer' }}
+                        style={{ cursor: "pointer" }}
                         onClick={() => {
                           setNotifOpen(false);
                           if (item.unread) {
@@ -209,7 +253,7 @@ export default function AppShell() {
                           navigate(
                             item.submissionId
                               ? `/pengajuan/${toSubmissionSlug(item.submissionId)}`
-                              : '/notifikasi'
+                              : "/notifikasi",
                           );
                         }}
                       >
@@ -224,10 +268,14 @@ export default function AppShell() {
                   <button
                     type="button"
                     className="popover-menu-btn"
-                    style={{ justifyContent: 'center', fontWeight: 700, color: '#006b61' }}
+                    style={{
+                      justifyContent: "center",
+                      fontWeight: 700,
+                      color: "#006b61",
+                    }}
                     onClick={() => {
                       setNotifOpen(false);
-                      navigate('/notifikasi');
+                      navigate("/notifikasi");
                     }}
                   >
                     Buka Pusat Notifikasi
@@ -240,15 +288,13 @@ export default function AppShell() {
             <div
               className="popover-anchor"
               onKeyDown={(event) => {
-                if (event.key === 'Escape' && userMenuOpen) {
+                if (event.key === "Escape" && userMenuOpen) {
                   event.preventDefault();
                   event.stopPropagation();
 
                   setUserMenuOpen(false);
 
-                  event.currentTarget
-                    .querySelector('.user-pill-btn')
-                    ?.focus();
+                  event.currentTarget.querySelector(".user-pill-btn")?.focus();
                 }
               }}
             >
@@ -263,11 +309,11 @@ export default function AppShell() {
                 aria-haspopup="menu"
               >
                 <span className="user-avatar-circle">
-                  {user?.initials || 'SH'}
+                  {user?.initials || "SH"}
                 </span>
 
                 <span className="user-pill-name">
-                  {user?.shortName || 'Staf HCD'}
+                  {user?.shortName || "Staf HCD"}
                 </span>
 
                 <ChevronDown
@@ -281,15 +327,19 @@ export default function AppShell() {
               {userMenuOpen ? (
                 <div className="topbar-popover user-popover" role="menu">
                   <div className="user-popover-head">
-                    <div className="user-popover-name">{user?.name || 'Staf HCD'}</div>
-                    <div className="user-popover-email">{user?.email || '—'}</div>
+                    <div className="user-popover-name">
+                      {user?.name || "Staf HCD"}
+                    </div>
+                    <div className="user-popover-email">
+                      {user?.email || "—"}
+                    </div>
                   </div>
                   <button
                     type="button"
                     className="popover-menu-btn"
                     onClick={() => {
                       setUserMenuOpen(false);
-                      navigate('/profil');
+                      navigate("/profil");
                     }}
                   >
                     <User size={14} />
@@ -300,7 +350,7 @@ export default function AppShell() {
                     className="popover-menu-btn"
                     onClick={() => {
                       setUserMenuOpen(false);
-                      navigate('/notifikasi');
+                      navigate("/notifikasi");
                     }}
                   >
                     <Bell size={14} />
@@ -329,18 +379,25 @@ export default function AppShell() {
             {/* Hamburger / Tutup toggle */}
             <button
               type="button"
-              className={`only-mobile-tablet-btn ${drawerOpen ? 'topbar-tutup-btn' : 'icon-square-btn'
-                }`}
-              aria-label={drawerOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              className={`only-mobile-tablet-btn ${
+                drawerOpen ? "topbar-tutup-btn" : "icon-square-btn"
+              }`}
+              aria-label={
+                drawerOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
+              }
               onClick={() => setDrawerOpen((prev) => !prev)}
             >
-              {drawerOpen ? <span className="topbar-tutup-text">Tutup</span> : <Menu size={18} />}
+              {drawerOpen ? (
+                <span className="topbar-tutup-text">Tutup</span>
+              ) : (
+                <Menu size={18} />
+              )}
             </button>
           </div>
         </header>
 
         {/* Expandable Mobile/Tablet Search Bar */}
-        {mobileSearchOpen ? (
+        {isDashboardRoute && mobileSearchOpen ? (
           <div className="mobile-search-bar">
             <Search size={15} className="topbar-search-icon" />
             <input
@@ -355,7 +412,7 @@ export default function AppShell() {
               <button
                 type="button"
                 className="mobile-search-clear"
-                onClick={() => setGlobalSearch('')}
+                onClick={() => setGlobalSearch("")}
               >
                 Hapus
               </button>
