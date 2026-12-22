@@ -251,6 +251,18 @@ function AuthDisabledProvider({ children }) {
     setSessionUser(null);
   }, []);
 
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      clearSession();
+      persistSignedOut(true);
+      setSignedOut(true);
+      setAuthNotice({
+        variant: 'error',
+        text: 'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.'
+      });
+    });
+  }, [clearSession, persistSignedOut]);
+
   // Memoised so consumers that list the whole auth object in an effect
   // dependency array do not see a new value on every render.
   const value = useMemo(
@@ -343,6 +355,7 @@ function AuthEnabledProvider({ children }) {
         return;
       }
       clearSession();
+      setSignedOut(true);
       setAuthNotice({
         variant: 'error',
         text: 'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.'
@@ -375,9 +388,21 @@ function AuthEnabledProvider({ children }) {
           setAuthNotice(null);
           return;
         }
+        if (!active) return;
+        if (!refreshed) {
+          clearSession();
+          return;
+        }
       } catch (err) {
         if (!active) return;
         if (err instanceof ApiError && err.isNetworkError) {
+          setAuthNotice({
+            variant: 'error',
+            text: err.message
+          });
+          return;
+        }
+        if (err instanceof ApiError && err.statusCode === 403) {
           setAuthNotice({
             variant: 'error',
             text: err.message
