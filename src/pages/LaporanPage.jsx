@@ -5,10 +5,14 @@ import {
   ArrowLeft,
   CheckCircle2,
   Download,
-  FileSpreadsheet,
 } from "lucide-react";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
 import {
   STAGE_BY_ORDER,
   financeStatusLabel,
@@ -40,12 +44,16 @@ function average(values) {
   return list.reduce((sum, value) => sum + value, 0) / list.length;
 }
 
+function financeLabel(status) {
+  const label = financeStatusLabel(status);
+  return label === "Sudah Cair" ? "Sudah cair" : label;
+}
+
 export default function LaporanPage() {
   const navigate = useNavigate();
   const { canExportReports: canExport } = useAccess();
   const {
     submissions,
-    summary,
     units,
     slaConfigs,
     loading,
@@ -66,6 +74,19 @@ export default function LaporanPage() {
   function showToast(message, tone = "success") {
     setToast({ message, tone });
     window.setTimeout(() => setToast(null), 3600);
+  }
+
+  const filtersActive =
+    unitFilter !== "ALL" ||
+    stageFilter !== "ALL" ||
+    slaFilter !== "ALL" ||
+    Boolean(fromDate);
+
+  function resetFilters() {
+    setUnitFilter("ALL");
+    setStageFilter("ALL");
+    setSlaFilter("ALL");
+    setFromDate("");
   }
 
   const rows = useMemo(() => {
@@ -228,36 +249,42 @@ export default function LaporanPage() {
           className="ops-back-pill"
           onClick={() => navigate("/dashboard")}
         >
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <button
-          type="button"
-          className="ops-btn-primary"
-          onClick={handleExport}
-          disabled={exporting || !canExport}
-        >
-          <Download size={16}  strokeWidth={1.5}/>{" "}
-          {exporting ? "Menyiapkan…" : `Unduh ${format.toUpperCase()}`}
-        </button>
+        <span className="ops-access-pill">Laporan pimpinan dan staf</span>
       </div>
 
-      <div className="ops-title-block">
-        <h1 className="ops-title">Laporan Penyaluran HCD</h1>
-        <p className="ops-subtitle">
-          Angka di bawah dihitung langsung dari data server. Filter yang sama
-          juga dipakai saat mengunduh laporan resmi.
-        </p>
+      <div className="ops-header-row">
+        <div className="ops-title-block">
+          <h1 className="ops-title">Laporan penyaluran HCD</h1>
+          <p className="ops-subtitle">
+            Angka di bawah dihitung dari data server. Filter yang sama dipakai saat mengunduh laporan resmi.
+          </p>
+          <p className="ops-access-pill ops-only-mobile">Laporan pimpinan dan staf</p>
+        </div>
+        <div className="ops-header-actions">
+          <button
+            type="button"
+            className="ops-btn-primary"
+            onClick={handleExport}
+            disabled={exporting || !canExport}
+          >
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+            {exporting ? "Menyiapkan…" : `Unduh ${format.toUpperCase()}`}
+          </button>
+        </div>
       </div>
 
       {toast ? (
         <div
           className={`ops-toast ${toast.tone === "error" ? "is-error" : ""}`}
           role="status"
+          aria-live="polite"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={16}  strokeWidth={1.5}/>
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <CheckCircle2 size={16}  strokeWidth={1.5}/>
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
           )}
           <span>{toast.message}</span>
         </div>
@@ -265,13 +292,13 @@ export default function LaporanPage() {
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={16}  strokeWidth={1.5}/>
+          <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
-        <div className="modal-grid-2" style={{ gap: 10 }}>
+        <div className="modal-grid-2 rep-filter-grid">
           <label className="modal-field">
             <span>Unit</span>
             <select
@@ -295,7 +322,7 @@ export default function LaporanPage() {
               <option value="ALL">Semua tahap</option>
               {[...STAGE_BY_ORDER.values()].map((stage) => (
                 <option key={stage.order} value={stage.order}>
-                  Tahap {stage.order} — {stage.name}
+                  Tahap {stage.order}, {stage.name}
                 </option>
               ))}
             </select>
@@ -309,8 +336,8 @@ export default function LaporanPage() {
               <option value="ALL">Semua status</option>
               <option value="normal">Sesuai SLA</option>
               <option value="warning">Mendekati jatuh tempo</option>
-              <option value="overdue">SLA Overdue</option>
-              <option value="done">Selesai / cair</option>
+              <option value="overdue">SLA overdue</option>
+              <option value="done">Selesai atau cair</option>
               <option value="rejected">Ditolak</option>
             </select>
           </label>
@@ -332,66 +359,63 @@ export default function LaporanPage() {
               ))}
             </select>
           </label>
-          <div className="modal-field">
-            <span>&nbsp;</span>
-            <button
-              type="button"
-              className="ops-btn-outline"
-              onClick={() => {
-                setUnitFilter("ALL");
-                setStageFilter("ALL");
-                setSlaFilter("ALL");
-                setFromDate("");
-              }}
-            >
-              Reset filter
-            </button>
-          </div>
+          {filtersActive ? (
+            <div className="modal-field">
+              <span>&nbsp;</span>
+              <button
+                type="button"
+                className="ops-btn-outline"
+                onClick={resetFilters}
+              >
+                Reset filter
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
       {loading ? (
-        <div className="ui-state-card is-loading">
-          <div className="ui-state-title">Memuat data laporan…</div>
-          <p className="ui-state-desc">Mengambil pengajuan dari server HCD.</p>
-        </div>
+        <LoadingStateCard
+          title="Memuat data laporan"
+          description="Mengambil pengajuan dari server HCD."
+          progress={44}
+        />
       ) : error ? (
-        <div className="ui-state-card is-error">
-          <div className="ui-state-title is-red">Gagal memuat laporan</div>
-          <p className="ui-state-desc">{error}</p>
-          <button
-            type="button"
-            className="ui-state-btn is-teal"
-            onClick={() => refresh()}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <ErrorStateCard
+          title="Laporan gagal dimuat"
+          description={error}
+          actionLabel="Coba lagi"
+          onRetry={() => refresh()}
+        />
       ) : (
         <>
           <div className="rep-kpi-grid">
             <article className="rep-kpi-card">
-              <div className="rep-kpi-label">TOTAL BERKAS</div>
-              <div className="rep-kpi-value">{metrics.total}</div>
+              <div className="rep-kpi-label">Total berkas</div>
+              <div className="rep-kpi-value is-teal">{metrics.total}</div>
               <div className="rep-kpi-sub">
-                {metrics.active} aktif · {metrics.rejected} ditolak
+                {metrics.active} aktif, {metrics.rejected} ditolak
               </div>
             </article>
             <article className="rep-kpi-card">
-              <div className="rep-kpi-label">SUDAH CAIR (PAID)</div>
+              <div className="rep-kpi-label">Sudah cair</div>
               <div className="rep-kpi-value">{metrics.paid}</div>
               <div className="rep-kpi-sub">
                 {formatRupiah(metrics.paidAmount)} tersalurkan
               </div>
             </article>
             <article className="rep-kpi-card">
-              <div className="rep-kpi-label">PROSES FSG</div>
+              <div className="rep-kpi-label">Proses FSG</div>
               <div className="rep-kpi-value">{metrics.processing}</div>
-              <div className="rep-kpi-sub">HANDED_OFF / PROCESSING</div>
+              <div className="rep-kpi-sub">Diajukan ke FSG atau diproses FSG</div>
             </article>
             <article className="rep-kpi-card">
-              <div className="rep-kpi-label">SLA OVERDUE</div>
-              <div className="rep-kpi-value">{metrics.overdue}</div>
+              <div className="rep-kpi-label">SLA overdue</div>
+              <div
+                className={`rep-kpi-value${metrics.overdue > 0 ? " is-overdue" : ""}`}
+              >
+                {metrics.overdue}
+              </div>
               <div className="rep-kpi-sub">
                 {metrics.compliance === null
                   ? "Belum ada data"
@@ -400,178 +424,142 @@ export default function LaporanPage() {
             </article>
           </div>
 
-          <section className="ops-table-card ops-table-wrap">
-            <h2
-              className="ops-title"
-              style={{ fontSize: 15, padding: "14px 14px 0" }}
-            >
-              Rekap per Unit
-            </h2>
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>UNIT</th>
-                  <th>BERKAS</th>
-                  <th>CAIR</th>
-                  <th>PROSES FSG</th>
-                  <th>DITOLAK</th>
-                  <th>OVERDUE</th>
-                  <th>RATA-RATA UMUR</th>
-                  <th>KEPATUHAN SLA</th>
-                </tr>
-              </thead>
-              <tbody>
-                {perUnit.length === 0 ? (
-                  <tr>
-                    <td colSpan={8}>Tidak ada berkas pada filter ini.</td>
-                  </tr>
-                ) : (
-                  perUnit.map((bucket) => (
-                    <tr key={bucket.unitId || bucket.code}>
-                      <td>
-                        <div className="ops-strong">{bucket.code}</div>
-                        <div className="ops-subline">{bucket.name}</div>
-                      </td>
-                      <td className="ops-strong">{bucket.total}</td>
-                      <td>{bucket.paid}</td>
-                      <td>{bucket.processing}</td>
-                      <td>{bucket.rejected}</td>
-                      <td
-                        style={{
-                          color: bucket.overdue > 0 ? "#b91c1c" : undefined,
-                        }}
-                      >
-                        {bucket.overdue}
-                      </td>
-                      <td>
-                        {bucket.avgAge === null
-                          ? "—"
-                          : `${bucket.avgAge.toFixed(1)} hari`}
-                      </td>
-                      <td>
-                        {bucket.compliance === null
-                          ? "—"
-                          : `${bucket.compliance.toFixed(1)}%`}
-                      </td>
+          {rows.length === 0 ? (
+            filtersActive ? (
+              <EmptyStateCard />
+            ) : (
+              <EmptyStateCard
+                title="Belum ada berkas untuk laporan"
+                description="Surat yang sudah tercatat akan masuk ke rekap unit, sebaran tahap, dan daftar berkas."
+                recovery="Buka dashboard untuk melihat antrean tahap, atau catat surat masuk jika belum ada pengajuan."
+              />
+            )
+          ) : (
+            <>
+              <section className="ops-table-card rep-table-wrap">
+                <h2 className="rep-panel-title rep-section-title">Rekap per unit</h2>
+                <table className="ops-table">
+                  <thead>
+                    <tr>
+                      <th>Unit</th>
+                      <th>Berkas</th>
+                      <th>Cair</th>
+                      <th>Proses FSG</th>
+                      <th>Ditolak</th>
+                      <th>Overdue</th>
+                      <th>Rata-rata umur</th>
+                      <th>Kepatuhan SLA</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </section>
+                  </thead>
+                  <tbody>
+                    {perUnit.map((bucket) => (
+                      <tr key={bucket.unitId || bucket.code}>
+                        <td>
+                          <div className="ops-strong">{bucket.code}</div>
+                          <div className="ops-subline">{bucket.name}</div>
+                        </td>
+                        <td className="ops-strong">{bucket.total}</td>
+                        <td>{bucket.paid}</td>
+                        <td>{bucket.processing}</td>
+                        <td>{bucket.rejected}</td>
+                        <td className={bucket.overdue > 0 ? "rep-overdue" : undefined}>
+                          {bucket.overdue}
+                        </td>
+                        <td>
+                          {bucket.avgAge === null
+                            ? "—"
+                            : `${bucket.avgAge.toFixed(1)} hari`}
+                        </td>
+                        <td>
+                          {bucket.compliance === null
+                            ? "—"
+                            : `${bucket.compliance.toFixed(1)}%`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
 
-          <section className="ops-table-card">
-            <h2
-              className="ops-title"
-              style={{ fontSize: 15, padding: "14px 14px 0" }}
-            >
-              Sebaran Berkas per Tahap
-            </h2>
-            <div
-              style={{
-                padding: 14,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-              }}
-            >
-              {perStage.length === 0 ? (
+              <section className="ops-table-card">
+                <h2 className="rep-panel-title rep-section-title">
+                  Sebaran berkas per tahap
+                </h2>
+                <div className="rep-stage-list">
+                  {perStage.map((stage) => (
+                    <div key={stage.stage} className="rep-bar-row">
+                      <div className="rep-bar-head">
+                        <span>
+                          Tahap {stage.stage}, {stage.name}
+                        </span>
+                        <span>
+                          {stage.count} berkas
+                          {stage.target ? `, target ${stage.target} hari` : ""}
+                        </span>
+                      </div>
+                      <div className="rep-bar-track">
+                        <div
+                          className="rep-bar-fill"
+                          style={{ width: `${stage.pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <p className="ops-subtitle">
+                Laporan resmi memakai filter di atas. Server mengirim CSV, XLS, atau PDF sesuai format yang dipilih.
+              </p>
+
+              <div className="ops-table-card rep-table-wrap">
+                <table className="ops-table">
+                  <thead>
+                    <tr>
+                      <th>Nomor surat</th>
+                      <th>Pemohon dan unit</th>
+                      <th>Tahap</th>
+                      <th>Keuangan</th>
+                      <th>SLA</th>
+                      <th>Diterima</th>
+                      <th>Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.slice(0, 50).map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          <Link
+                            to={`/pengajuan/${row.slug}`}
+                            className="ops-code"
+                          >
+                            {row.displayNo}
+                          </Link>
+                        </td>
+                        <td>
+                          <div className="ops-strong">{row.applicantName}</div>
+                          <div className="ops-subline">
+                            Unit {row.unitCode || "—"}
+                          </div>
+                        </td>
+                        <td>{row.stageTitle}</td>
+                        <td>{financeLabel(row.financeStatus)}</td>
+                        <td>{row.slaBadge}</td>
+                        <td>{formatDate(row.receivedDate)}</td>
+                        <td>{row.amountLabel}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {rows.length > 50 ? (
                 <p className="ops-subtitle">
-                  Tidak ada berkas pada filter ini.
+                  Menampilkan 50 baris pertama dari {rows.length}. Unduh laporan
+                  untuk data lengkap.
                 </p>
-              ) : (
-                perStage.map((stage) => (
-                  <div key={stage.stage} className="rep-bar-row">
-                    <div className="rep-bar-head">
-                      <span>
-                        T{stage.stage} — {stage.name}
-                      </span>
-                      <span>
-                        {stage.count} berkas
-                        {stage.target ? ` · target ${stage.target} hari` : ""}
-                      </span>
-                    </div>
-                    <div className="rep-bar-track">
-                      <div
-                        className="rep-bar-fill"
-                        style={{ width: `${stage.pct}%` }}
-                      />
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          <div className="ops-filter-bar">
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
-              <FileSpreadsheet size={16}  strokeWidth={1.5}/>
-              <span className="ops-subtitle" style={{ margin: 0 }}>
-                Laporan resmi memakai filter di atas. Server mengirim
-                CSV/XLS/PDF sesuai format yang dipilih.
-              </span>
-            </div>
-          </div>
-
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>NO. SURAT</th>
-                  <th>PEMOHON &amp; UNIT</th>
-                  <th>TAHAP</th>
-                  <th>FINANCE</th>
-                  <th>SLA</th>
-                  <th>DITERIMA</th>
-                  <th>NOMINAL</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={7}>Tidak ada berkas pada filter ini.</td>
-                  </tr>
-                ) : (
-                  rows.slice(0, 50).map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <Link
-                          to={`/pengajuan/${row.slug}`}
-                          className="ops-code is-teal"
-                        >
-                          {row.displayNo}
-                        </Link>
-                      </td>
-                      <td>
-                        <div className="ops-strong">{row.applicantName}</div>
-                        <div className="ops-subline">
-                          Unit {row.unitCode || "—"}
-                        </div>
-                      </td>
-                      <td>{row.stageTitle}</td>
-                      <td>{financeStatusLabel(row.financeStatus)}</td>
-                      <td>{row.slaBadge}</td>
-                      <td>{formatDate(row.receivedDate)}</td>
-                      <td>{row.amountLabel}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          {rows.length > 50 ? (
-            <p className="ops-subtitle">
-              Menampilkan 50 baris pertama dari {rows.length}. Unduh laporan
-              untuk data lengkap.
-            </p>
-          ) : null}
+              ) : null}
+            </>
+          )}
         </>
       )}
     </div>
