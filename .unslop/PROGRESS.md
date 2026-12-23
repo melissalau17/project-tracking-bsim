@@ -23,7 +23,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`
 - [x] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css`
 - [x] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`, `src/styles/ops-pages.css`
-- [ ] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`
+- [x] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`
 - [ ] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/asesmen.css`
 - [ ] Review risiko — `src/pages/ReviewRisikoPage.jsx`, `src/styles/risiko-direksi.css`
 - [ ] Direksi berkas — `src/pages/DireksiBerkasPage.jsx`, `src/styles/risiko-direksi.css`
