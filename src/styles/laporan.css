@@ -245,3 +245,82 @@
   .laporan-page { max-width: none; padding: 12px; }
   .laporan-table-wrap { break-inside: avoid; }
 }
+
+/* Live report page UX */
+.laporan-ops-page .laporan-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+.laporan-ops-page .ui-select,
+.laporan-ops-page .ui-input,
+.laporan-ops-page .laporan-export-btn,
+.laporan-ops-page .ops-back-pill {
+  min-height: 36px;
+}
+
+.laporan-ops-page .laporan-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.laporan-reset-wrap {
+  display: flex;
+  align-items: flex-end;
+}
+
+.laporan-mobile-cards {
+  display: none;
+}
+
+.laporan-mobile-card {
+  padding: 16px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  background: var(--color-bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.laporan-mobile-card .ops-code {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .laporan-ops-page .laporan-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .laporan-ops-page .ui-select,
+  .laporan-ops-page .ui-input,
+  .laporan-ops-page .laporan-export-btn,
+  .laporan-ops-page .ops-back-pill,
+  .laporan-ops-page .ui-btn-secondary {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .laporan-ops-page .laporan-export-btn,
+  .laporan-reset-wrap .ui-btn-secondary {
+    width: 100%;
+  }
+
+  .laporan-desktop-table {
+    display: none;
+  }
+
+  .laporan-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

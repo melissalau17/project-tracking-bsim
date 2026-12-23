@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Download,
-} from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
+import Button from "../components/Button";
+import ConfirmDialog from "../components/ConfirmDialog";
+import FormField from "../components/FormField";
+import InlineAlert from "../components/InlineAlert";
+import StatusBadge from "../components/StatusBadge";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -21,6 +21,7 @@ import {
   unitOptionLabel,
 } from "../lib/hcd";
 import "../styles/ops-pages.css";
+import "../styles/laporan.css";
 
 const FORMATS = [
   { value: "csv", label: "CSV" },
@@ -49,6 +50,32 @@ function financeLabel(status) {
   return label === "Sudah Cair" ? "Sudah cair" : label;
 }
 
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function slaTone(status) {
+  if (status === "overdue" || status === "rejected") return "overdue";
+  if (status === "warning") return "warning";
+  if (status === "done") return "done";
+  return "neutral";
+}
+
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function fromDateError(value) {
+  if (!value) return "";
+  if (value > todayIso()) return "Tanggal mulai tidak boleh setelah hari ini.";
+  return "";
+}
+
 export default function LaporanPage() {
   const navigate = useNavigate();
   const { canExportReports: canExport } = useAccess();
@@ -66,13 +93,15 @@ export default function LaporanPage() {
   const [stageFilter, setStageFilter] = useState("ALL");
   const [slaFilter, setSlaFilter] = useState("ALL");
   const [fromDate, setFromDate] = useState("");
+  const [fromError, setFromError] = useState("");
   const [format, setFormat] = useState("csv");
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [confirmExport, setConfirmExport] = useState(false);
 
-  function showToast(message, tone = "success") {
-    setToast({ message, tone });
+  function showToast(message) {
+    setToast(message);
     window.setTimeout(() => setToast(null), 3600);
   }
 
@@ -87,7 +116,27 @@ export default function LaporanPage() {
     setStageFilter("ALL");
     setSlaFilter("ALL");
     setFromDate("");
+    setFromError("");
   }
+
+  const selectedUnitLabel =
+    unitFilter === "ALL"
+      ? "Semua unit"
+      : unitOptionLabel(units.find((unit) => unit.id === unitFilter) || {}) ||
+        "Unit terpilih";
+  const selectedStageLabel =
+    stageFilter === "ALL"
+      ? "Semua tahap"
+      : `Tahap ${stageFilter}, ${STAGE_BY_ORDER.get(Number(stageFilter))?.name || ""}`.trim();
+  const selectedSlaLabel =
+    {
+      ALL: "Semua status",
+      normal: "Sesuai SLA",
+      warning: "Mendekati jatuh tempo",
+      overdue: "SLA overdue",
+      done: "Selesai atau cair",
+      rejected: "Ditolak",
+    }[slaFilter] || "Semua status";
 
   const rows = useMemo(() => {
     return submissions.filter((row) => {
@@ -117,7 +166,6 @@ export default function LaporanPage() {
       (row) => row.slaStatus !== "overdue" && row.recordStatus !== "REJECTED",
     );
     const ages = rows.map((row) => daysBetween(row.receivedDate));
-    const decided = paid.length + processing.length + rejected.length;
 
     return {
       total: rows.length,
@@ -131,7 +179,6 @@ export default function LaporanPage() {
           ? (compliant.length / (compliant.length + overdue.length)) * 100
           : null,
       avgAge: average(ages),
-      decided,
       amount: rows.reduce(
         (sum, row) => sum + (Number(row.requestedAmount) || 0),
         0,
@@ -214,6 +261,14 @@ export default function LaporanPage() {
       .sort((a, b) => a.stage - b.stage);
   }, [rows, slaConfigs]);
 
+  function requestExport() {
+    const nextFromError = fromDateError(fromDate);
+    setFromError(nextFromError);
+    if (nextFromError) return;
+    setActionError(null);
+    setConfirmExport(true);
+  }
+
   async function handleExport() {
     setActionError(null);
     setExporting(true);
@@ -233,16 +288,20 @@ export default function LaporanPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      setConfirmExport(false);
       showToast(`Laporan ${format.toUpperCase()} diunduh (${filename}).`);
     } catch (err) {
-      setActionError(err?.message || "Gagal mengunduh laporan.");
+      setConfirmExport(false);
+      setActionError(
+        staffError(err, "Gagal mengunduh laporan. Filter yang dipilih tetap ada."),
+      );
     } finally {
       setExporting(false);
     }
   }
 
   return (
-    <div className="ops-page">
+    <div className="ops-page laporan-ops-page">
       <div className="ops-back-row">
         <button
           type="button"
@@ -263,45 +322,51 @@ export default function LaporanPage() {
           <p className="ops-access-pill ops-only-mobile">Laporan pimpinan dan staf</p>
         </div>
         <div className="ops-header-actions">
-          <button
-            type="button"
-            className="ops-btn-primary"
-            onClick={handleExport}
-            disabled={exporting || !canExport}
+          <Button
+            variant="primary"
+            className="laporan-export-btn"
+            onClick={requestExport}
+            disabled={!canExport}
+            loading={exporting}
+            pendingLabel="Menyiapkan laporan"
           >
             <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-            {exporting ? "Menyiapkan…" : `Unduh ${format.toUpperCase()}`}
-          </button>
+            {`Unduh ${format.toUpperCase()}`}
+          </Button>
         </div>
       </div>
 
       {toast ? (
-        <div
-          className={`ops-toast ${toast.tone === "error" ? "is-error" : ""}`}
-          role="status"
-          aria-live="polite"
-        >
-          {toast.tone === "error" ? (
-            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
-          )}
-          <span>{toast.message}</span>
+        <div className="ui-toast" role="status" aria-live="polite">
+          {toast}
         </div>
       ) : null}
 
       {actionError ? (
-        <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>{actionError}</span>
-        </div>
+        <InlineAlert
+          tone="error"
+          title="Laporan belum terunduh"
+          recovery="Periksa filter dan koneksi, lalu unduh ulang. Filter yang dipilih tetap ada."
+        >
+          {actionError}
+        </InlineAlert>
+      ) : null}
+
+      {!canExport ? (
+        <InlineAlert
+          tone="warning"
+          title="Unduhan laporan tidak tersedia"
+          recovery="Minta akses ekspor laporan kepada admin jika Anda perlu mengunduh rekap resmi."
+        >
+          Akun ini dapat melihat rekap, tetapi tidak dapat mengunduh CSV, XLS, atau PDF.
+        </InlineAlert>
       ) : null}
 
       <div className="ops-filter-bar">
-        <div className="modal-grid-2 rep-filter-grid">
-          <label className="modal-field">
-            <span>Unit</span>
+        <div className="modal-grid-2 rep-filter-grid laporan-filter-grid">
+          <FormField id="laporan-unit" label="Unit">
             <select
+              className="ui-select"
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
             >
@@ -312,10 +377,10 @@ export default function LaporanPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="modal-field">
-            <span>Tahap</span>
+          </FormField>
+          <FormField id="laporan-stage" label="Tahap">
             <select
+              className="ui-select"
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
             >
@@ -326,10 +391,10 @@ export default function LaporanPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="modal-field">
-            <span>Status SLA</span>
+          </FormField>
+          <FormField id="laporan-sla" label="Status SLA">
             <select
+              className="ui-select"
               value={slaFilter}
               onChange={(e) => setSlaFilter(e.target.value)}
             >
@@ -340,35 +405,48 @@ export default function LaporanPage() {
               <option value="done">Selesai atau cair</option>
               <option value="rejected">Ditolak</option>
             </select>
-          </label>
-          <label className="modal-field">
-            <span>Diterima sejak</span>
+          </FormField>
+          <FormField
+            id="laporan-from"
+            label="Diterima sejak"
+            optional
+            helper="Kosongkan untuk semua tanggal. Tanggal memakai kalender lokal."
+            error={fromError}
+          >
             <input
               type="date"
+              className="ui-input"
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
+              max={todayIso()}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                if (fromError) setFromError("");
+              }}
+              onBlur={() => setFromError(fromDateError(fromDate))}
             />
-          </label>
-          <label className="modal-field">
-            <span>Format unduhan</span>
-            <select value={format} onChange={(e) => setFormat(e.target.value)}>
+          </FormField>
+          <FormField
+            id="laporan-format"
+            label="Format unduhan"
+            helper="CSV untuk olah data. XLS atau PDF untuk laporan resmi."
+          >
+            <select
+              className="ui-select"
+              value={format}
+              onChange={(e) => setFormat(e.target.value)}
+            >
               {FORMATS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
           {filtersActive ? (
-            <div className="modal-field">
-              <span>&nbsp;</span>
-              <button
-                type="button"
-                className="ops-btn-outline"
-                onClick={resetFilters}
-              >
+            <div className="laporan-reset-wrap">
+              <Button variant="secondary" onClick={resetFilters}>
                 Reset filter
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -383,7 +461,8 @@ export default function LaporanPage() {
       ) : error ? (
         <ErrorStateCard
           title="Laporan gagal dimuat"
-          description={error}
+          description={staffError(error, "Data laporan belum bisa diambil.")}
+          recovery="Periksa koneksi, lalu muat ulang rekap."
           actionLabel="Coba lagi"
           onRetry={() => refresh()}
         />
@@ -426,7 +505,13 @@ export default function LaporanPage() {
 
           {rows.length === 0 ? (
             filtersActive ? (
-              <EmptyStateCard />
+              <EmptyStateCard
+                title="Belum ada berkas yang cocok"
+                description="Filter yang dipilih belum menemukan berkas untuk laporan."
+                recovery="Ubah filter atau reset untuk melihat rekap lengkap."
+                actionLabel="Reset filter"
+                onReset={resetFilters}
+              />
             ) : (
               <EmptyStateCard
                 title="Belum ada berkas untuk laporan"
@@ -436,7 +521,7 @@ export default function LaporanPage() {
             )
           ) : (
             <>
-              <section className="ops-table-card rep-table-wrap">
+              <section className="ops-table-card rep-table-wrap laporan-desktop-table">
                 <h2 className="rep-panel-title rep-section-title">Rekap per unit</h2>
                 <table className="ops-table">
                   <thead>
@@ -462,8 +547,12 @@ export default function LaporanPage() {
                         <td>{bucket.paid}</td>
                         <td>{bucket.processing}</td>
                         <td>{bucket.rejected}</td>
-                        <td className={bucket.overdue > 0 ? "rep-overdue" : undefined}>
-                          {bucket.overdue}
+                        <td>
+                          {bucket.overdue > 0 ? (
+                            <StatusBadge tone="overdue">{bucket.overdue} overdue</StatusBadge>
+                          ) : (
+                            "0"
+                          )}
                         </td>
                         <td>
                           {bucket.avgAge === null
@@ -479,6 +568,28 @@ export default function LaporanPage() {
                     ))}
                   </tbody>
                 </table>
+              </section>
+
+              <section className="laporan-mobile-cards" aria-label="Rekap per unit">
+                <h2 className="rep-panel-title">Rekap per unit</h2>
+                {perUnit.map((bucket) => (
+                  <article key={bucket.unitId || bucket.code} className="laporan-mobile-card">
+                    <h3 className="ops-strong">{bucket.code}</h3>
+                    <p className="ops-subline">{bucket.name}</p>
+                    <p>{bucket.total} berkas, {bucket.paid} cair, {bucket.processing} proses FSG, {bucket.rejected} ditolak</p>
+                    <p>
+                      {bucket.overdue > 0 ? (
+                        <StatusBadge tone="overdue">{bucket.overdue} overdue</StatusBadge>
+                      ) : (
+                        "0 overdue"
+                      )}
+                      {", "}
+                      {bucket.avgAge === null ? "umur belum ada" : `${bucket.avgAge.toFixed(1)} hari`}
+                      {", "}
+                      {bucket.compliance === null ? "SLA belum ada" : `${bucket.compliance.toFixed(1)}% sesuai SLA`}
+                    </p>
+                  </article>
+                ))}
               </section>
 
               <section className="ops-table-card">
@@ -497,7 +608,11 @@ export default function LaporanPage() {
                           {stage.target ? `, target ${stage.target} hari` : ""}
                         </span>
                       </div>
-                      <div className="rep-bar-track">
+                      <div
+                        className="rep-bar-track"
+                        role="img"
+                        aria-label={`Tahap ${stage.stage}, ${stage.name}: ${stage.count} berkas`}
+                      >
                         <div
                           className="rep-bar-fill"
                           style={{ width: `${stage.pct}%` }}
@@ -512,7 +627,8 @@ export default function LaporanPage() {
                 Laporan resmi memakai filter di atas. Server mengirim CSV, XLS, atau PDF sesuai format yang dipilih.
               </p>
 
-              <div className="ops-table-card rep-table-wrap">
+              <section className="ops-table-card rep-table-wrap laporan-desktop-table">
+                <h2 className="rep-panel-title rep-section-title">Daftar berkas</h2>
                 <table className="ops-table">
                   <thead>
                     <tr>
@@ -544,14 +660,38 @@ export default function LaporanPage() {
                         </td>
                         <td>{row.stageTitle}</td>
                         <td>{financeLabel(row.financeStatus)}</td>
-                        <td>{row.slaBadge}</td>
+                        <td>
+                          <StatusBadge tone={slaTone(row.slaStatus)}>
+                            {row.slaBadge}
+                          </StatusBadge>
+                        </td>
                         <td>{formatDate(row.receivedDate)}</td>
                         <td>{row.amountLabel}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </section>
+
+              <section className="laporan-mobile-cards" aria-label="Daftar berkas">
+                <h2 className="rep-panel-title">Daftar berkas</h2>
+                {rows.slice(0, 50).map((row) => (
+                  <article key={row.id} className="laporan-mobile-card">
+                    <Link to={`/pengajuan/${row.slug}`} className="ops-code">
+                      {row.displayNo}
+                    </Link>
+                    <p className="ops-strong">{row.applicantName}</p>
+                    <p className="ops-subline">Unit {row.unitCode || "—"}</p>
+                    <p>{row.stageTitle}</p>
+                    <p>{financeLabel(row.financeStatus)}</p>
+                    <StatusBadge tone={slaTone(row.slaStatus)}>{row.slaBadge}</StatusBadge>
+                    <p>
+                      {formatDate(row.receivedDate)} · {row.amountLabel}
+                    </p>
+                  </article>
+                ))}
+              </section>
+
               {rows.length > 50 ? (
                 <p className="ops-subtitle">
                   Menampilkan 50 baris pertama dari {rows.length}. Unduh laporan
@@ -562,6 +702,19 @@ export default function LaporanPage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmExport}
+        title={`Unduh laporan ${format.toUpperCase()}?`}
+        impact={`Berkas ${format.toUpperCase()} akan diunduh untuk ${selectedUnitLabel}, ${selectedStageLabel}, ${selectedSlaLabel}${fromDate ? `, diterima sejak ${fromDate}` : ""}. Jumlah baris saat ini ${rows.length}.`}
+        confirmLabel={`Unduh ${format.toUpperCase()}`}
+        tone="primary"
+        busy={exporting}
+        onCancel={() => {
+          if (!exporting) setConfirmExport(false);
+        }}
+        onConfirm={handleExport}
+      />
     </div>
   );
 }
