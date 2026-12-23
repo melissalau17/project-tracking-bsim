@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Check, Download, FileText, Upload, X } from 'lucide-react';
+import { AlertTriangle, Check, Download, FileText, Upload } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { publicApi } from '../services/api';
@@ -15,6 +15,12 @@ function normalizeSteps(steps = []) {
     name: step.name || `Langkah ${index + 1}`,
     state: step.state || 'upcoming'
   }));
+}
+
+function stepStateLabel(state) {
+  if (state === 'done') return 'Selesai';
+  if (state === 'current') return 'Berjalan';
+  return 'Menunggu';
 }
 
 export default function PortalPublikPage() {
@@ -109,7 +115,7 @@ export default function PortalPublikPage() {
     setLookupError(null);
 
     if (!reg || !contact) {
-      setLookupError('Nomor pendaftaran dan email/nomor telepon terdaftar wajib diisi.');
+      setLookupError('Nomor pendaftaran dan email atau nomor telepon terdaftar wajib diisi.');
       return;
     }
 
@@ -132,7 +138,7 @@ export default function PortalPublikPage() {
         );
       } else if (status === 404) {
         setLookupError(
-          'Data tidak ditemukan. Pastikan nomor pendaftaran dan email/nomor telepon persis seperti saat pengajuan.'
+          'Data tidak ditemukan. Pastikan nomor pendaftaran dan email atau nomor telepon sama seperti saat pengajuan.'
         );
       } else {
         setLookupError(err?.message || 'Pencarian gagal. Coba lagi beberapa saat.');
@@ -153,7 +159,7 @@ export default function PortalPublikPage() {
   async function handleUploadSubmit(event) {
     event.preventDefault();
     if (!uploadFile) {
-      setUploadMessage('Pilih berkas PDF/JPG/PNG lebih dulu.');
+      setUploadMessage('Pilih berkas PDF, JPG, atau PNG lebih dulu.');
       return;
     }
     if (!linkUid) {
@@ -178,7 +184,7 @@ export default function PortalPublikPage() {
     } catch (err) {
       setUploadMessage(
         err?.message ||
-          'Unggahan tidak dapat diterima pada tahap ini. Unggahan dibuka pada Tahap 9 (atau Tahap 10 yang dikembalikan).'
+          'Unggahan tidak dapat diterima pada tahap ini. Unggahan dibuka pada tahap 9, atau tahap 10 yang dikembalikan.'
       );
     } finally {
       setUploadBusy(false);
@@ -230,17 +236,17 @@ export default function PortalPublikPage() {
             <span className="publik-brand-pipe only-tablet-desktop-inline" aria-hidden="true">
               |
             </span>
-            <span className="publik-brand-sub only-desktop-inline">Lacak Pengajuan Bantuan</span>
-            <span className="publik-brand-sub only-tablet-inline">Lacak Pengajuan</span>
+            <span className="publik-brand-sub only-desktop-inline">Lacak pengajuan bantuan</span>
+            <span className="publik-brand-sub only-tablet-inline">Lacak pengajuan</span>
           </div>
 
-          <nav className="publik-nav only-desktop-flex" aria-label="Menu Portal Publik">
+          <nav className="publik-nav only-desktop-flex" aria-label="Menu portal publik">
             <button
               type="button"
               className={`publik-nav-link ${activeNav === 'lacak' ? 'is-active' : ''}`}
               onClick={() => setActiveNav('lacak')}
             >
-              Lacak Pengajuan
+              Lacak pengajuan
             </button>
             <button
               type="button"
@@ -248,11 +254,11 @@ export default function PortalPublikPage() {
               onClick={() => {
                 setActiveNav('panduan');
                 showToast(
-                  'Siapkan nomor pendaftaran (HCD/YYYY/NNNN) dan email atau nomor telepon yang Anda pakai saat mengajukan.'
+                  'Siapkan nomor pendaftaran HCD/YYYY/NNNN dan email atau nomor telepon yang Anda pakai saat mengajukan.'
                 );
               }}
             >
-              Panduan Cara Mengajukan
+              Panduan cara mengajukan
             </button>
             <button
               type="button"
@@ -262,18 +268,18 @@ export default function PortalPublikPage() {
                 setWbsOpen(true);
               }}
             >
-              Layanan Pengaduan
+              Layanan pengaduan
             </button>
           </nav>
 
           <button type="button" className="publik-ext-btn" onClick={handleBackToMain}>
             <span className="only-tablet-desktop-inline">Ke bsimaslahat.or.id</span>
-            <span className="only-mobile-inline">Web Utama</span>
+            <span className="only-mobile-inline">Situs utama</span>
           </button>
         </div>
       </header>
 
-      <section className="publik-hero" aria-label="Verifikasi Ganda Portal Publik">
+      <section className="publik-hero" aria-label="Verifikasi ganda portal publik">
         <div className="publik-hero-inner">
           <div className="publik-hero-media only-mobile-block">
             <img
@@ -284,24 +290,10 @@ export default function PortalPublikPage() {
           </div>
 
           <div className="publik-hero-copy">
-            <h1 className="publik-hero-title">
-              <span className="only-desktop-inline">
-                Cek Status &amp; Lengkapi Berkas Pengajuan Anda
-              </span>
-              <span className="only-tablet-inline">
-                Cek Status &amp; Lengkapi Berkas (Verifikasi Ganda)
-              </span>
-              <span className="only-mobile-inline">Cek Status Bantuan Anda</span>
-            </h1>
+            <h1 className="publik-hero-title">Cek status dan lengkapi berkas pengajuan</h1>
 
-            <p className="publik-hero-sub only-desktop-mobile-block">
-              <span className="only-desktop-inline">
-                Masukkan Nomor Pendaftaran serta No. Telepon atau Email terdaftar (verifikasi ganda
-                tanpa login) untuk memantau status atau mengunggah berkas.
-              </span>
-              <span className="only-mobile-inline">
-                Masukkan Nomor Pendaftaran dan No. Telepon atau Email terdaftar (tanpa login).
-              </span>
+            <p className="publik-hero-sub">
+              Masukkan nomor pendaftaran serta nomor telepon atau email terdaftar. Tidak perlu login.
             </p>
 
             <form className="publik-verify-form" onSubmit={handleVerify}>
@@ -311,7 +303,7 @@ export default function PortalPublikPage() {
                 value={regNumber}
                 onChange={(e) => setRegNumber(e.target.value)}
                 placeholder="HCD/2026/0001"
-                aria-label="Nomor Pendaftaran"
+                aria-label="Nomor pendaftaran"
                 autoComplete="off"
               />
               <input
@@ -320,19 +312,11 @@ export default function PortalPublikPage() {
                 value={contactInput}
                 onChange={(e) => setContactInput(e.target.value)}
                 placeholder="Email atau nomor telepon terdaftar"
-                aria-label="No. Telepon atau Email Terdaftar"
+                aria-label="Nomor telepon atau email terdaftar"
                 autoComplete="off"
               />
               <button type="submit" className="publik-verify-btn" disabled={lookupBusy}>
-                <span className="only-desktop-inline">
-                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Cek'}
-                </span>
-                <span className="only-tablet-inline">
-                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Lacak'}
-                </span>
-                <span className="only-mobile-inline">
-                  {lookupBusy ? 'Memeriksa…' : 'Verifikasi & Cek Status'}
-                </span>
+                {lookupBusy ? 'Memeriksa' : 'Cek status'}
               </button>
             </form>
           </div>
@@ -351,14 +335,18 @@ export default function PortalPublikPage() {
         <div className="publik-container">
           {toast ? (
             <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-              {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <Check size={16}  strokeWidth={1.5}/>}
+              {toast.tone === 'error' ? (
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}
               <span>{toast.message}</span>
             </div>
           ) : null}
 
           {lookupError ? (
             <div className="ops-toast is-error" role="alert">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{lookupError}</span>
             </div>
           ) : null}
@@ -367,10 +355,10 @@ export default function PortalPublikPage() {
             <section className="publik-card" aria-label="Panduan verifikasi">
               <h2 className="publik-card-title">Belum ada pengajuan yang ditampilkan</h2>
               <p className="publik-subcard-desc">
-                Masukkan <strong>nomor pendaftaran</strong> (format HCD/YYYY/NNNN) dan{' '}
-                <strong>email atau nomor telepon</strong> yang terdaftar pada pengajuan, lalu tekan
-                tombol verifikasi. Demi privasi, halaman ini hanya menampilkan lima langkah status
-                dan daftar berkas — bukan nama petugas, catatan penilaian, atau skor.
+                Masukkan nomor pendaftaran dengan format HCD/YYYY/NNNN dan email atau nomor telepon
+                yang terdaftar pada pengajuan, lalu tekan Cek status. Halaman ini hanya menampilkan
+                lima langkah status dan daftar berkas. Nama petugas, catatan penilaian, dan skor
+                tidak ditampilkan.
               </p>
               <p className="publik-subcard-desc">
                 Jika Anda membuka tautan pelacakan dari email resmi, status akan tampil otomatis di
@@ -379,12 +367,10 @@ export default function PortalPublikPage() {
             </section>
           ) : (
             <>
-              <section className="publik-card" aria-label="Status Pengajuan">
+              <section className="publik-card" aria-label="Status pengajuan">
                 <div className="publik-card-head only-desktop-flex">
                   <div>
-                    <div className="publik-reg-meta">
-                      Nomor Pendaftaran: {verifiedQuery} (Terverifikasi Ganda)
-                    </div>
+                    <p className="publik-reg-meta">Nomor pendaftaran {verifiedQuery}</p>
                     <h2 className="publik-card-title">{headline}</h2>
                   </div>
                   <span className="publik-stage-badge">
@@ -395,17 +381,16 @@ export default function PortalPublikPage() {
                 </div>
 
                 <h2 className="publik-card-title only-tablet-block">{headline}</h2>
+                <p className="publik-reg-meta only-mobile-block">Nomor pendaftaran {verifiedQuery}</p>
+                <h2 className="publik-card-title only-mobile-block">{headline}</h2>
 
                 <div className="publik-good-banner">
                   <p>
-                    <strong>
-                      {record.paid
-                        ? 'Pengajuan Anda sudah selesai dan dana telah dicairkan.'
-                        : currentStep
+                    {record.paid
+                      ? 'Pengajuan Anda sudah selesai dan dana telah dicairkan.'
+                      : currentStep
                         ? `Tahap berjalan: ${currentStep.name}.`
-                        : 'Pengajuan Anda sedang diproses.'}
-                    </strong>
-                    <br />
+                        : 'Pengajuan Anda sedang diproses.'}{' '}
                     Kabar terbaru juga dikirim ke email resmi yang Anda daftarkan. Simpan nomor
                     pendaftaran untuk pengecekan berikutnya.
                   </p>
@@ -419,24 +404,23 @@ export default function PortalPublikPage() {
                         step.state === 'done'
                           ? 'is-done'
                           : step.state === 'current'
-                          ? 'is-active'
-                          : ''
+                            ? 'is-active'
+                            : ''
                       }`}
                     >
                       <div className="publik-step-check">
-                        {step.state === 'done' ? <Check size={16} strokeWidth={1.5} /> : index + 1}
+                        {step.state === 'done' ? (
+                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+                        ) : (
+                          index + 1
+                        )}
                       </div>
                       <div
                         className={`publik-step-kicker ${
                           step.state === 'current' ? 'is-amber' : ''
                         }`}
                       >
-                        {index + 1}.{' '}
-                        {step.state === 'done'
-                          ? 'SELESAI'
-                          : step.state === 'current'
-                          ? 'BERJALAN'
-                          : 'MENUNGGU'}
+                        {index + 1}. {stepStateLabel(step.state)}
                       </div>
                       <div className="publik-step-name">{step.name}</div>
                     </div>
@@ -449,17 +433,14 @@ export default function PortalPublikPage() {
                       key={step.code}
                       className={`publik-step-box ${
                         step.state === 'done' ? 'is-done-light' : ''
-                      }`}
+                      } ${step.state === 'current' ? 'is-active' : ''}`}
                     >
                       <div className="publik-step-inline-kicker">
-                        {step.state === 'done' ? <Check size={16} strokeWidth={1.5} /> : null}
+                        {step.state === 'done' ? (
+                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+                        ) : null}
                         <span>
-                          {index + 1}.{' '}
-                          {step.state === 'done'
-                            ? 'SELESAI'
-                            : step.state === 'current'
-                            ? 'BERJALAN'
-                            : 'MENUNGGU'}
+                          {index + 1}. {stepStateLabel(step.state)}
                         </span>
                       </div>
                       <div className="publik-step-name">{step.name}</div>
@@ -470,7 +451,7 @@ export default function PortalPublikPage() {
                 <div className="publik-subcards-desktop only-desktop-grid">
                   <div className="publik-subcard">
                     <h3 className="publik-subcard-title">
-                      Berkas Pengajuan ({documents.length} berkas)
+                      Berkas pengajuan, {documents.length} berkas
                     </h3>
                     {documents.length === 0 ? (
                       <p className="publik-subcard-desc">
@@ -480,17 +461,17 @@ export default function PortalPublikPage() {
                       <div className="publik-doc-list">
                         {documents.map((document) => (
                           <div key={document.id} className="publik-doc-row">
-                            <FileText size={16}  strokeWidth={1.5}/>
+                            <FileText size={16} strokeWidth={1.5} aria-hidden="true" />
                             <div className="publik-doc-body">
                               <strong>{document.filename}</strong>
-                              <span>{document.category || 'BERKAS'}</span>
+                              <span>{document.category || 'Berkas'}</span>
                             </div>
                             <button
                               type="button"
                               className="publik-btn-outline"
                               onClick={() => handleOpenDocument(document)}
                             >
-                              <Download size={16}  strokeWidth={1.5}/> Lihat
+                              <Download size={16} strokeWidth={1.5} aria-hidden="true" /> Lihat
                             </button>
                           </div>
                         ))}
@@ -499,11 +480,9 @@ export default function PortalPublikPage() {
                   </div>
 
                   <div className="publik-subcard">
-                    <h3 className="publik-subcard-title">
-                      Unggah Berkas Pencairan &amp; Bantuan
-                    </h3>
+                    <h3 className="publik-subcard-title">Unggah berkas pencairan dan bantuan</h3>
                     <p className="publik-subcard-desc">
-                      Unggahan dibuka pada Tahap 9 (berkas pencairan) atau Tahap 10 yang
+                      Unggahan dibuka pada tahap 9 untuk berkas pencairan, atau tahap 10 yang
                       dikembalikan untuk perbaikan. Gunakan tautan pelacakan resmi dari email kami.
                     </p>
                     <button
@@ -514,36 +493,40 @@ export default function PortalPublikPage() {
                         setUploadOpen(true);
                       }}
                     >
-                      Unggah Berkas Pencairan
+                      Unggah berkas pencairan
                     </button>
                     <button
                       type="button"
-                      className="publik-btn-outline publik-btn-full"
-                      style={{ marginTop: 8 }}
+                      className="publik-btn-outline publik-btn-full publik-btn-stack"
                       onClick={() => setSupportOpen(true)}
                     >
-                      Hubungi Layanan Resmi
+                      Hubungi layanan resmi
                     </button>
                   </div>
                 </div>
               </section>
 
-              <section className="publik-card only-mobile-flex" aria-label="Perjalanan Berkas">
-                <h3 className="publik-mob-card-title">Perjalanan Berkas Anda</h3>
+              <section className="publik-card only-mobile-flex" aria-label="Perjalanan berkas">
+                <h3 className="publik-mob-card-title">Perjalanan berkas Anda</h3>
                 <div className="publik-mob-steps">
                   {steps.map((step, index) => (
                     <div key={step.code} className="publik-mob-step-row">
                       <div className="publik-mob-step-left">
-                        {step.state === 'done' ? <Check size={16} className="publik-mob-check"  strokeWidth={1.5}/> : null}
+                        {step.state === 'done' ? (
+                          <Check
+                            size={16}
+                            className="publik-mob-check"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        ) : null}
                         <span>
-                          <strong>
-                            {index + 1}. {step.name}
-                          </strong>{' '}
+                          {index + 1}. {step.name}
                           {step.state === 'current'
-                            ? '(berjalan)'
+                            ? ', berjalan'
                             : step.state === 'upcoming'
-                            ? '(menunggu)'
-                            : ''}
+                              ? ', menunggu'
+                              : ''}
                         </span>
                       </div>
                     </div>
@@ -552,7 +535,7 @@ export default function PortalPublikPage() {
               </section>
 
               <section className="publik-card only-mobile-flex" aria-label="Berkas dan bantuan">
-                <h3 className="publik-mob-card-title">Berkas &amp; Bantuan</h3>
+                <h3 className="publik-mob-card-title">Berkas dan bantuan</h3>
                 {documents.map((document) => (
                   <button
                     key={document.id}
@@ -560,7 +543,7 @@ export default function PortalPublikPage() {
                     className="publik-btn-outline publik-btn-full"
                     onClick={() => handleOpenDocument(document)}
                   >
-                    <FileText size={16}  strokeWidth={1.5}/> {document.filename}
+                    <FileText size={16} strokeWidth={1.5} aria-hidden="true" /> {document.filename}
                   </button>
                 ))}
                 <button
@@ -571,21 +554,21 @@ export default function PortalPublikPage() {
                     setUploadOpen(true);
                   }}
                 >
-                  Unggah Berkas Pencairan
+                  Unggah berkas pencairan
                 </button>
                 <button
                   type="button"
                   className="publik-btn-outline publik-btn-full"
                   onClick={() => setSupportOpen(true)}
                 >
-                  Tanya ke Layanan Resmi BSIM
+                  Tanya ke layanan resmi
                 </button>
               </section>
             </>
           )}
 
-          <section className="publik-wbs-card" aria-label="Layanan Bebas Pungutan">
-            <span className="publik-wbs-pill">LAYANAN BEBAS PUNGUTAN</span>
+          <section className="publik-wbs-card" aria-label="Layanan bebas pungutan">
+            <span className="publik-wbs-pill">Layanan bebas pungutan</span>
             <p className="publik-wbs-text">
               Semua penyaluran BSI Maslahat 100% gratis tanpa potongan. Jika ada oknum meminta
               biaya, segera laporkan.
@@ -599,13 +582,13 @@ export default function PortalPublikPage() {
                 setWbsOpen(true);
               }}
             >
-              Laporkan Pelanggaran (WBS)
+              Laporkan pelanggaran
             </button>
           </section>
 
           <footer className="publik-footer only-desktop-flex">
-            <div>Portal Lacak Pengajuan Bantuan &nbsp;|&nbsp; BSI Maslahat</div>
-            <div>© 2026 BSI Maslahat &nbsp;|&nbsp; bsimaslahat.or.id</div>
+            <div>Portal lacak pengajuan bantuan, BSI Maslahat</div>
+            <div>2026 BSI Maslahat, bsimaslahat.or.id</div>
           </footer>
         </div>
       </main>
@@ -613,7 +596,7 @@ export default function PortalPublikPage() {
       {uploadOpen ? (
         <Modal
           title="Unggah berkas pencairan"
-          subtitle="PDF, JPG, atau PNG maksimal 15 MB. Berkas diterima hanya pada Tahap 9 atau Tahap 10 yang dikembalikan."
+          subtitle="PDF, JPG, atau PNG maksimal 15 MB. Berkas diterima hanya pada tahap 9 atau tahap 10 yang dikembalikan."
           eyebrow="Tahap 9"
           size="narrow"
           onClose={() => setUploadOpen(false)}
@@ -651,7 +634,7 @@ export default function PortalPublikPage() {
             </label>
             {!linkUid ? (
               <div className="modal-alert is-warning">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>
                   Halaman ini tidak dibuka dari tautan pelacakan, sehingga unggahan tidak dapat
                   dikirim. Buka tautan dari email resmi kami.
@@ -660,7 +643,7 @@ export default function PortalPublikPage() {
             ) : null}
             {uploadMessage ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{uploadMessage}</span>
               </div>
             ) : null}
@@ -677,7 +660,7 @@ export default function PortalPublikPage() {
                 className="modal-btn-primary"
                 disabled={uploadBusy || !linkUid}
               >
-                {uploadBusy ? 'Mengirim…' : 'Kirim berkas'}
+                {uploadBusy ? 'Mengirim' : 'Kirim berkas'}
               </button>
             </div>
           </form>
@@ -693,7 +676,7 @@ export default function PortalPublikPage() {
           onClose={() => setSupportOpen(false)}
         >
           <div className="modal-alert is-info">
-            <Check size={16}  strokeWidth={1.5}/>
+            <Check size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>
               {contactUrl
                 ? 'Tekan tombol di bawah untuk membuka halaman kontak resmi.'
@@ -722,9 +705,9 @@ export default function PortalPublikPage() {
 
       {wbsOpen ? (
         <Modal
-          title="Laporkan pelanggaran (WBS)"
+          title="Laporkan pelanggaran"
           subtitle="Laporan diteruskan ke tim kepatuhan. Sertakan kronologi yang jelas agar mudah ditindaklanjuti."
-          eyebrow="Whistleblowing System"
+          eyebrow="Layanan pengaduan"
           onClose={() => setWbsOpen(false)}
         >
           <form className="modal-form-grid" onSubmit={handleWbsSubmit}>
@@ -735,14 +718,14 @@ export default function PortalPublikPage() {
                   value={wbsForm.categoryCode}
                   onChange={(e) => setWbsForm((prev) => ({ ...prev, categoryCode: e.target.value }))}
                 >
-                  <option value="FRAUD">Fraud / kecurangan</option>
-                  <option value="PEMAKSAAAN">Pemaksaan / pungutan</option>
+                  <option value="FRAUD">Fraud atau kecurangan</option>
+                  <option value="PEMAKSAAAN">Pemaksaan atau pungutan</option>
                   <option value="PELANGGARAN_PROSEDUR">Pelanggaran prosedur</option>
                   <option value="LAINNYA">Lainnya</option>
                 </select>
               </label>
               <label className="modal-field">
-                <span>Nomor pendaftaran terkait (opsional)</span>
+                <span>Nomor pendaftaran terkait, opsional</span>
                 <input
                   type="text"
                   value={wbsForm.relatedRegistrationNo}
@@ -754,18 +737,18 @@ export default function PortalPublikPage() {
               </label>
             </div>
             <label className="modal-field">
-              <span>Kronologi (wajib)</span>
+              <span>Kronologi, wajib</span>
               <textarea
                 rows={4}
                 value={wbsForm.chronology}
                 onChange={(e) => setWbsForm((prev) => ({ ...prev, chronology: e.target.value }))}
-                placeholder="Jelaskan waktu, tempat, dan pihak yang terlibat."
+                placeholder="Jelaskan waktu, tempat, dan pihak yang terlibat"
                 required
               />
             </label>
             {wbsMessage ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{wbsMessage}</span>
               </div>
             ) : null}
@@ -774,7 +757,7 @@ export default function PortalPublikPage() {
                 Batal
               </button>
               <button type="submit" className="modal-btn-primary" disabled={wbsBusy}>
-                {wbsBusy ? 'Mengirim…' : 'Kirim laporan'}
+                {wbsBusy ? 'Mengirim' : 'Kirim laporan'}
               </button>
             </div>
           </form>

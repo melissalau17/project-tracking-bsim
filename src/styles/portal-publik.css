@@ -1,12 +1,15 @@
-/* ==========================================================================
-   BSI Maslahat — Portal Publik (Lacak Pengajuan Bantuan) Stylesheet
-   ========================================================================== */
+/* Public tracking portal. Neutrals stay quiet. Teal marks the lookup action.
+   The staff photo and the five public steps carry the page. */
 
 .publik-page {
   min-height: 100vh;
   background-color: var(--color-bg-page);
   display: flex;
   flex-direction: column;
+}
+
+.publik-page strong {
+  font-weight: 500;
 }
 
 .publik-page .only-mobile-inline {
@@ -38,7 +41,6 @@
   display: none;
 }
 
-/* Public Topbar */
 .publik-topbar {
   background-color: #ffffff;
   border-bottom: 1px solid var(--color-border-card);
@@ -46,7 +48,7 @@
 
 .publik-topbar-inner {
   max-width: 1140px;
-  height: 58px;
+  height: 56px;
   margin: 0 auto;
   padding: 0 16px;
   display: flex;
@@ -62,26 +64,28 @@
 }
 
 .publik-brand-pipe {
-  color: #cbd5e1;
+  color: var(--color-border-input);
   font-size: 16px;
 }
 
 .publik-brand-sub {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
   color: var(--color-text-muted);
 }
 
 .publik-nav {
   align-items: center;
-  gap: 22px;
+  gap: 24px;
 }
 
 .publik-nav-link {
   border: none;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: var(--color-text-body);
   cursor: pointer;
 }
@@ -89,31 +93,29 @@
 .publik-nav-link.is-active,
 .publik-nav-link:hover {
   color: var(--color-primary);
-  font-weight: 500;
 }
 
 .publik-ext-btn {
-  height: 34px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--color-border-input);
   background-color: #ffffff;
   color: var(--color-text-heading);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .publik-ext-btn:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-bg-raised);
 }
 
-/* Deep Teal Hero Banner */
 .publik-hero {
-  background-color: #005b52;
-  color: #ffffff;
-  padding: 16px 16px 20px;
+  background-color: var(--color-bg-page);
+  color: var(--color-text-heading);
+  padding: 16px;
 }
 
 .publik-hero-inner {
@@ -121,7 +123,7 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
 }
 
@@ -130,7 +132,7 @@
   height: 112px;
   border-radius: 12px;
   overflow: hidden;
-  background-color: #064e3b;
+  background-color: var(--color-bg-raised);
 }
 
 .publik-hero-img {
@@ -142,19 +144,20 @@
 }
 
 .publik-hero-title {
-  font-size: 20px;
+  margin: 0 0 8px;
+  font-size: 28px;
   font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  color: #ffffff;
-  margin-bottom: 6px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--color-text-heading);
 }
 
 .publik-hero-sub {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.45;
-  margin-bottom: 12px;
+  margin: 0 0 16px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-muted);
 }
 
 .publik-verify-form {
@@ -165,43 +168,42 @@
 
 .publik-verify-input {
   width: 100%;
-  height: 42px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 8px;
-  border: none;
+  border: 1px solid var(--color-border-input);
   background-color: #ffffff;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--color-text-heading);
-}
-
-.publik-verify-input:focus {
-  outline: 2px solid #d97706;
 }
 
 .publik-verify-btn {
   width: 100%;
-  height: 42px;
-  padding: 0 18px;
+  height: 36px;
+  padding: 0 16px;
   border: none;
   border-radius: 8px;
-  background-color: #d97706;
-  color: #111827;
-  font-size: 13px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .publik-verify-btn:hover {
-  background-color: #d97706;
-  color: #ffffff;
+  background-color: var(--color-primary-hover);
 }
 
-/* Main Content */
+.publik-verify-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .publik-main {
   flex: 1;
-  padding: 14px 14px 28px;
+  padding: 16px 16px 32px;
 }
 
 .publik-container {
@@ -209,75 +211,24 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.publik-mob-strip {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #0f766e;
-  font-size: 11.5px;
-  font-weight: 500;
+  gap: 16px;
 }
 
 .publik-card {
+  display: flex;
   background-color: #ffffff;
   border: 1px solid var(--color-border-card);
-  border-radius: 14px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 20px;
   flex-direction: column;
-  gap: 12px;
-}
-
-/* Mobile Summary Elements */
-.publik-mob-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.publik-mob-id {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-primary);
-}
-
-.publik-stage-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: #fef3c7;
-  color: #92400e;
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.publik-mob-applicant {
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--color-text-heading);
-}
-
-.publik-mob-program {
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.publik-mob-note {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background-color: #f8fafc;
-  font-size: 12px;
-  color: var(--color-text-body);
-  line-height: 1.5;
+  gap: 16px;
 }
 
 .publik-mob-card-title {
-  font-size: 14px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 500;
+  line-height: 22px;
   color: var(--color-text-heading);
 }
 
@@ -288,20 +239,20 @@
 }
 
 .publik-mob-step-row {
-  padding: 9px 12px;
+  padding: 12px;
   border-radius: 8px;
   border: 1px solid var(--color-border-card);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .publik-mob-step-left {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--color-text-heading);
 }
 
@@ -310,33 +261,6 @@
   flex-shrink: 0;
 }
 
-.publik-mob-step-date {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-primary);
-  white-space: nowrap;
-}
-
-.publik-mob-step5-box {
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #fffbeb;
-}
-
-.publik-mob-step5-title {
-  font-size: 12px;
-  font-weight: 500;
-  color: #92400e;
-}
-
-.publik-mob-step5-sub {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-/* Desktop & Tablet Card Internals */
 .publik-card-head {
   align-items: flex-start;
   justify-content: space-between;
@@ -344,145 +268,151 @@
 }
 
 .publik-reg-meta {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--color-primary);
-  margin-bottom: 3px;
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
 .publik-card-title {
-  font-size: 18px;
+  margin: 0;
+  font-size: 20px;
   font-weight: 500;
+  line-height: 1.15;
   color: var(--color-text-heading);
 }
 
+.publik-stage-badge {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .publik-good-banner {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background-color: #ecfdf5;
-  color: #0f766e;
-  font-size: 12.5px;
-  line-height: 1.5;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-body);
+}
+
+.publik-good-banner p {
+  margin: 0;
 }
 
 .publik-steps-desktop {
   grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .publik-steps-tablet {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
 }
 
 .publik-step-box {
   padding: 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--color-border-card);
   background-color: #ffffff;
 }
 
 .publik-step-box.is-done {
-  border-color: #e2e8f0;
+  border-color: var(--color-border-card);
 }
 
 .publik-step-box.is-done-light {
-  border-color: #cbd5e1;
+  border-color: var(--color-border-card);
 }
 
 .publik-step-box.is-active {
-  border-color: #e2e8f0;
-  background-color: #fffbeb;
+  border-color: var(--color-border-card);
+  background-color: var(--color-bg-raised);
 }
 
 .publik-step-check {
-  color: var(--color-primary);
+  color: var(--color-text-muted);
   margin-bottom: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.publik-step-box.is-done .publik-step-check {
+  color: var(--color-primary);
 }
 
 .publik-step-inline-kicker {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--color-primary);
+  line-height: 16px;
+  color: var(--color-text-muted);
   margin-bottom: 4px;
 }
 
 .publik-step-kicker {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--color-primary);
-  margin-bottom: 3px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
 }
 
-.publik-step-kicker.is-amber {
-  color: #92400e;
-}
-
-.publik-step-name {
-  font-size: 12.5px;
-  font-weight: 500;
+.publik-step-kicker.is-amber,
+.publik-step-box.is-active .publik-step-kicker {
   color: var(--color-text-heading);
 }
 
-.publik-step-date {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-.publik-step-date.is-amber {
-  color: #b45309;
-}
-
-.publik-tablet-step5 {
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background-color: #fffbeb;
-  font-size: 12.5px;
+.publik-step-name {
+  font-size: 14px;
   font-weight: 500;
-  color: #92400e;
+  line-height: 20px;
+  color: var(--color-text-heading);
 }
 
 .publik-subcards-desktop {
   grid-template-columns: 1.25fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 
 .publik-subcard {
-  padding: 14px 16px;
-  border-radius: 10px;
-  background-color: #f8fafc;
+  padding: 16px;
+  border-radius: 12px;
+  background-color: var(--color-bg-page);
   border: 1px solid var(--color-border-card);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .publik-subcard-title {
-  font-size: 13px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 500;
+  line-height: 22px;
   color: var(--color-text-heading);
 }
 
 .publik-subcard-desc {
-  font-size: 12px;
+  margin: 0;
+  font-size: 14px;
   color: var(--color-text-muted);
-  line-height: 1.5;
+  line-height: 20px;
 }
 
 .publik-btn-teal {
-  height: 38px;
+  height: 36px;
   padding: 0 16px;
   border: none;
   border-radius: 8px;
   background-color: var(--color-primary);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -493,86 +423,134 @@
 }
 
 .publik-btn-outline {
-  height: 38px;
+  height: 36px;
   padding: 0 16px;
   border: 1px solid var(--color-border-input);
   border-radius: 8px;
   background-color: #ffffff;
   color: var(--color-text-heading);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
 
-.publik-btn-full {
-  width: 100%;
-  height: 40px;
+.publik-btn-outline:hover {
+  background-color: var(--color-bg-raised);
 }
 
-/* WBS Card */
+.publik-btn-full {
+  width: 100%;
+  height: 36px;
+}
+
+.publik-btn-stack {
+  margin-top: 8px;
+}
+
 .publik-wbs-card {
-  padding: 16px;
+  padding: 20px;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background-color: #fffbeb;
+  border: 1px solid var(--color-border-card);
+  background-color: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .publik-wbs-pill {
   align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background-color: #fee2e2;
-  color: #b91c1c;
-  font-size: 10.5px;
+  padding: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 12px;
   font-weight: 500;
-  
+  line-height: 16px;
 }
 
 .publik-wbs-text {
-  font-size: 12.5px;
+  margin: 0;
+  font-size: 14px;
   color: var(--color-text-body);
-  line-height: 1.45;
+  line-height: 20px;
 }
 
 .publik-wbs-btn {
   width: 100%;
-  height: 40px;
-  border: none;
+  height: 36px;
+  border: 1px solid var(--color-border-input);
   border-radius: 8px;
-  background-color: #b91c1c;
-  color: #ffffff;
-  font-size: 12.5px;
+  background-color: #ffffff;
+  color: #b91c1c;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .publik-wbs-btn:hover {
-  background-color: #991b1b;
-}
-
-.publik-support-box {
-  padding: 12px;
-  border-radius: 8px;
-  background-color: #f8fafc;
-  border: 1px solid var(--color-border-card);
-  font-size: 12.5px;
-  line-height: 1.6;
+  background-color: var(--color-bg-raised);
 }
 
 .publik-footer {
   padding: 8px 0 4px;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
-  color: var(--color-text-subtle);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
-/* ==========================================================================
-   Tablet Breakpoint (768px – 1023px)
-   ========================================================================== */
+.publik-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.publik-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.publik-doc-row > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.publik-doc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.publik-doc-body strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  overflow-wrap: anywhere;
+}
+
+.publik-doc-body span {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.publik-doc-row .publik-btn-outline {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
 @media (min-width: 768px) {
   .publik-page .only-mobile-inline,
@@ -600,27 +578,26 @@
     display: flex;
   }
 
+  .publik-topbar-inner {
+    padding: 0 24px;
+  }
+
   .publik-hero {
-    padding: 24px 24px 28px;
+    padding: 24px;
   }
 
   .publik-hero-inner {
-    grid-template-columns: 1.6fr 230px;
+    grid-template-columns: 1.6fr 240px;
     gap: 24px;
   }
 
   .publik-hero-media {
-    height: 124px;
-  }
-
-  .publik-hero-title {
-    font-size: 24px;
-    margin-bottom: 14px;
+    height: 160px;
   }
 
   .publik-verify-form {
     flex-direction: row;
-    gap: 10px;
+    gap: 8px;
   }
 
   .publik-verify-input {
@@ -629,22 +606,16 @@
 
   .publik-verify-btn {
     width: auto;
-    padding: 0 20px;
   }
 
   .publik-main {
-    padding: 22px 24px 34px;
+    padding: 24px 24px 32px;
   }
 
   .publik-card {
-    padding: 20px 22px;
-    gap: 14px;
+    padding: 24px;
   }
 }
-
-/* ==========================================================================
-   Desktop Breakpoint (>= 1024px)
-   ========================================================================== */
 
 @media (min-width: 1024px) {
   .publik-page .only-tablet-inline,
@@ -670,87 +641,50 @@
     display: grid;
   }
 
+  .publik-topbar-inner {
+    padding: 0 32px;
+  }
+
   .publik-hero {
-    padding: 28px 24px 32px;
+    padding: 32px;
   }
 
   .publik-hero-inner {
     grid-template-columns: 1.65fr 280px;
-    gap: 28px;
+    gap: 32px;
   }
 
   .publik-hero-media {
-    height: 136px;
-  }
-
-  .publik-hero-title {
-    font-size: 26px;
-    margin-bottom: 8px;
+    height: 160px;
   }
 
   .publik-hero-sub {
-    font-size: 13px;
-    margin-bottom: 16px;
     max-width: 600px;
   }
 
   .publik-verify-form {
-    max-width: 560px;
+    max-width: 640px;
+  }
+
+  .publik-main {
+    padding: 24px 32px 32px;
   }
 }
 
-/* ==========================================================================
-   Public document list (returned by /public/applications/lookup)
-   ========================================================================== */
+@media (max-width: 767px) {
+  .publik-hero-title {
+    font-size: 20px;
+  }
 
-.publik-doc-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.publik-doc-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 11px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background-color: #f8fafc;
-}
-
-.publik-doc-row > svg {
-  flex: none;
-  color: #0f766e;
-}
-
-.publik-doc-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-
-.publik-doc-body strong {
-  font-size: 12px;
-  font-weight: 500;
-  color: #111827;
-  overflow-wrap: anywhere;
-}
-
-.publik-doc-body span {
-  font-size: 10.5px;
-  color: #64748b;
-}
-
-.publik-doc-row .publik-btn-outline {
-  flex: none;
-  height: 28px;
-  padding: 0 10px;
-  font-size: 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  .publik-ext-btn,
+  .publik-verify-input,
+  .publik-verify-btn,
+  .publik-btn-teal,
+  .publik-btn-outline,
+  .publik-btn-full,
+  .publik-wbs-btn,
+  .publik-doc-row .publik-btn-outline {
+    min-height: 44px;
+    height: 44px;
+  }
 }

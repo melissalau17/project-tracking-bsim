@@ -35,7 +35,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
 - [x] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css`
 - [x] Notification delivery — `src/pages/NotificationDeliveryPage.jsx`
-- [ ] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css`
+- [x] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css`
 - [ ] Error pages — `src/pages/ErrorPagesPage.jsx`, `src/styles/error-pages.css`
 
 Ops pages that share `src/styles/ops-pages.css` get that file in the same pass as the first ops screen.
