@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import { ROLE_LABELS } from "../lib/hcd";
@@ -10,7 +10,38 @@ import {
   staffUnitLabel,
 } from "../lib/staffAccount";
 import { adminApi, applicationsApi, getAccessToken } from "../services/api";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
+import PlaceholderSelect from "../components/PlaceholderSelect";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Button from "../components/Button";
+import InlineAlert from "../components/InlineAlert";
+import Modal from "../components/Modal";
+import StatusBadge from "../components/StatusBadge";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
 import "../styles/users.css";
+
+const CREATE_IDS = {
+  name: "users-create-name",
+  email: "users-create-email",
+  role: "users-create-role",
+  unit: "users-create-unit",
+  status: "users-create-status",
+};
+
+const EDIT_IDS = {
+  role: "users-edit-role",
+  unit: "users-edit-unit",
+};
+
+const HOLIDAY_IDS = {
+  date: "users-holiday-date",
+  label: "users-holiday-label",
+};
 
 function roleLabel(code) {
   return ROLE_LABELS[code] || code || "Staf";
@@ -18,6 +49,16 @@ function roleLabel(code) {
 
 function unitLabel(unit, roleCodes = []) {
   return staffUnitLabel(unit, roleCodes);
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+}
+
+function statusTone(status) {
+  if (status === "Cuti") return "warning";
+  if (status === "Nonaktif") return "overdue";
+  return "done";
 }
 
 function mapStaffUser(user, unitsById) {
@@ -81,8 +122,11 @@ export default function UserManagementPage() {
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [rolePerms, setRolePerms] = useState([]);
   const [loadError, setLoadError] = useState("");
+  const [directoryLoading, setDirectoryLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
   const [localSla, setLocalSla] = useState(slaConfigs);
+  const [slaErrors, setSlaErrors] = useState({});
+  const [actionError, setActionError] = useState(null);
 
   useEffect(() => {
     setLocalSla(slaConfigs);
@@ -93,7 +137,7 @@ export default function UserManagementPage() {
     [units],
   );
 
-  async function loadDirectory() {
+  async function loadDirectory({ silent = false } = {}) {
     if (!getAccessToken()) {
       setUsers([]);
       setUnits([]);
@@ -102,29 +146,37 @@ export default function UserManagementPage() {
       setLoadError(
         "Masuk dengan akun Super Admin agar daftar user, peran, dan unit dimuat dari server.",
       );
+      setDirectoryLoading(false);
       return;
     }
+    if (!silent) setDirectoryLoading(true);
     setLoadError("");
-    const [userList, roleList, unitList] = await Promise.all([
-      adminApi.listUsers(),
-      adminApi.listRoles(),
-      applicationsApi.listUnits(),
-    ]);
-    const nextUnits = Array.isArray(unitList) ? unitList : [];
-    const nextRoles = Array.isArray(roleList) ? roleList : [];
-    const unitMap = new Map(nextUnits.map((unit) => [unit.id, unit]));
-    setUnits(nextUnits);
-    setApiRoles(nextRoles);
-    setUsers(
-      (Array.isArray(userList) ? userList : []).map((user) =>
-        mapStaffUser(user, unitMap),
-      ),
-    );
-    const firstRoleId = selectedRoleId || nextRoles[0]?.id || "";
-    if (firstRoleId) {
-      setSelectedRoleId(firstRoleId);
-      const perms = await adminApi.getRolePermissions(firstRoleId);
-      setRolePerms(Array.isArray(perms) ? perms : []);
+    try {
+      const [userList, roleList, unitList] = await Promise.all([
+        adminApi.listUsers(),
+        adminApi.listRoles(),
+        applicationsApi.listUnits(),
+      ]);
+      const nextUnits = Array.isArray(unitList) ? unitList : [];
+      const nextRoles = Array.isArray(roleList) ? roleList : [];
+      const unitMap = new Map(nextUnits.map((unit) => [unit.id, unit]));
+      setUnits(nextUnits);
+      setApiRoles(nextRoles);
+      setUsers(
+        (Array.isArray(userList) ? userList : []).map((user) =>
+          mapStaffUser(user, unitMap),
+        ),
+      );
+      const firstRoleId = selectedRoleId || nextRoles[0]?.id || "";
+      if (firstRoleId) {
+        setSelectedRoleId(firstRoleId);
+        const perms = await adminApi.getRolePermissions(firstRoleId);
+        setRolePerms(Array.isArray(perms) ? perms : []);
+      }
+    } catch (err) {
+      setLoadError(err?.message || "Gagal memuat data user dari server.");
+    } finally {
+      if (!silent) setDirectoryLoading(false);
     }
   }
 
@@ -133,6 +185,7 @@ export default function UserManagementPage() {
     loadDirectory().catch((err) => {
       if (!active) return;
       setLoadError(err?.message || "Gagal memuat data user dari server.");
+      setDirectoryLoading(false);
     });
     return () => {
       active = false;
@@ -142,10 +195,14 @@ export default function UserManagementPage() {
   const [holidayModalOpen, setHolidayModalOpen] = useState(false);
   const [newHolDate, setNewHolDate] = useState("");
   const [newHolLabel, setNewHolLabel] = useState("");
+  const [holidayErrors, setHolidayErrors] = useState({});
+  const [holidaySummary, setHolidaySummary] = useState([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [editRoleId, setEditRoleId] = useState("");
   const [editUnitId, setEditUnitId] = useState("");
+  const [editErrors, setEditErrors] = useState({});
+  const [editSummary, setEditSummary] = useState([]);
 
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -154,8 +211,14 @@ export default function UserManagementPage() {
   const [newPassword, setNewPassword] = useState("");
   const [newStatus, setNewStatus] = useState("Aktif");
   const [createdAccount, setCreatedAccount] = useState(null);
+  const [createErrors, setCreateErrors] = useState({});
+  const [createSummary, setCreateSummary] = useState([]);
+  const [createAttempted, setCreateAttempted] = useState(false);
 
   const [toastMsg, setToastMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(null);
+  const [leaveGuard, setLeaveGuard] = useState(null);
 
   function showToast(msg) {
     setToastMsg(msg);
@@ -185,23 +248,47 @@ export default function UserManagementPage() {
     );
   }, [users, userSearch]);
 
+  const roleOptions = apiRoles.map((role) => ({
+    value: role.id,
+    label: roleLabel(role.code),
+  }));
+  const unitOptions = units.map((unit) => ({
+    value: unit.id,
+    label: unitLabel(unit),
+  }));
+
   function unitIdForRole(roleCode, currentUnitId) {
     if (!roleNeedsHomeUnit(roleCode)) return "";
     if (currentUnitId && units.some((unit) => unit.id === currentUnitId)) {
       return currentUnitId;
     }
-    return units[0]?.id || "";
+    return "";
   }
 
+  const createDirty =
+    Boolean(newName.trim() || newEmail.trim() || newRoleId || newUnitId) ||
+    newStatus !== "Aktif";
+  const editDirty = Boolean(
+    editingUser &&
+      (editRoleId !==
+        (apiRoles.find((role) => editingUser.roleCodes.includes(role.code))
+          ?.id || "") ||
+        editUnitId !== (editingUser.unitId || "")),
+  );
+  const holidayDirty = Boolean(newHolDate.trim() || newHolLabel.trim());
+
   function openCreateModal() {
-    const firstRole = apiRoles[0];
     setNewName("");
     setNewEmail("");
-    setNewRoleId(firstRole?.id || "");
-    setNewUnitId(unitIdForRole(firstRole?.code, units[0]?.id || ""));
+    setNewRoleId("");
+    setNewUnitId("");
     setNewPassword("");
     setNewStatus("Aktif");
     setCreatedAccount(null);
+    setCreateErrors({});
+    setCreateSummary([]);
+    setCreateAttempted(false);
+    setActionError(null);
     setAddModalOpen(true);
   }
 
@@ -209,18 +296,61 @@ export default function UserManagementPage() {
     setNewPassword(defaultStaffPassword(email));
   }
 
-  async function handleAddUser(e) {
-    e.preventDefault();
-    if (!newName.trim() || !newEmail.trim() || !newRoleId) return;
-    if (!getAccessToken()) {
-      showToast("Masuk dengan akun Super Admin agar akun tersimpan di server.");
-      return;
+  function createFieldMessage(field, forSubmit) {
+    if (field === "name") {
+      if (!newName.trim()) {
+        return forSubmit ? "Isi nama lengkap staf." : null;
+      }
     }
-    if (createNeedsUnit && !newUnitId) {
-      showToast("Unit wajib dipilih untuk peran ini.");
-      return;
+    if (field === "email") {
+      if (!newEmail.trim()) {
+        return forSubmit ? "Isi email kantor, contoh junaedi@bsimaslahat.or.id." : null;
+      }
+      if (!isValidEmail(newEmail)) {
+        return "Email belum valid. Gunakan format nama@domain.tld.";
+      }
     }
+    if (field === "role" && forSubmit && !newRoleId) {
+      return "Pilih peran staf.";
+    }
+    if (field === "unit" && forSubmit && createNeedsUnit && !newUnitId) {
+      return "Pilih unit CAG atau CRG untuk peran ini.";
+    }
+    return null;
+  }
 
+  function collectCreateErrors(forSubmit) {
+    const fields = ["name", "email"];
+    if (forSubmit) fields.push("role", "unit");
+    const next = {};
+    const summary = [];
+    fields.forEach((field) => {
+      const message = createFieldMessage(field, forSubmit);
+      if (message) {
+        next[field] = message;
+        summary.push({ id: CREATE_IDS[field], message });
+      }
+    });
+    return { next, summary };
+  }
+
+  function requestCreateAccount() {
+    setActionError(null);
+    setCreateAttempted(true);
+    const { next, summary } = collectCreateErrors(true);
+    setCreateErrors(next);
+    setCreateSummary(summary);
+    if (summary.length) return;
+    if (!getAccessToken()) {
+      setActionError(
+        "Masuk dengan akun Super Admin agar akun tersimpan di server.",
+      );
+      return;
+    }
+    setConfirm({ kind: "create" });
+  }
+
+  async function handleAddUser() {
     const cleanName = newName.trim();
     const email = newEmail.trim().toLowerCase();
     const password = newPassword || defaultStaffPassword(email);
@@ -233,6 +363,7 @@ export default function UserManagementPage() {
     };
     if (createNeedsUnit) body.unitId = newUnitId;
 
+    setBusy(true);
     try {
       const created = await adminApi.createUser(body);
       if (newStatus === "Cuti" && created?.id) {
@@ -242,7 +373,7 @@ export default function UserManagementPage() {
           delegateUserId: null,
         });
       }
-      await loadDirectory();
+      await loadDirectory({ silent: true });
       setCreatedAccount({
         name: cleanName,
         email,
@@ -263,12 +394,16 @@ export default function UserManagementPage() {
         result: "Sukses",
         tone: "blue",
       });
+      setConfirm(null);
       showToast(`Akun ${cleanName} tersimpan di server.`);
     } catch (err) {
-      showToast(
+      setConfirm(null);
+      setActionError(
         err?.message ||
           "Gagal menambah akun (hanya SUPER_ADMIN yang diizinkan).",
       );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -279,44 +414,84 @@ export default function UserManagementPage() {
     setEditingUser(target);
     setEditRoleId(matchedRole?.id || "");
     setEditUnitId(unitIdForRole(matchedRole?.code, target.unitId));
+    setEditErrors({});
+    setEditSummary([]);
+    setActionError(null);
+  }
+
+  function collectEditErrors() {
+    const next = {};
+    const summary = [];
+    if (!editRoleId) {
+      next.role = "Pilih peran staf.";
+      summary.push({ id: EDIT_IDS.role, message: next.role });
+    }
+    if (editNeedsUnit && !editUnitId) {
+      next.unit = "Pilih unit CAG atau CRG untuk peran ini.";
+      summary.push({ id: EDIT_IDS.unit, message: next.unit });
+    }
+    return { next, summary };
+  }
+
+  function requestSaveAssignment() {
+    setActionError(null);
+    const { next, summary } = collectEditErrors();
+    setEditErrors(next);
+    setEditSummary(summary);
+    if (summary.length) return;
+    if (!editingUser || !getAccessToken()) {
+      setActionError("Masuk dengan akun Super Admin agar peran tersimpan.");
+      return;
+    }
+    setConfirm({ kind: "edit" });
   }
 
   async function handleSaveAssignment() {
-    if (!editingUser || !getAccessToken() || !editRoleId) return;
     const body = { roleIds: [editRoleId] };
     body.unitId = editNeedsUnit ? editUnitId || null : null;
-    if (editNeedsUnit && !editUnitId) {
-      showToast("Unit wajib dipilih untuk peran ini.");
-      return;
-    }
+    setBusy(true);
     try {
       await adminApi.updateUser(editingUser.id, body);
-      await loadDirectory();
+      await loadDirectory({ silent: true });
+      setConfirm(null);
       setEditingUser(null);
       showToast(`Peran dan unit ${editingUser.name} diperbarui.`);
     } catch (err) {
-      showToast(err?.message || "Gagal memperbarui peran dan unit.");
+      setConfirm(null);
+      setActionError(err?.message || "Gagal memperbarui peran dan unit.");
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function handleToggleUserStatus(target) {
-    const goingLeave = target.tone !== "leave";
+  function requestToggleUserStatus() {
+    if (!editingUser) return;
     if (!getAccessToken()) {
-      showToast("Masuk dengan akun Super Admin agar status cuti tersimpan.");
+      setActionError("Masuk dengan akun Super Admin agar status cuti tersimpan.");
       return;
     }
+    setConfirm({ kind: "leave" });
+  }
+
+  async function handleToggleUserStatus() {
+    const target = editingUser;
+    const goingLeave = target.tone !== "leave";
+    setBusy(true);
     try {
       await adminApi.updateUserLeave(target.id, {
         availabilityStatus: goingLeave ? "ON_LEAVE" : "ACTIVE",
         leaveUntil: goingLeave ? "2026-12-31" : null,
         delegateUserId: null,
       });
-      await loadDirectory();
+      await loadDirectory({ silent: true });
     } catch (err) {
-      showToast(err?.message || "Gagal memperbarui status cuti di server.");
+      setConfirm(null);
+      setActionError(err?.message || "Gagal memperbarui status cuti di server.");
+      setBusy(false);
       return;
     }
 
+    setConfirm(null);
     setEditingUser(null);
     appendAudit({
       actor: activeUser.name,
@@ -327,6 +502,7 @@ export default function UserManagementPage() {
       tone: "blue",
     });
     showToast(`Status kehadiran ${target.name} diperbarui.`);
+    setBusy(false);
   }
 
   async function handleRoleSwitch(nextRoleId) {
@@ -337,11 +513,13 @@ export default function UserManagementPage() {
       setRolePerms(Array.isArray(perms) ? perms : []);
     } catch (err) {
       setRolePerms([]);
-      showToast(err?.message || "Gagal memuat izin peran.");
+      setActionError(err?.message || "Gagal memuat izin peran.");
     }
   }
 
   async function handleSaveRbac() {
+    setActionError(null);
+    setBusy(true);
     try {
       await updateAppSettings(
         {
@@ -352,12 +530,208 @@ export default function UserManagementPage() {
       );
       showToast(`Batas PIC ${picMax} berkas disimpan.`);
     } catch (err) {
-      showToast(
+      setActionError(
         err?.message ||
           "Hanya SUPER_ADMIN yang dapat mengubah pengaturan RBAC.",
       );
+    } finally {
+      setBusy(false);
     }
   }
+
+  function slaFieldMessage(stage, key, value) {
+    const number = Number(value);
+    if (!Number.isInteger(number) || number < 1 || number > 365) {
+      return `Tahap ${stage} ${key === "target" ? "target" : "peringatan"} harus 1 sampai 365 hari.`;
+    }
+    return null;
+  }
+
+  function updateSlaField(stage, key, value) {
+    setLocalSla((prev) =>
+      prev.map((cfg) => (cfg.stage === stage ? { ...cfg, [key]: value } : cfg)),
+    );
+    const errorKey = `${stage}-${key}`;
+    if (!slaErrors[errorKey]) return;
+    const message = slaFieldMessage(stage, key, value);
+    const next = { ...slaErrors };
+    if (message) next[errorKey] = message;
+    else delete next[errorKey];
+    setSlaErrors(next);
+    if (!Object.keys(next).length) {
+      setActionError((current) =>
+        current === "Perbaiki target SLA yang ditandai, lalu simpan lagi."
+          ? null
+          : current,
+      );
+    }
+  }
+
+  function blurSlaField(stage, key, value) {
+    const message = slaFieldMessage(stage, key, value);
+    const errorKey = `${stage}-${key}`;
+    setSlaErrors((prev) => {
+      const next = { ...prev };
+      if (message) next[errorKey] = message;
+      else delete next[errorKey];
+      return next;
+    });
+  }
+
+  function handleSaveSla() {
+    const next = {};
+    localSla.forEach((cfg) => {
+      const targetMsg = slaFieldMessage(cfg.stage, "target", cfg.target);
+      const warnMsg = slaFieldMessage(cfg.stage, "warn", cfg.warn);
+      if (targetMsg) next[`${cfg.stage}-target`] = targetMsg;
+      if (warnMsg) next[`${cfg.stage}-warn`] = warnMsg;
+    });
+    setSlaErrors(next);
+    if (Object.keys(next).length) {
+      setActionError("Perbaiki target SLA yang ditandai, lalu simpan lagi.");
+      return;
+    }
+    setActionError(null);
+    saveSlaConfigs(
+      localSla.map((cfg) => ({
+        ...cfg,
+        target: Number(cfg.target),
+        warn: Number(cfg.warn),
+      })),
+      activeUser.name,
+    );
+    showToast("Konfigurasi SLA 10 tahap disimpan.");
+  }
+
+  function collectHolidayErrors() {
+    const next = {};
+    const summary = [];
+    if (!newHolDate.trim()) {
+      next.date = "Isi tanggal libur, contoh 17 Agu 2027.";
+      summary.push({ id: HOLIDAY_IDS.date, message: next.date });
+    }
+    if (!newHolLabel.trim()) {
+      next.label = "Isi keterangan hari libur.";
+      summary.push({ id: HOLIDAY_IDS.label, message: next.label });
+    }
+    return { next, summary };
+  }
+
+  function requestAddHoliday() {
+    const { next, summary } = collectHolidayErrors();
+    setHolidayErrors(next);
+    setHolidaySummary(summary);
+    if (summary.length) return;
+    addHoliday(newHolDate, newHolLabel, activeUser.name);
+    setHolidayModalOpen(false);
+    setNewHolDate("");
+    setNewHolLabel("");
+    setHolidayErrors({});
+    setHolidaySummary([]);
+    showToast("Tanggal libur ditambahkan.");
+  }
+
+  function requestCloseCreate() {
+    if (createdAccount || !createDirty) {
+      setAddModalOpen(false);
+      return;
+    }
+    setLeaveGuard("create");
+  }
+
+  function requestCloseEdit() {
+    if (!editDirty) {
+      setEditingUser(null);
+      return;
+    }
+    setLeaveGuard("edit");
+  }
+
+  function requestCloseHoliday() {
+    if (!holidayDirty) {
+      setHolidayModalOpen(false);
+      return;
+    }
+    setLeaveGuard("holiday");
+  }
+
+  function confirmLeaveGuard() {
+    if (leaveGuard === "create") setAddModalOpen(false);
+    if (leaveGuard === "edit") setEditingUser(null);
+    if (leaveGuard === "holiday") {
+      setHolidayModalOpen(false);
+      setNewHolDate("");
+      setNewHolLabel("");
+    }
+    setLeaveGuard(null);
+  }
+
+  async function runConfirm() {
+    if (confirm?.kind === "create") await handleAddUser();
+    if (confirm?.kind === "edit") await handleSaveAssignment();
+    if (confirm?.kind === "leave") await handleToggleUserStatus();
+    if (confirm?.kind === "holiday") {
+      deleteHoliday(confirm.holidayDate, activeUser.name);
+      setConfirm(null);
+      showToast(`Hari libur ${confirm.holidayLabel} dihapus.`);
+    }
+  }
+
+  const confirmCopy = (() => {
+    if (confirm?.kind === "create") {
+      const unitText = createNeedsUnit
+        ? unitLabel(units.find((unit) => unit.id === newUnitId))
+        : "Lintas unit";
+      return {
+        title: `Buat akun ${newName.trim()}?`,
+        impact: `${newEmail.trim().toLowerCase()} mendapat peran ${roleLabel(selectedCreateRole?.code)} di ${unitText}. Status ${newStatus}. Kata sandi awal dibuat otomatis.`,
+        confirmLabel: "Buat akun",
+        tone: "primary",
+      };
+    }
+    if (confirm?.kind === "edit") {
+      const unitText = editNeedsUnit
+        ? unitLabel(units.find((unit) => unit.id === editUnitId))
+        : "Lintas unit";
+      return {
+        title: `Ubah peran ${editingUser?.name}?`,
+        impact: `Peran menjadi ${roleLabel(selectedEditRole?.code)}, unit ${unitText}. Akses berkas mengikuti peran baru.`,
+        confirmLabel: "Simpan peran",
+        tone: "primary",
+      };
+    }
+    if (confirm?.kind === "leave") {
+      const goingLeave = editingUser?.tone !== "leave";
+      return {
+        title: goingLeave
+          ? `Tandai ${editingUser?.name} cuti?`
+          : `Aktifkan kembali ${editingUser?.name}?`,
+        impact: goingLeave
+          ? `${editingUser?.name} ditandai cuti sampai 2026-12-31. Tugas aktif perlu dialihkan.`
+          : `${editingUser?.name} kembali aktif dan dapat menerima tugas.`,
+        confirmLabel: goingLeave ? "Tandai cuti" : "Aktifkan akun",
+        tone: goingLeave ? "destructive" : "primary",
+      };
+    }
+    if (confirm?.kind === "holiday") {
+      return {
+        title: `Hapus hari libur ${confirm.holidayDate}?`,
+        impact: `${confirm.holidayLabel} tidak lagi dilewati saat menghitung SLA.`,
+        confirmLabel: "Hapus hari libur",
+        tone: "destructive",
+      };
+    }
+    return {
+      title: "",
+      impact: "",
+      confirmLabel: "Lanjutkan",
+      tone: "primary",
+    };
+  })();
+
+  const showCreateModal = addModalOpen && !confirm && !leaveGuard;
+  const showEditModal = Boolean(editingUser) && !confirm && !leaveGuard;
+  const showHolidayModal = holidayModalOpen && !confirm && !leaveGuard;
 
   return (
     <main className="users-page">
@@ -379,20 +753,37 @@ export default function UserManagementPage() {
           <p className="users-access only-mobile-block">Admin BSIM dan Super Admin</p>
         </div>
 
-        <button
-          type="button"
-          className="users-add-btn"
-          onClick={openCreateModal}
-        >
+        <Button variant="primary" onClick={openCreateModal}>
           <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
           <span>Tambah user</span>
-        </button>
+        </Button>
       </header>
 
-      {loadError ? (
-        <p className="users-load-error" role="alert">
-          {loadError}
-        </p>
+      {actionError ? (
+        <InlineAlert
+          tone="error"
+          title="Perubahan belum tersimpan"
+          recovery="Perbaiki isian atau koneksi, lalu coba lagi. Nilai yang sudah diisi tetap ada."
+        >
+          {actionError}
+        </InlineAlert>
+      ) : null}
+
+      {directoryLoading ? (
+        <LoadingStateCard
+          title="Memuat daftar akun"
+          description="Daftar user, peran, dan unit sedang diambil dari server."
+        />
+      ) : null}
+
+      {!directoryLoading && loadError ? (
+        <ErrorStateCard
+          title="Daftar akun gagal dimuat"
+          description={loadError}
+          recovery="Periksa sesi Super Admin atau koneksi, lalu muat ulang daftar."
+          actionLabel="Muat ulang"
+          onRetry={() => loadDirectory()}
+        />
       ) : null}
 
       <section className="users-mob-intro only-mobile-block">
@@ -465,7 +856,12 @@ export default function UserManagementPage() {
           </div>
 
           <div className="users-search-wrap">
-            <Search size={16} className="users-search-icon" strokeWidth={1.5} />
+            <Search
+              size={16}
+              className="users-search-icon"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <input
               type="search"
               className="users-search-input"
@@ -475,6 +871,26 @@ export default function UserManagementPage() {
               aria-label="Cari akun pengguna"
             />
           </div>
+
+          {!directoryLoading && !loadError && users.length === 0 ? (
+            <EmptyStateCard
+              title="Belum ada akun staf"
+              description="Server belum mengembalikan akun pengguna."
+              recovery="Tambah user untuk membuat akun pertama, atau muat ulang daftar."
+              actionLabel="Tambah user"
+              onReset={openCreateModal}
+            />
+          ) : null}
+
+          {!directoryLoading && !loadError && users.length > 0 && filteredUsers.length === 0 ? (
+            <EmptyStateCard
+              title="Tidak ada akun yang cocok"
+              description="Pencarian ini tidak menemukan nama, email, peran, atau unit."
+              recovery="Ubah kata kunci atau reset pencarian untuk melihat semua akun."
+              actionLabel="Reset pencarian"
+              onReset={() => setUserSearch("")}
+            />
+          ) : null}
 
           <div className="users-cards-stack">
             {filteredUsers.map((user) => (
@@ -490,18 +906,20 @@ export default function UserManagementPage() {
                   </span>
 
                   <div className="user-row-info only-desktop-block">
-                    <div className="user-row-name">{user.name}</div>
-                    <div className="user-row-meta">
+                    <div className="user-row-name" title={user.name}>
+                      {user.name}
+                    </div>
+                    <div className="user-row-meta" title={`${user.email}, ${user.role}, ${user.unitLabel}`}>
                       {user.email}, {user.role}, {user.unitLabel}
                     </div>
                   </div>
 
-                  <div className="user-row-tablet-text only-tablet-inline">
+                  <div className="user-row-tablet-text only-tablet-inline" title={user.tabletLabel}>
                     {user.tabletLabel}
                   </div>
 
                   <div className="user-row-info only-mobile-block">
-                    <div className="user-row-name">
+                    <div className="user-row-name" title={user.name}>
                       {user.shortName}, {user.role}
                     </div>
                     <div className={`user-row-mob-sub is-${user.tone}`}>
@@ -510,12 +928,12 @@ export default function UserManagementPage() {
                   </div>
                 </div>
 
-                <span
-                  className={`user-status-pill is-${user.tone} only-tablet-desktop-inline`}
+                <StatusBadge
+                  tone={statusTone(user.status)}
+                  className="only-tablet-desktop-inline"
                 >
-                  <span className="only-desktop-inline">{user.status}</span>
-                  <span className="only-tablet-inline">{user.tabletBadge}</span>
-                </span>
+                  {user.status}
+                </StatusBadge>
               </button>
             ))}
           </div>
@@ -546,12 +964,18 @@ export default function UserManagementPage() {
                 {users.map((user) => (
                   <tr key={user.id}>
                     <td className="rbac-module-cell">
-                      {user.name}
-                      <div className="users-rbac-email">{user.email}</div>
+                      <span title={user.name}>{user.name}</span>
+                      <div className="users-rbac-email" title={user.email}>
+                        {user.email}
+                      </div>
                     </td>
                     <td>{user.role}</td>
                     <td>{user.unitLabel}</td>
-                    <td>{user.status}</td>
+                    <td>
+                      <StatusBadge tone={statusTone(user.status)}>
+                        {user.status}
+                      </StatusBadge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -596,13 +1020,14 @@ export default function UserManagementPage() {
                 {` ${picMax} `}berkas per PIC.
               </p>
             </div>
-            <button
-              type="button"
-              className="users-save-btn"
+            <Button
+              variant="secondary"
+              loading={busy}
+              pendingLabel="Menyimpan batas PIC"
               onClick={handleSaveRbac}
             >
               Simpan batas PIC
-            </button>
+            </Button>
           </div>
         </section>
       </div>
@@ -619,16 +1044,9 @@ export default function UserManagementPage() {
                 Rentang 1 sampai 365 hari kerja. Nilai awal 1 hari.
               </p>
             </div>
-            <button
-              type="button"
-              className="users-save-btn"
-              onClick={() => {
-                saveSlaConfigs(localSla, activeUser.name);
-                showToast("Konfigurasi SLA 10 tahap disimpan.");
-              }}
-            >
+            <Button variant="secondary" onClick={handleSaveSla}>
               Simpan SLA
-            </button>
+            </Button>
           </div>
 
           <div className="sla-configs-cols">
@@ -650,32 +1068,30 @@ export default function UserManagementPage() {
                         min={1}
                         max={365}
                         value={cfg.target}
-                        onChange={(e) => {
-                          const v = Number(e.target.value) || 1;
-                          setLocalSla((prev) =>
-                            prev.map((c) =>
-                              c.stage === cfg.stage ? { ...c, target: v } : c,
-                            ),
-                          );
-                        }}
-                        className="sla-cfg-input"
+                        onChange={(e) =>
+                          updateSlaField(cfg.stage, "target", e.target.value)
+                        }
+                        onBlur={(e) =>
+                          blurSlaField(cfg.stage, "target", e.target.value)
+                        }
+                        className={`sla-cfg-input${slaErrors[`${cfg.stage}-target`] ? " is-invalid" : ""}`}
                         aria-label={`Target hari tahap ${cfg.stage}`}
+                        aria-invalid={Boolean(slaErrors[`${cfg.stage}-target`])}
                       />
                       <input
                         type="number"
                         min={1}
                         max={365}
                         value={cfg.warn}
-                        onChange={(e) => {
-                          const v = Number(e.target.value) || 1;
-                          setLocalSla((prev) =>
-                            prev.map((c) =>
-                              c.stage === cfg.stage ? { ...c, warn: v } : c,
-                            ),
-                          );
-                        }}
-                        className="sla-cfg-input"
+                        onChange={(e) =>
+                          updateSlaField(cfg.stage, "warn", e.target.value)
+                        }
+                        onBlur={(e) =>
+                          blurSlaField(cfg.stage, "warn", e.target.value)
+                        }
+                        className={`sla-cfg-input${slaErrors[`${cfg.stage}-warn`] ? " is-invalid" : ""}`}
                         aria-label={`Peringatan hari tahap ${cfg.stage}`}
+                        aria-invalid={Boolean(slaErrors[`${cfg.stage}-warn`])}
                       />
                     </div>
                   ))}
@@ -683,6 +1099,15 @@ export default function UserManagementPage() {
               ),
             )}
           </div>
+          {Object.keys(slaErrors).length ? (
+            <InlineAlert
+              tone="error"
+              title="Target SLA belum valid"
+              recovery="Isi angka 1 sampai 365 pada kolom yang ditandai, lalu simpan lagi."
+            >
+              {Object.values(slaErrors)[0]}
+            </InlineAlert>
+          ) : null}
           <p className="sla-cfg-foot">
             Jam SLA dihitung per hari kerja, WIB. Ditolak, ditunda direksi, dan
             handoff FSG menghentikan jam otomatis.
@@ -692,36 +1117,48 @@ export default function UserManagementPage() {
         <div className="users-sla-card">
           <div className="users-sla-head">
             <h2 className="users-card-title">Kalender libur</h2>
-            <button
-              type="button"
-              className="users-hol-add-btn"
-              onClick={() => setHolidayModalOpen(true)}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setHolidayErrors({});
+                setHolidaySummary([]);
+                setHolidayModalOpen(true);
+              }}
             >
               Tambah
-            </button>
+            </Button>
           </div>
           <div className="holidays-list">
-            {holidays.map((hol) => (
-              <div key={hol.id} className="holiday-row">
-                <strong>{hol.date}</strong>
-                <div className="holiday-row-actions">
-                  <span>{hol.label}</span>
-                  <button
-                    type="button"
-                    className="holiday-delete-btn"
-                    onClick={() =>
-                      deleteHoliday(
-                        hol.holidayDate || hol.date,
-                        activeUser.name,
-                      )
-                    }
-                    title="Hapus hari libur"
-                  >
-                    Hapus
-                  </button>
+            {holidays.length === 0 ? (
+              <EmptyStateCard
+                title="Belum ada hari libur khusus"
+                description="Sabtu dan Minggu tetap dilewati saat menghitung SLA."
+                recovery="Tambah tanggal libur nasional atau cuti bersama jika perlu."
+                actionLabel="Tambah tanggal"
+                onReset={() => setHolidayModalOpen(true)}
+              />
+            ) : (
+              holidays.map((hol) => (
+                <div key={hol.id} className="holiday-row">
+                  <strong>{hol.date}</strong>
+                  <div className="holiday-row-actions">
+                    <span title={hol.label}>{hol.label}</span>
+                    <Button
+                      variant="destructive"
+                      onClick={() =>
+                        setConfirm({
+                          kind: "holiday",
+                          holidayDate: hol.holidayDate || hol.date,
+                          holidayLabel: hol.label,
+                        })
+                      }
+                    >
+                      Hapus
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
           <div className="holiday-note">
             Sabtu, Minggu, dan tanggal terdaftar dilewati saat menghitung SLA.
@@ -729,71 +1166,58 @@ export default function UserManagementPage() {
         </div>
       </section>
 
-      {holidayModalOpen ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="hol-title"
+      {showHolidayModal ? (
+        <Modal
+          title="Tambah tanggal libur"
+          onClose={requestCloseHoliday}
+          closeOnBackdrop={false}
+          labelledBy="hol-title"
         >
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="hol-title">Tambah tanggal libur</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setHolidayModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            <form
-              className="modal-form-grid"
-              onSubmit={(e) => {
-                e.preventDefault();
-                addHoliday(newHolDate, newHolLabel, activeUser.name);
-                setHolidayModalOpen(false);
-                setNewHolDate("");
-                setNewHolLabel("");
-                showToast("Tanggal libur ditambahkan.");
-              }}
+          <Form
+            errors={holidaySummary}
+            summaryTitle="Periksa tanggal libur berikut"
+            onSubmit={requestAddHoliday}
+          >
+            <p className="users-required-legend">Kolom bertanda * wajib diisi.</p>
+            <FormField
+              id={HOLIDAY_IDS.date}
+              label="Tanggal"
+              required
+              helper="Contoh: 17 Agu 2027."
+              error={holidayErrors.date}
             >
-              <label className="modal-field">
-                <span>Tanggal</span>
-                <input
-                  type="text"
-                  value={newHolDate}
-                  onChange={(e) => setNewHolDate(e.target.value)}
-                  placeholder="Contoh: 17 Agu 2027"
-                  required
-                />
-              </label>
-              <label className="modal-field">
-                <span>Keterangan hari libur</span>
-                <input
-                  type="text"
-                  value={newHolLabel}
-                  onChange={(e) => setNewHolLabel(e.target.value)}
-                  placeholder="Contoh: HUT RI ke-82"
-                  required
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="modal-btn-secondary"
-                  onClick={() => setHolidayModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="modal-btn-primary">
-                  Simpan tanggal
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <input
+                type="text"
+                className="ui-input"
+                value={newHolDate}
+                onChange={(e) => setNewHolDate(e.target.value)}
+                placeholder="Contoh: 17 Agu 2027"
+              />
+            </FormField>
+            <FormField
+              id={HOLIDAY_IDS.label}
+              label="Keterangan hari libur"
+              required
+              error={holidayErrors.label}
+            >
+              <input
+                type="text"
+                className="ui-input"
+                value={newHolLabel}
+                onChange={(e) => setNewHolLabel(e.target.value)}
+                placeholder="Contoh: HUT RI ke-82"
+              />
+            </FormField>
+            <div className="modal-actions">
+              <Button variant="secondary" onClick={requestCloseHoliday}>
+                Batal
+              </Button>
+              <Button variant="primary" type="submit">
+                Simpan tanggal
+              </Button>
+            </div>
+          </Form>
+        </Modal>
       ) : null}
 
       <section className="users-tablet-rbac">
@@ -815,254 +1239,296 @@ export default function UserManagementPage() {
         </Link>
       </footer>
 
-      {addModalOpen ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-usr-title"
+      {showCreateModal ? (
+        <Modal
+          title="Tambah user dan atur peran"
+          onClose={requestCloseCreate}
+          closeOnBackdrop={false}
+          labelledBy="add-usr-title"
         >
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="add-usr-title">Tambah user dan atur peran</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setAddModalOpen(false)}
-                aria-label="Tutup"
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            {createdAccount ? (
-              <div className="users-created-box">
-                <p>
-                  Akun <strong>{createdAccount.name}</strong> tersimpan.
-                </p>
-                <p>Email: {createdAccount.email}</p>
-                <p>Peran: {createdAccount.role}</p>
-                <p>Unit: {createdAccount.unit}</p>
-                <p>
-                  Kata sandi awal: <code>{createdAccount.password}</code>
-                </p>
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="modal-btn-primary"
-                    onClick={() => setAddModalOpen(false)}
-                  >
-                    Selesai
-                  </button>
-                </div>
+          {createdAccount ? (
+            <div className="users-created-box">
+              <p>
+                Akun <strong>{createdAccount.name}</strong> tersimpan.
+              </p>
+              <p>Email: {createdAccount.email}</p>
+              <p>Peran: {createdAccount.role}</p>
+              <p>Unit: {createdAccount.unit}</p>
+              <p>
+                Kata sandi awal: <code>{createdAccount.password}</code>
+              </p>
+              <div className="modal-actions">
+                <Button
+                  variant="primary"
+                  onClick={() => setAddModalOpen(false)}
+                >
+                  Selesai
+                </Button>
               </div>
-            ) : (
-              <form onSubmit={handleAddUser} className="modal-form-grid">
-                <label className="modal-field">
-                  <span>Nama lengkap staf</span>
+            </div>
+          ) : (
+            <Form
+              errors={createSummary}
+              summaryTitle="Periksa isian akun berikut"
+              submitting={busy}
+              onSubmit={requestCreateAccount}
+            >
+              <p className="users-required-legend">Kolom bertanda * wajib diisi.</p>
+              <FormField
+                id={CREATE_IDS.name}
+                label="Nama lengkap staf"
+                required
+                error={createErrors.name}
+              >
+                <input
+                  type="text"
+                  className="ui-input"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  onBlur={() => {
+                    if (newName.trim() || createAttempted) {
+                      const message = createFieldMessage("name", createAttempted);
+                      setCreateErrors((prev) => {
+                        const next = { ...prev };
+                        if (message) next.name = message;
+                        else delete next.name;
+                        return next;
+                      });
+                    }
+                  }}
+                  placeholder="Contoh: Amil Junaedi"
+                />
+              </FormField>
+              <FormField
+                id={CREATE_IDS.email}
+                label="Email kantor"
+                required
+                helper="Format nama@domain.tld. Kata sandi awal dibuat dari email ini."
+                error={createErrors.email}
+              >
+                <input
+                  type="email"
+                  className="ui-input"
+                  value={newEmail}
+                  onChange={(e) => {
+                    const email = e.target.value;
+                    setNewEmail(email);
+                    setNewPassword(
+                      email.includes("@") ? defaultStaffPassword(email) : "",
+                    );
+                  }}
+                  onBlur={() => {
+                    if (newEmail.trim() || createAttempted) {
+                      const message = createFieldMessage("email", true);
+                      setCreateErrors((prev) => {
+                        const next = { ...prev };
+                        if (message) next.email = message;
+                        else delete next.email;
+                        return next;
+                      });
+                    }
+                  }}
+                  placeholder="junaedi@bsimaslahat.or.id"
+                />
+              </FormField>
+              <FormField
+                id={CREATE_IDS.role}
+                label="Peran"
+                required
+                helper="Pilih peran sebelum menyimpan akun."
+                error={createErrors.role}
+              >
+                <PlaceholderSelect
+                  value={newRoleId}
+                  onChange={(value) => {
+                    const nextRole = apiRoles.find((role) => role.id === value);
+                    setNewRoleId(value);
+                    setNewUnitId(unitIdForRole(nextRole?.code, newUnitId));
+                  }}
+                  placeholder="Pilih peran"
+                  options={roleOptions}
+                  required
+                />
+              </FormField>
+              <FormField
+                id={CREATE_IDS.unit}
+                label="Unit kerja"
+                required={createNeedsUnit}
+                optional={!createNeedsUnit}
+                helper={
+                  createNeedsUnit
+                    ? "Unit ini tampil di profil staf saat login pertama."
+                    : "Peran ini tidak terikat unit. Pilih DBG, Asmen, atau PIC untuk menetapkan CAG atau CRG."
+                }
+                error={createErrors.unit}
+              >
+                <PlaceholderSelect
+                  value={createNeedsUnit ? newUnitId : ""}
+                  onChange={setNewUnitId}
+                  placeholder={createNeedsUnit ? "Pilih unit" : "Lintas unit"}
+                  options={unitOptions}
+                  disabled={!createNeedsUnit}
+                  required={createNeedsUnit}
+                />
+              </FormField>
+              <FormField
+                id="users-create-password"
+                label="Kata sandi awal"
+                helper="Dibuat otomatis. Acak ulang jika perlu disalin ulang."
+              >
+                <div className="users-password-row">
                   <input
                     type="text"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Contoh: Amil Junaedi"
-                    required
+                    className="ui-input"
+                    value={newPassword}
+                    readOnly
+                    aria-label="Kata sandi awal"
                   />
-                </label>
-                <label className="modal-field">
-                  <span>Email kantor</span>
-                  <input
-                    type="email"
-                    value={newEmail}
-                    onChange={(e) => {
-                      const email = e.target.value;
-                      setNewEmail(email);
-                      setNewPassword(
-                        email.includes("@") ? defaultStaffPassword(email) : "",
-                      );
-                    }}
-                    placeholder="junaedi@bsimaslahat.or.id"
-                    required
-                  />
-                </label>
-                <label className="modal-field">
-                  <span>Peran</span>
-                  <select
-                    value={newRoleId}
-                    onChange={(e) => {
-                      const nextRoleId = e.target.value;
-                      const nextRole = apiRoles.find((role) => role.id === nextRoleId);
-                      setNewRoleId(nextRoleId);
-                      setNewUnitId(unitIdForRole(nextRole?.code, newUnitId));
-                    }}
-                    required
+                  <Button
+                    variant="secondary"
+                    onClick={() => refreshPassword()}
                   >
-                    {apiRoles.map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {roleLabel(role.code)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="modal-field">
-                  <span>Unit kerja</span>
-                  <select
-                    value={createNeedsUnit ? newUnitId : ""}
-                    onChange={(e) => setNewUnitId(e.target.value)}
-                    required={createNeedsUnit}
-                    disabled={!createNeedsUnit}
-                  >
-                    <option value="">
-                      {createNeedsUnit ? "Pilih unit" : "Lintas unit"}
-                    </option>
-                    {units.map((unit) => (
-                      <option key={unit.id} value={unit.id}>
-                        {unitLabel(unit)}
-                      </option>
-                    ))}
-                  </select>
-                  <small className="users-unit-hint">
-                    {createNeedsUnit
-                      ? "Unit ini tampil di profil staf saat login pertama."
-                      : "Peran ini tidak terikat unit. Pilih DBG, Asmen, atau PIC untuk menetapkan CAG atau CRG."}
-                  </small>
-                </label>
-                <label className="modal-field">
-                  <span>Kata sandi awal</span>
-                  <div className="users-password-row">
-                    <input
-                      type="text"
-                      value={newPassword}
-                      readOnly
-                      aria-label="Kata sandi awal"
-                    />
-                    <button
-                      type="button"
-                      className="modal-btn-secondary"
-                      onClick={() => refreshPassword()}
-                    >
-                      Acak ulang
-                    </button>
-                  </div>
-                </label>
-                <label className="modal-field">
-                  <span>Status kehadiran</span>
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                  >
-                    <option value="Aktif">Aktif</option>
-                    <option value="Cuti">Cuti</option>
-                  </select>
-                </label>
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="modal-btn-secondary"
-                    onClick={() => setAddModalOpen(false)}
-                  >
-                    Batal
-                  </button>
-                  <button type="submit" className="modal-btn-primary">
-                    Simpan akun baru
-                  </button>
+                    Acak ulang
+                  </Button>
                 </div>
-              </form>
-            )}
-          </div>
-        </div>
+              </FormField>
+              <FormField
+                id={CREATE_IDS.status}
+                label="Status kehadiran"
+                helper="Cuti memakai tanggal akhir 31 Des 2026."
+              >
+                <select
+                  className="ui-select"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                >
+                  <option value="Aktif">Aktif</option>
+                  <option value="Cuti">Cuti</option>
+                </select>
+              </FormField>
+              <div className="modal-actions">
+                <Button variant="secondary" onClick={requestCloseCreate}>
+                  Batal
+                </Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  loading={busy}
+                  pendingLabel="Menyimpan akun"
+                >
+                  Simpan akun baru
+                </Button>
+              </div>
+            </Form>
+          )}
+        </Modal>
       ) : null}
 
-      {editingUser ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-usr-title"
+      {showEditModal ? (
+        <Modal
+          title={editingUser.name}
+          subtitle={`${editingUser.email}, ${editingUser.role}, ${editingUser.unitLabel}`}
+          onClose={requestCloseEdit}
+          closeOnBackdrop={false}
+          labelledBy="edit-usr-title"
         >
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="edit-usr-title">{editingUser.name}</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setEditingUser(null)}
-                aria-label="Tutup"
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            <p className="modal-desc">
-              {editingUser.email}, {editingUser.role}, {editingUser.unitLabel}
-            </p>
-            <div className="modal-form-grid">
-              <label className="modal-field">
-                <span>Peran</span>
-                <select
-                  value={editRoleId}
-                  onChange={(e) => {
-                    const nextRoleId = e.target.value;
-                    const nextRole = apiRoles.find((role) => role.id === nextRoleId);
-                    setEditRoleId(nextRoleId);
-                    setEditUnitId(unitIdForRole(nextRole?.code, editUnitId));
-                  }}
-                >
-                  {apiRoles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {roleLabel(role.code)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="modal-field">
-                <span>Unit kerja</span>
-                <select
-                  value={editNeedsUnit ? editUnitId : ""}
-                  onChange={(e) => setEditUnitId(e.target.value)}
-                  disabled={!editNeedsUnit}
-                >
-                  <option value="">
-                    {editNeedsUnit ? "Pilih unit" : "Lintas unit"}
-                  </option>
-                  {units.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unitLabel(unit)}
-                    </option>
-                  ))}
-                </select>
-                <small className="users-unit-hint">
-                  {editNeedsUnit
-                    ? "Unit ini dipakai staf saat login dan saat melihat berkas unit."
-                    : "Peran ini tidak terikat unit."}
-                </small>
-              </label>
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setEditingUser(null)}
-              >
-                Tutup
-              </button>
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => handleToggleUserStatus(editingUser)}
+          <Form
+            errors={editSummary}
+            summaryTitle="Periksa peran dan unit berikut"
+            submitting={busy}
+            onSubmit={requestSaveAssignment}
+          >
+            <FormField
+              id={EDIT_IDS.role}
+              label="Peran"
+              required
+              error={editErrors.role}
+            >
+              <PlaceholderSelect
+                value={editRoleId}
+                onChange={(value) => {
+                  const nextRole = apiRoles.find((role) => role.id === value);
+                  setEditRoleId(value);
+                  setEditUnitId(unitIdForRole(nextRole?.code, editUnitId));
+                }}
+                placeholder="Pilih peran"
+                options={roleOptions}
+                required
+              />
+            </FormField>
+            <FormField
+              id={EDIT_IDS.unit}
+              label="Unit kerja"
+              required={editNeedsUnit}
+              optional={!editNeedsUnit}
+              helper={
+                editNeedsUnit
+                  ? "Unit ini dipakai staf saat login dan saat melihat berkas unit."
+                  : "Peran ini tidak terikat unit."
+              }
+              error={editErrors.unit}
+            >
+              <PlaceholderSelect
+                value={editNeedsUnit ? editUnitId : ""}
+                onChange={setEditUnitId}
+                placeholder={editNeedsUnit ? "Pilih unit" : "Lintas unit"}
+                options={unitOptions}
+                disabled={!editNeedsUnit}
+                required={editNeedsUnit}
+              />
+            </FormField>
+            <div className="users-edit-actions">
+              <Button
+                variant="destructive"
+                loading={busy}
+                pendingLabel="Memperbarui status"
+                onClick={requestToggleUserStatus}
               >
                 {editingUser.tone === "leave"
                   ? "Aktifkan kembali akun"
                   : "Tandai cuti dan alihkan tugas"}
-              </button>
-              <button
-                type="button"
-                className="modal-btn-primary"
-                onClick={handleSaveAssignment}
-              >
-                Simpan peran dan unit
-              </button>
+              </Button>
+              <div className="modal-actions">
+                <Button variant="secondary" onClick={requestCloseEdit}>
+                  Tutup
+                </Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  loading={busy}
+                  pendingLabel="Menyimpan peran"
+                >
+                  Simpan peran dan unit
+                </Button>
+              </div>
             </div>
-          </div>
-        </div>
+          </Form>
+        </Modal>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        title={confirmCopy.title}
+        impact={confirmCopy.impact}
+        confirmLabel={confirmCopy.confirmLabel}
+        tone={confirmCopy.tone}
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirm(null);
+        }}
+        onConfirm={runConfirm}
+      />
+
+      <ConfirmDialog
+        open={Boolean(leaveGuard)}
+        title="Tinggalkan isian yang belum disimpan?"
+        impact="Perubahan di dialog ini akan hilang jika Anda menutupnya sekarang."
+        confirmLabel="Tinggalkan isian"
+        cancelLabel="Tetap di dialog"
+        tone="destructive"
+        onCancel={() => setLeaveGuard(null)}
+        onConfirm={confirmLeaveGuard}
+      />
 
       {toastMsg ? (
         <div className="ui-toast" role="status">

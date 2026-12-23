@@ -674,6 +674,42 @@
   font-weight: 400;
 }
 
+.users-required-legend {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.users-edit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.users-page .user-row-card {
+  min-height: 44px;
+}
+
+.users-page .user-row-name,
+.users-page .user-row-meta,
+.users-page .user-row-tablet-text,
+.users-page .holiday-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sla-cfg-input.is-invalid {
+  border-color: var(--color-danger);
+}
+
+.users-header .ui-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 @media (min-width: 768px) {
   .users-page {
     padding: 24px 24px 32px;
@@ -784,13 +820,19 @@
   .users-back-pill,
   .users-search-input,
   .users-perm-box select,
-  .sla-cfg-input {
+  .sla-cfg-input,
+  .users-page .ui-btn-primary,
+  .users-page .ui-btn-secondary,
+  .users-page .ui-btn-danger,
+  .users-page .placeholder-select-trigger,
+  .holiday-row .ui-btn-danger {
     min-height: 44px;
     height: 44px;
   }
 
   .users-add-btn,
-  .users-save-btn {
+  .users-save-btn,
+  .users-header .ui-btn-primary {
     width: 100%;
   }
 
