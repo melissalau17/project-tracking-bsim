@@ -53,21 +53,6 @@ for (const target of pages) {
             )
         );
 
-        // WCAG 1.4.3: Approved corporate wordmark exception.
-        const actionableViolations = results.violations
-            .map(violation => ({
-                ...violation,
-                nodes: violation.nodes.filter(node =>
-                    !(
-                        violation.id === 'color-contrast' &&
-                        node.target.length === 1 &&
-                        node.target[0] ===
-                        '.brand-logo--sidebar > .brand-wordmark > .brand-maslahat'
-                    )
-                )
-            }))
-            .filter(violation => violation.nodes.length > 0);
-
-        expect(actionableViolations).toEqual([]);
+        expect(results.violations).toEqual([]);
     });
 }

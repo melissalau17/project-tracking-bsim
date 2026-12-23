@@ -238,33 +238,12 @@ select option[value=""][disabled] {
   margin-right: auto;
 }
 
-.brand-wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  line-height: 1;
-}
-
-.brand-bsi {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--color-brand-teal);
-}
-
-.brand-maslahat {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--color-brand-gold);
-  margin-left: 4px;
-}
-
-.brand-tagline {
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  color: var(--color-text-muted);
-  margin-top: 4px;
+.brand-logo-image {
+  display: block;
+  width: auto;
+  height: 48px;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .brand-sublabel {
@@ -275,32 +254,13 @@ select option[value=""][disabled] {
   margin-top: 4px;
 }
 
-.brand-logo--compact .brand-bsi {
-  font-size: 20px;
+.brand-logo--compact .brand-logo-image {
+  height: 32px;
 }
 
-.brand-logo--compact .brand-maslahat {
-  font-size: 12px;
-  margin-left: 4px;
-}
-
-.brand-logo--compact .brand-tagline {
-  font-size: 12px;
-  margin-top: 4px;
-}
-
-.brand-logo--sidebar .brand-bsi {
-  font-size: 24px;
-}
-
-.brand-logo--sidebar .brand-maslahat {
-  font-size: 12px;
-  margin-left: 4px;
-}
-
-.brand-logo--sidebar .brand-tagline {
-  font-size: 12px;
-  color: var(--color-text-muted);
+.brand-logo--sidebar .brand-logo-image {
+  height: 44px;
+  max-width: 208px;
 }
 
 /* Visible keyboard focus indicator */

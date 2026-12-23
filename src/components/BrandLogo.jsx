@@ -6,11 +6,11 @@ export default function BrandLogo({ variant = 'default', centered = false, subla
       className={`brand-logo brand-logo--${variant} ${centered ? 'brand-logo--centered' : ''}`}
       aria-label="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional"
     >
-      <div className="brand-wordmark">
-        <span className="brand-bsi">BSI</span>
-        <span className="brand-maslahat">MASLAHAT</span>
-      </div>
-      <div className="brand-tagline">Amil Zakat &amp; Nazhir Wakaf Nasional</div>
+      <img
+        className="brand-logo-image"
+        src="/assets/bsi-maslahat-logo.png"
+        alt="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional"
+      />
       {sublabel ? <div className="brand-sublabel">{sublabel}</div> : null}
     </div>
   );
