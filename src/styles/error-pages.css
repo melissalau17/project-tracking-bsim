@@ -2,21 +2,21 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 12px 14px 20px;
+  gap: 16px;
+  padding: 16px;
   max-width: 1320px;
   margin: 0 auto;
 }
 
 @media (min-width: 768px) {
   .error-pages-page {
-    padding: 16px 20px 28px;
+    padding: 24px 24px 32px;
   }
 }
 
 @media (min-width: 1024px) {
   .error-pages-page {
-    padding: 16px 24px 28px;
+    padding: 24px 32px 32px;
   }
 }
 
@@ -27,134 +27,114 @@
 .error-pages-back-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid #d1e3dc;
-  border-radius: 999px;
-  background: #ecfdf5;
-  color: #006b61;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--color-text-heading);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
 }
 
 .error-pages-back-link:hover {
-  background: #d1fae5;
+  background: var(--color-bg-raised);
 }
 
 .error-pages-title h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.15;
   color: var(--color-text-heading);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .error-pages-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 
 .error-card {
   min-height: 220px;
-  border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  background: #fff;
-  padding: 18px;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-card);
-}
-
-.error-card.is-403 {
-  border-color: #fca5a5;
-}
-
-.error-card.is-401 {
-  border-color: #e2e8f0;
 }
 
 .error-code-pill {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 10.5px;
+  display: block;
+  margin: 0 0 12px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.2;
-  text-transform: none;
-  margin-bottom: 14px;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
 .error-code-pill.is-403 {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.error-code-pill.is-404 {
-  background: #f1f5f9;
-  color: #475569;
+  color: #b91c1c;
 }
 
 .error-code-pill.is-401 {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.error-code-pill i {
-  font-style: normal;
-  margin: 0 5px;
+  color: #b45309;
 }
 
 .error-card h2 {
-  margin: 0 0 10px;
-  font-size: 17px;
+  margin: 0 0 8px;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 22px;
   color: var(--color-text-heading);
 }
 
-.error-card p {
+.error-card > p:not(.error-code-pill) {
   margin: 0 0 16px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: #64748b;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-muted);
 }
 
 .error-action {
   width: 100%;
-  height: 40px;
+  height: 36px;
   margin-top: auto;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .error-action.is-primary {
   border: none;
-  background: #006b61;
-  color: #fff;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.error-action.is-primary:hover {
+  background: var(--color-primary-hover);
 }
 
 .error-action.is-outline {
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  color: #006b61;
+  border: 1px solid var(--color-border-input);
+  background: #ffffff;
+  color: var(--color-text-heading);
 }
 
-.error-action.is-warning {
-  border: none;
-  background: #d97706;
-  color: #fff;
+.error-action.is-outline:hover {
+  background: var(--color-bg-raised);
 }
 
 @media (min-width: 768px) {
@@ -163,7 +143,7 @@
   }
 
   .error-card {
-    min-height: 175px;
+    min-height: 176px;
   }
 
   .error-card.is-403 {
@@ -181,7 +161,19 @@
   }
 
   .error-card {
-    min-height: 274px;
-    padding: 20px 22px;
+    min-height: 272px;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .error-pages-title h1 {
+    font-size: 20px;
+  }
+
+  .error-pages-back-link,
+  .error-action {
+    min-height: 44px;
+    height: 44px;
   }
 }
