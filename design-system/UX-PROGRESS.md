@@ -24,7 +24,7 @@ Do not change locked brand colors.
 - [x] [HIGH] Review risiko — `src/pages/ReviewRisikoPage.jsx`, `src/styles/ops-pages.css`, `src/styles/review-risiko.css` — ConfirmDialog on lolos/revisi; leave guard; live queue had no T7 rows.
 - [x] [HIGH] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/ops-pages.css`, `src/styles/asesmen-review.css` — ConfirmDialog on terima/skor/review/forward/reopen; leave guard; live queue had no T4–T6 rows.
 - [x] [HIGH] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css` — ConfirmDialog on receive/reject/edit/override/delete; leave guard; live Tahap 1 letter stayed ACTIVE after cancel.
-- [ ] [HIGH] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`
+- [x] [HIGH] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`, `src/styles/ops-pages.css`, `src/styles/disposisi-dbg.css` — ConfirmDialog on dispatch and edit; unit starts unselected; live queue had no T2 rows.
 - [ ] [HIGH] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`
 - [ ] [MED] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css`
 - [ ] [MED] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`

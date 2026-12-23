@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -14,7 +9,13 @@ import {
   LoadingStateCard,
 } from "../components/UiStateCards";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Button from "../components/Button";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
+import InlineAlert from "../components/InlineAlert";
+import StatusBadge from "../components/StatusBadge";
 import {
   CHANNELS,
   channelLabel,
@@ -25,10 +26,21 @@ import {
   unitOptionLabel,
 } from "../lib/hcd";
 import "../styles/ops-pages.css";
+import "../styles/disposisi-dbg.css";
 
 function toDateInput(value) {
   if (!value) return "";
   return String(value).slice(0, 10);
+}
+
+function staffError(err, fallback) {
+  const message = String(err?.message || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function parseAmount(value) {
+  return Number(String(value ?? "").replace(/[^0-9]/g, ""));
 }
 
 export default function DisposisiDbgPage() {
@@ -50,11 +62,18 @@ export default function DisposisiDbgPage() {
   const [editingRow, setEditingRow] = useState(null);
   const [dispatchRow, setDispatchRow] = useState(null);
   const [dispatchUnitId, setDispatchUnitId] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [dispatchError, setDispatchError] = useState(null);
+  const [savingId, setSavingId] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [toast, setToast] = useState(null);
+  const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [leaveTarget, setLeaveTarget] = useState(null);
+  const [editDirty, setEditDirty] = useState(false);
 
   const canDispatch = hasAnyRole(user, ["DBG_OFFICER"]);
   const canEdit = isSuperAdmin(user) || hasAnyRole(user, ["ADMIN_BSIM"]);
+  const saving = Boolean(savingId);
+  const filterActive = Boolean(search.trim()) || chipFilter !== "all";
 
   const rows = useMemo(() => {
     return submissions.filter((s) => {
@@ -88,39 +107,80 @@ export default function DisposisiDbgPage() {
   }, [rows, search, chipFilter]);
 
   useEffect(() => {
-    if (!dispatchRow) return;
-    const preferred =
-      dispatchRow.unitId ||
-      units.find((u) => u.code === "CAG")?.id ||
-      units[0]?.id;
-    setDispatchUnitId(preferred || "");
-  }, [dispatchRow, units]);
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
-  function showToast(message, tone = "success") {
-    setToast({ message, tone });
-    window.setTimeout(() => setToast(null), 3600);
+  function showToast(message) {
+    setToast({ message });
+  }
+
+  function openDispatch(row) {
+    setActionError(null);
+    setDispatchError(null);
+    setDispatchUnitId("");
+    setDispatchRow(row);
+  }
+
+  function requestDispatch() {
+    if (!dispatchRow) return;
+    if (!dispatchUnitId) {
+      setDispatchError("Pilih unit tujuan sebelum mendisposisikan surat.");
+      return;
+    }
+    const unit = units.find((item) => item.id === dispatchUnitId);
+    setDispatchError(null);
+    setPendingConfirm({
+      title: `Disposisi ${dispatchRow.displayNo} ke ${unitOptionLabel(unit) || "unit tujuan"}?`,
+      impact: `${dispatchRow.applicantName}, ${formatRupiah(dispatchRow.requestedAmount)}, pindah ke Tahap 3. Manager dan Asmen unit menerima notifikasi.`,
+      confirmLabel: "Disposisi unit",
+      tone: "primary",
+      run: handleConfirmDispatch,
+    });
   }
 
   async function handleConfirmDispatch() {
     if (!dispatchRow || !dispatchUnitId) return;
-    setSaving(true);
+    setSavingId(dispatchRow.id);
+    setActionError(null);
     try {
       await dispatchUnit(dispatchRow.id, dispatchUnitId);
-      const unit = units.find((u) => u.id === dispatchUnitId);
+      const unit = units.find((item) => item.id === dispatchUnitId);
       showToast(
         `${dispatchRow.displayNo} didisposisikan ke ${unit?.name || "unit tujuan"} (Tahap 3). Notifikasi terkirim.`,
       );
+      setPendingConfirm(null);
       setDispatchRow(null);
+      setDispatchUnitId("");
     } catch (err) {
-      showToast(err?.message || "Gagal mendisposisikan surat.", "error");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Disposisi gagal disimpan. Surat tetap di Tahap 2. Coba lagi dari dialog disposisi.",
+        ),
+      );
     } finally {
-      setSaving(false);
+      setSavingId(null);
     }
+  }
+
+  function requestEditSave(payload) {
+    if (!editingRow) return;
+    setPendingConfirm({
+      title: `Simpan koreksi ${editingRow.displayNo}?`,
+      impact: `${editingRow.applicantName}, ${formatRupiah(payload.values.requestedAmount)}, data surat diperbarui dan alasan tercatat di audit log.`,
+      confirmLabel: "Simpan koreksi",
+      tone: "primary",
+      run: () => handleSaveEdit(payload),
+    });
   }
 
   async function handleSaveEdit(payload) {
     if (!editingRow) return;
-    setSaving(true);
+    setSavingId(editingRow.id);
+    setActionError(null);
     try {
       await patchApplication(editingRow.id, payload.values);
       if (payload.reason) {
@@ -132,37 +192,128 @@ export default function DisposisiDbgPage() {
       showToast(
         `Data surat ${editingRow.displayNo} diperbarui dan tercatat pada audit log.`,
       );
+      setPendingConfirm(null);
       setEditingRow(null);
+      setEditDirty(false);
     } catch (err) {
-      showToast(err?.message || "Gagal menyimpan koreksi surat.", "error");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Koreksi gagal disimpan. Data surat tidak berubah. Coba lagi dari dialog koreksi.",
+        ),
+      );
     } finally {
-      setSaving(false);
+      setSavingId(null);
     }
+  }
+
+  function closeDispatch() {
+    if (saving) return;
+    if (dispatchUnitId) {
+      setLeaveTarget("dispatch");
+      return;
+    }
+    setDispatchRow(null);
+    setDispatchError(null);
+  }
+
+  function closeEdit() {
+    if (saving) return;
+    if (editDirty) {
+      setLeaveTarget("edit");
+      return;
+    }
+    setEditingRow(null);
   }
 
   function rowState(row) {
     if (row.recordStatus === "REJECTED")
-      return { key: "rejected", label: "Ditolak", tone: "is-danger" };
+      return { key: "rejected", label: "Ditolak", tone: "overdue" };
     if (row.recordStatus === "DRAFT")
-      return { key: "draft", label: "Draft", tone: "is-amber" };
+      return { key: "draft", label: "Draft", tone: "warning" };
     if (row.stage === 2)
-      return { key: "pending", label: "Menunggu disposisi", tone: "is-amber" };
+      return { key: "pending", label: "Menunggu disposisi", tone: "warning" };
     return {
       key: "done",
       label: `Sudah didisposisi (Unit ${row.unitCode || "—"})`,
-      tone: "is-teal",
+      tone: "done",
     };
   }
 
+  function slaTone(row) {
+    if (row.slaStatus === "overdue") return "overdue";
+    if (row.slaStatus === "warning") return "warning";
+    if (row.slaStatus === "done") return "done";
+    return "neutral";
+  }
+
+  function rowActions(row, state) {
+    const busy = savingId === row.id;
+    if (state.key === "pending") {
+      return (
+        <>
+          <Button
+            variant="primary"
+            disabled={!canDispatch || busy}
+            title={
+              canDispatch
+                ? "Disposisi ke unit CAG / CRG"
+                : "Hanya Tim DBG yang dapat mendisposisikan surat"
+            }
+            onClick={() => openDispatch(row)}
+          >
+            Disposisi unit
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!canEdit || busy}
+            title={
+              canEdit
+                ? "Koreksi data intake"
+                : "Hanya Admin BSIM yang dapat mengoreksi data intake"
+            }
+            onClick={() => {
+              setActionError(null);
+              setEditDirty(false);
+              setEditingRow(row);
+            }}
+          >
+            Edit data
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`/pengajuan/${row.slug}`)}
+          >
+            Detail
+          </Button>
+        </>
+      );
+    }
+    return (
+      <Button
+        variant="secondary"
+        onClick={() => navigate(`/pengajuan/${row.slug}`)}
+      >
+        {state.key === "rejected"
+          ? "Riwayat"
+          : state.key === "draft"
+            ? "Lengkapi draft"
+            : "Detail"}
+      </Button>
+    );
+  }
+
   return (
-    <div className="ops-page">
+    <div className="ops-page disposisi-dbg-page">
       <div className="ops-back-row">
         <button
           type="button"
           className="ops-back-pill"
           onClick={() => navigate("/dashboard")}
         >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
+          dashboard
         </button>
         <span className="ops-access-pill">Tim DBG, tahap 2</span>
       </div>
@@ -175,37 +326,42 @@ export default function DisposisiDbgPage() {
         <p className="ops-access-pill ops-only-mobile">Tim DBG, tahap 2</p>
       </div>
 
-      {toast ? (
-        <div
-          className={`ops-toast ${toast.tone === "error" ? "is-error" : ""}`}
-          role="status"
-          aria-live="polite"
+      {actionError && !dispatchRow && !editingRow ? (
+        <InlineAlert
+          tone="error"
+          title="Tindakan belum tersimpan"
+          recovery="Periksa isian atau koneksi, lalu coba lagi. Status berkas tidak berubah."
         >
-          {toast.tone === "error" ? (
-            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
-          )}
-          <span>{toast.message}</span>
-        </div>
+          {actionError}
+        </InlineAlert>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={16} className="ops-search-icon" strokeWidth={1.5} aria-hidden="true" />
+          <label className="disposisi-search-label" htmlFor="disposisi-search">
+            Cari surat
+          </label>
+          <Search
+            size={16}
+            className="ops-search-icon"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <input
-            type="text"
+            id="disposisi-search"
+            type="search"
             className="ops-search-input"
-            placeholder="Cari nomor surat, pemohon, atau unit"
+            placeholder="Cari nomor atau pemohon"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <div className="ops-chip-row">
+        <div className="ops-chip-row" role="group" aria-label="Filter antrean disposisi">
           <button
             type="button"
             className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
+            aria-pressed={chipFilter === "all"}
             onClick={() => setChipFilter("all")}
           >
             Semua ({rows.length})
@@ -213,6 +369,7 @@ export default function DisposisiDbgPage() {
           <button
             type="button"
             className={`ops-chip ${chipFilter === "pending" ? "is-active" : ""}`}
+            aria-pressed={chipFilter === "pending"}
             onClick={() => setChipFilter("pending")}
           >
             Menunggu disposisi (
@@ -225,6 +382,7 @@ export default function DisposisiDbgPage() {
           <button
             type="button"
             className={`ops-chip ${chipFilter === "draft" ? "is-active" : ""}`}
+            aria-pressed={chipFilter === "draft"}
             onClick={() => setChipFilter("draft")}
           >
             Draft ({rows.filter((r) => r.recordStatus === "DRAFT").length})
@@ -232,6 +390,7 @@ export default function DisposisiDbgPage() {
           <button
             type="button"
             className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
+            aria-pressed={chipFilter === "overdue"}
             onClick={() => setChipFilter("overdue")}
           >
             SLA overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
@@ -248,7 +407,10 @@ export default function DisposisiDbgPage() {
       ) : error ? (
         <ErrorStateCard
           title="Antrean disposisi gagal dimuat"
-          description={error}
+          description={staffError(
+            { message: error },
+            "Antrean disposisi belum bisa dimuat.",
+          )}
           actionLabel="Coba lagi"
           onRetry={refresh}
         />
@@ -264,10 +426,17 @@ export default function DisposisiDbgPage() {
               ? "Surat baru akan muncul di sini setelah Admin BSIM mencatat surat masuk pada Tahap 1."
               : "Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat."
           }
-          onReset={() => {
-            setSearch("");
-            setChipFilter("all");
-          }}
+          actionLabel={rows.length === 0 ? "Muat ulang" : "Reset filter"}
+          onReset={
+            rows.length === 0
+              ? refresh
+              : filterActive
+                ? () => {
+                    setSearch("");
+                    setChipFilter("all");
+                  }
+                : undefined
+          }
         />
       ) : (
         <>
@@ -289,7 +458,9 @@ export default function DisposisiDbgPage() {
                     <tr key={row.id}>
                       <td>
                         <div className="ops-code">{row.displayNo}</div>
-                        <div className="ops-strong">{row.applicantName}</div>
+                        <div className="ops-strong disposisi-ellipsis" title={row.applicantName}>
+                          {row.applicantName}
+                        </div>
                         <div className="ops-subline">
                           Asal: {row.applicantLetterNo || "—"} ·{" "}
                           {channelLabel(row.receivedChannel)}
@@ -304,9 +475,7 @@ export default function DisposisiDbgPage() {
                         </div>
                       </td>
                       <td>
-                        <span className={`ops-pill ${state.tone}`}>
-                          {state.label}
-                        </span>
+                        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
                         <div className="ops-subline">
                           {row.unitCode
                             ? `Manager & Asmen ${row.unitCode} terinfo`
@@ -314,80 +483,14 @@ export default function DisposisiDbgPage() {
                         </div>
                       </td>
                       <td>
-                        <div
-                          className={`ops-sla${
-                            row.slaStatus === "overdue"
-                              ? " is-overdue"
-                              : row.slaStatus === "warning"
-                                ? " is-warning"
-                                : row.slaStatus === "done"
-                                  ? " is-done"
-                                  : ""
-                          }`}
-                        >
+                        <StatusBadge tone={slaTone(row)}>
                           {row.slaBadge}
-                        </div>
+                        </StatusBadge>
                         <div className="ops-subline">{row.slaDetail}</div>
                       </td>
                       <td>
-                        <div className="ops-actions-cell">
-                          {state.key === "pending" && (
-                            <>
-                              <button
-                                type="button"
-                                className="ops-btn-outline"
-                                disabled={!canEdit}
-                                title={
-                                  canEdit
-                                    ? "Koreksi data intake"
-                                    : "Hanya Admin BSIM yang dapat mengoreksi data intake"
-                                }
-                                onClick={() => setEditingRow(row)}
-                              >
-                                Edit data
-                              </button>
-                              <button
-                                type="button"
-                                className="ops-btn-primary"
-                                disabled={!canDispatch}
-                                title={
-                                  canDispatch
-                                    ? "Disposisi ke unit CAG / CRG"
-                                    : "Hanya Tim DBG yang dapat mendisposisikan surat"
-                                }
-                                onClick={() => setDispatchRow(row)}
-                              >
-                                Disposisi unit
-                              </button>
-                            </>
-                          )}
-                          {state.key === "draft" && (
-                            <button
-                              type="button"
-                              className="ops-btn-outline"
-                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
-                            >
-                              Lengkapi draft
-                            </button>
-                          )}
-                          {state.key === "done" && (
-                            <button
-                              type="button"
-                              className="ops-btn-outline"
-                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
-                            >
-                              Detail
-                            </button>
-                          )}
-                          {state.key === "rejected" && (
-                            <button
-                              type="button"
-                              className="ops-btn-outline"
-                              onClick={() => navigate(`/pengajuan/${row.slug}`)}
-                            >
-                              Riwayat
-                            </button>
-                          )}
+                        <div className="ops-actions-cell ui-table-actions">
+                          {rowActions(row, state)}
                         </div>
                       </td>
                     </tr>
@@ -420,9 +523,7 @@ export default function DisposisiDbgPage() {
                         {row.applicantName} · {formatRupiah(row.requestedAmount)}
                       </div>
                     </div>
-                    <span className={`ops-pill ${state.tone}`}>
-                      {state.label}
-                    </span>
+                    <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>
@@ -433,41 +534,7 @@ export default function DisposisiDbgPage() {
                     </span>
                     <span>{row.slaDetail}</span>
                   </div>
-                  {state.key === "pending" && (
-                    <div className="ops-mobile-actions">
-                      <button
-                        type="button"
-                        className="ops-btn-primary"
-                        disabled={!canDispatch}
-                        onClick={() => setDispatchRow(row)}
-                      >
-                        Disposisi unit
-                      </button>
-                      <button
-                        type="button"
-                        className="ops-btn-outline"
-                        disabled={!canEdit}
-                        onClick={() => setEditingRow(row)}
-                      >
-                        Edit data
-                      </button>
-                    </div>
-                  )}
-                  {state.key !== "pending" && (
-                    <div className="ops-mobile-actions">
-                      <button
-                        type="button"
-                        className="ops-btn-outline"
-                        onClick={() => navigate(`/pengajuan/${row.slug}`)}
-                      >
-                        {state.key === "rejected"
-                          ? "Riwayat"
-                          : state.key === "draft"
-                            ? "Lengkapi draft"
-                            : "Detail"}
-                      </button>
-                    </div>
-                  )}
+                  <div className="ops-mobile-actions">{rowActions(row, state)}</div>
                 </div>
               );
             })}
@@ -475,18 +542,20 @@ export default function DisposisiDbgPage() {
         </>
       )}
 
-      {editingRow ? (
+      {editingRow && !pendingConfirm && leaveTarget !== "edit" ? (
         <EditLetterModal
           row={editingRow}
           units={units}
           canEdit={canEdit}
           saving={saving}
-          onClose={() => (saving ? null : setEditingRow(null))}
-          onSave={handleSaveEdit}
+          actionError={actionError}
+          onDirtyChange={setEditDirty}
+          onClose={closeEdit}
+          onSave={requestEditSave}
         />
       ) : null}
 
-      {dispatchRow ? (
+      {dispatchRow && !pendingConfirm && leaveTarget !== "dispatch" ? (
         <Modal
           title={`Disposisi unit pelaksana (${dispatchRow.displayNo})`}
           eyebrow="Tahap 2, distribusi"
@@ -497,94 +566,179 @@ export default function DisposisiDbgPage() {
               unit terkait menerima notifikasi otomatis.
             </>
           }
-          onClose={() => (saving ? null : setDispatchRow(null))}
-          footer={
-            <>
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setDispatchRow(null)}
-                disabled={saving}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                className="modal-btn-primary"
-                onClick={handleConfirmDispatch}
-                disabled={!dispatchUnitId || saving || !canDispatch}
-              >
-                {saving ? "Menyimpan…" : "Konfirmasi disposisi"}
-              </button>
-            </>
-          }
+          closeOnBackdrop={false}
+          onClose={closeDispatch}
         >
-          <div className="modal-summary">
-            <div className="modal-summary-item">
-              <dt>Pemohon</dt>
-              <dd>{dispatchRow.applicantName}</dd>
-            </div>
-            <div className="modal-summary-item">
-              <dt>Nominal usulan</dt>
-              <dd>{formatRupiah(dispatchRow.requestedAmount)}</dd>
-            </div>
-            <div className="modal-summary-item">
-              <dt>Perihal</dt>
-              <dd>{dispatchRow.subject}</dd>
-            </div>
-            <div className="modal-summary-item">
-              <dt>Jatuh tempo T2</dt>
-              <dd>
-                {dispatchRow.stageDueDate
-                  ? formatDate(dispatchRow.stageDueDate)
-                  : "—"}
-              </dd>
-            </div>
-          </div>
-
-          <div className="modal-choice-list">
-            {units.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                className={`modal-choice ${dispatchUnitId === unit.id ? "is-selected" : ""}`}
-                onClick={() => setDispatchUnitId(unit.id)}
+          <Form
+            errors={
+              dispatchError
+                ? [{ id: "disposisi-unit", message: dispatchError }]
+                : []
+            }
+            summaryTitle="Periksa isian disposisi berikut"
+            submitting={saving}
+            onSubmit={requestDispatch}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog ini. Surat tetap di Tahap 2."
               >
-                <span className="modal-choice-name">
-                  <strong>{unitOptionLabel(unit)}</strong>
-                </span>
-                <span className="modal-choice-meta">
-                  {dispatchUnitId === unit.id ? "Dipilih" : "Pilih"}
-                </span>
-              </button>
-            ))}
-          </div>
+                {actionError}
+              </InlineAlert>
+            ) : null}
+            <p className="disposisi-required-legend">
+              Kolom bertanda * wajib diisi.
+            </p>
+            <div className="modal-summary">
+              <div className="modal-summary-item">
+                <dt>Pemohon</dt>
+                <dd>{dispatchRow.applicantName}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Nominal usulan</dt>
+                <dd>{formatRupiah(dispatchRow.requestedAmount)}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Perihal</dt>
+                <dd>{dispatchRow.subject}</dd>
+              </div>
+              <div className="modal-summary-item">
+                <dt>Jatuh tempo T2</dt>
+                <dd>
+                  {dispatchRow.stageDueDate
+                    ? formatDate(dispatchRow.stageDueDate)
+                    : "—"}
+                </dd>
+              </div>
+            </div>
 
-          {!canDispatch ? (
-            <div className="modal-alert is-warning">
-              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>
-                Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim
-                DBG untuk mendisposisikan surat.
-              </span>
+            <FormField
+              id="disposisi-unit"
+              label="Unit tujuan"
+              required
+              helper="Pilih unit CAG atau CRG. Unit tidak dipilih otomatis."
+              error={dispatchError}
+            >
+              <div
+                className="modal-choice-list"
+                role="radiogroup"
+                aria-labelledby="disposisi-unit"
+              >
+                {units.map((unit) => (
+                  <button
+                    key={unit.id}
+                    type="button"
+                    className={`modal-choice ${dispatchUnitId === unit.id ? "is-selected" : ""}`}
+                    aria-pressed={dispatchUnitId === unit.id}
+                    onClick={() => {
+                      setDispatchUnitId(unit.id);
+                      if (dispatchError) setDispatchError(null);
+                    }}
+                  >
+                    <span className="modal-choice-name">
+                      <strong>{unitOptionLabel(unit)}</strong>
+                    </span>
+                    <span className="modal-choice-meta">
+                      {dispatchUnitId === unit.id ? "Dipilih" : "Pilih"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </FormField>
+
+            {!canDispatch ? (
+              <InlineAlert
+                tone="warning"
+                title="Disposisi tidak tersedia"
+                recovery="Masuk sebagai Tim DBG untuk mendisposisikan surat."
+              >
+                Peran Anda tidak memiliki aksi disposisi unit.
+              </InlineAlert>
+            ) : (
+              <InlineAlert
+                tone="info"
+                title="Dampak disposisi"
+                recovery="Konfirmasi berikutnya menyebut berkas, nominal, dan unit tujuan."
+              >
+                Surat pindah ke Tahap 3, terima unit, setelah Anda mengonfirmasi.
+              </InlineAlert>
+            )}
+
+            <div className="modal-actions">
+              <Button variant="secondary" onClick={closeDispatch} disabled={saving}>
+                Batal
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                loading={saving}
+                pendingLabel="Menyimpan"
+                disabled={!canDispatch}
+              >
+                Lanjut konfirmasi
+              </Button>
             </div>
-          ) : (
-            <div className="modal-alert is-info">
-              <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>
-                Disposisi mengirim aksi disposisi unit dan memindahkan surat ke
-                Tahap 3 (Terima unit).
-              </span>
-            </div>
-          )}
+          </Form>
         </Modal>
+      ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title}
+        impact={pendingConfirm?.impact}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        tone={pendingConfirm?.tone}
+        busy={saving}
+        onCancel={() => {
+          if (!saving) setPendingConfirm(null);
+        }}
+        onConfirm={() => pendingConfirm?.run?.()}
+      />
+
+      <ConfirmDialog
+        open={Boolean(leaveTarget)}
+        title="Tinggalkan isian yang belum disimpan?"
+        impact="Perubahan di dialog ini akan hilang jika Anda menutupnya sekarang."
+        confirmLabel="Tinggalkan isian"
+        cancelLabel="Tetap di dialog"
+        tone="destructive"
+        onCancel={() => setLeaveTarget(null)}
+        onConfirm={() => {
+          if (leaveTarget === "dispatch") {
+            setDispatchRow(null);
+            setDispatchUnitId("");
+            setDispatchError(null);
+          }
+          if (leaveTarget === "edit") {
+            setEditingRow(null);
+            setEditDirty(false);
+          }
+          setLeaveTarget(null);
+        }}
+      />
+
+      {toast ? (
+        <div className="ui-toast" role="status">
+          {toast.message}
+        </div>
       ) : null}
     </div>
   );
 }
 
-function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
-  const [form, setForm] = useState({
+function EditLetterModal({
+  row,
+  units,
+  canEdit,
+  saving,
+  actionError,
+  onDirtyChange,
+  onClose,
+  onSave,
+}) {
+  const initial = {
     applicantName: row.applicantName || "",
     applicantLetterNo: row.applicantLetterNo || "",
     applicantPhone: row.applicantPhone || "",
@@ -598,32 +752,43 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
     receivedChannel: row.receivedChannel || "EMAIL",
     referenceName: row.referenceName || "",
     unitId: row.unitId || "",
-  });
+  };
+  const [form, setForm] = useState(initial);
   const [reason, setReason] = useState("");
-  const [validation, setValidation] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [summary, setSummary] = useState([]);
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
+    onDirtyChange?.(true);
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+      setSummary((prev) => prev.filter((item) => item.id !== `edit-${field}`));
+    }
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
+  function handleSubmit() {
+    const next = {};
+    const nextSummary = [];
+    const add = (field, message) => {
+      next[field] = message;
+      nextSummary.push({ id: `edit-${field}`, message });
+    };
+    if (!form.applicantName.trim()) add("applicantName", "Nama pemohon wajib diisi.");
+    if (!form.subject.trim()) add("subject", "Perihal wajib diisi.");
+    if (!form.applicantEmail.trim()) add("applicantEmail", "Email pemohon wajib diisi.");
+    const amount = parseAmount(form.requestedAmount);
+    if (!amount) add("requestedAmount", "Nominal pengajuan wajib berupa angka lebih besar dari 0.");
+    if (!form.unitId) add("unitId", "Unit tujuan wajib dipilih agar surat dapat disubmit.");
     if (!reason.trim()) {
-      setValidation(
-        "Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.",
-      );
-      return;
+      add("reason", "Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.");
     }
-    const amount = Number(String(form.requestedAmount).replace(/[^0-9]/g, ""));
-    if (!amount) {
-      setValidation("Nominal pengajuan wajib berupa angka lebih besar dari 0.");
-      return;
+    if (form.letterDate && form.receivedDate && form.letterDate > form.receivedDate) {
+      add("letterDate", "Tanggal surat tidak boleh setelah tanggal diterima.");
     }
-    if (!form.unitId) {
-      setValidation("Unit tujuan wajib dipilih agar surat dapat disubmit.");
-      return;
-    }
-    setValidation(null);
+    setErrors(next);
+    setSummary(nextSummary);
+    if (nextSummary.length) return;
 
     onSave({
       values: {
@@ -651,85 +816,92 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
       eyebrow="Koreksi intake, tahap 2"
       size="wide"
       subtitle="Perubahan dicatat pada audit log."
+      closeOnBackdrop={false}
       onClose={onClose}
-      footer={
-        <>
-          <button
-            type="button"
-            className="modal-btn-secondary"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            form="edit-letter-form"
-            className="modal-btn-primary"
-            disabled={saving || !canEdit}
-          >
-            {saving ? "Menyimpan…" : "Simpan koreksi"}
-          </button>
-        </>
-      }
     >
-      <form
-        id="edit-letter-form"
+      <Form
         className="modal-form-grid"
+        errors={summary}
+        summaryTitle="Periksa isian koreksi berikut"
+        submitting={saving}
         onSubmit={handleSubmit}
       >
+        {actionError ? (
+          <InlineAlert
+            tone="error"
+            title="Tindakan belum tersimpan"
+            recovery="Periksa koneksi, lalu coba lagi dari dialog koreksi. Data surat tidak berubah."
+          >
+            {actionError}
+          </InlineAlert>
+        ) : null}
+        <p className="disposisi-required-legend">Kolom bertanda * wajib diisi.</p>
         <div className="modal-grid-2">
-          <label className="modal-field">
-            <span>Nama pemohon</span>
+          <FormField
+            id="edit-applicantName"
+            label="Nama pemohon"
+            required
+            error={errors.applicantName}
+          >
             <input
+              className="ui-input"
               type="text"
               value={form.applicantName}
               onChange={(e) => update("applicantName", e.target.value)}
               disabled={!canEdit}
-              required
             />
-          </label>
-          <label className="modal-field">
-            <span>Nomor surat asal</span>
+          </FormField>
+          <FormField
+            id="edit-applicantLetterNo"
+            label="Nomor surat asal"
+            optional
+            helper="Contoh: 024/SK-YYS/XI/2026"
+            error={errors.applicantLetterNo}
+          >
             <input
+              className="ui-input"
               type="text"
               value={form.applicantLetterNo}
               onChange={(e) => update("applicantLetterNo", e.target.value)}
               disabled={!canEdit}
-              placeholder="024/SK-YYS/XI/2026"
             />
-          </label>
+          </FormField>
         </div>
 
-        <label className="modal-field">
-          <span>Perihal / program bantuan</span>
+        <FormField id="edit-subject" label="Perihal / program bantuan" required error={errors.subject}>
           <input
+            className="ui-input"
             type="text"
             value={form.subject}
             onChange={(e) => update("subject", e.target.value)}
             disabled={!canEdit}
-            required
           />
-        </label>
+        </FormField>
 
         <div className="modal-grid-2">
-          <label className="modal-field">
-            <span>Nominal usulan (Rp)</span>
+          <FormField
+            id="edit-requestedAmount"
+            label="Nominal usulan (Rp)"
+            required
+            helper={`Nominal terbaca ${formatRupiah(parseAmount(form.requestedAmount) || 0)}.`}
+            error={errors.requestedAmount}
+          >
             <input
-              type="number"
-              min="1"
-              step="1"
+              className="ui-input"
+              type="text"
+              inputMode="numeric"
               value={form.requestedAmount}
               onChange={(e) => update("requestedAmount", e.target.value)}
               disabled={!canEdit}
-              required
             />
-            <span className="modal-field-hint">
-              {formatRupiah(form.requestedAmount)}
-            </span>
-          </label>
-          <label className="modal-field">
-            <span>Unit tujuan</span>
+          </FormField>
+          <FormField
+            id="edit-unitId"
+            label="Unit tujuan"
+            required
+            helper="Pilih unit sebelum menyimpan koreksi."
+            error={errors.unitId}
+          >
             <PlaceholderSelect
               value={form.unitId}
               onChange={(unitId) => update("unitId", unitId)}
@@ -741,78 +913,89 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
                 label: unitOptionLabel(unit),
               }))}
             />
-          </label>
+          </FormField>
         </div>
 
         <div className="modal-grid-2">
-          <label className="modal-field">
-            <span>Telepon pemohon</span>
+          <FormField
+            id="edit-applicantPhone"
+            label="Telepon pemohon"
+            optional
+            helper="Contoh: 08123456789"
+          >
             <input
+              className="ui-input"
               type="tel"
               value={form.applicantPhone}
               onChange={(e) => update("applicantPhone", e.target.value)}
               disabled={!canEdit}
-              placeholder="08123456789"
             />
-          </label>
-          <label className="modal-field">
-            <span>Email pemohon</span>
+          </FormField>
+          <FormField
+            id="edit-applicantEmail"
+            label="Email pemohon"
+            required
+            error={errors.applicantEmail}
+          >
             <input
+              className="ui-input"
               type="email"
               value={form.applicantEmail}
               onChange={(e) => update("applicantEmail", e.target.value)}
               disabled={!canEdit}
-              required
             />
-          </label>
+          </FormField>
         </div>
 
         <div className="modal-grid-2">
-          <label className="modal-field">
-            <span>Tanggal surat</span>
+          <FormField
+            id="edit-letterDate"
+            label="Tanggal surat"
+            optional
+            error={errors.letterDate}
+          >
             <input
+              className="ui-input"
               type="date"
               value={form.letterDate}
               onChange={(e) => update("letterDate", e.target.value)}
               disabled={!canEdit}
             />
-          </label>
-          <label className="modal-field">
-            <span>Tanggal diterima</span>
+          </FormField>
+          <FormField id="edit-receivedDate" label="Tanggal diterima" optional>
             <input
+              className="ui-input"
               type="date"
               value={form.receivedDate}
               onChange={(e) => update("receivedDate", e.target.value)}
               disabled={!canEdit}
             />
-          </label>
+          </FormField>
         </div>
 
-        <label className="modal-field">
-          <span>Nama referensi</span>
+        <FormField id="edit-referenceName" label="Nama referensi" optional>
           <input
+            className="ui-input"
             type="text"
             value={form.referenceName}
             onChange={(e) => update("referenceName", e.target.value)}
             disabled={!canEdit}
-            placeholder="Nama perekomendasi / pihak perujuk"
           />
-        </label>
+        </FormField>
 
-        <label className="modal-field">
-          <span>Alamat pemohon</span>
+        <FormField id="edit-applicantAddress" label="Alamat pemohon" optional>
           <input
+            className="ui-input"
             type="text"
             value={form.applicantAddress}
             onChange={(e) => update("applicantAddress", e.target.value)}
             disabled={!canEdit}
-            placeholder="Alamat lembaga / pemohon"
           />
-        </label>
+        </FormField>
 
-        <label className="modal-field">
-          <span>Dokumen lengkap</span>
+        <FormField id="edit-documentsComplete" label="Dokumen lengkap" optional>
           <select
+            className="ui-select"
             value={form.documentsComplete ? "yes" : "no"}
             onChange={(e) => update("documentsComplete", e.target.value === "yes")}
             disabled={!canEdit}
@@ -820,11 +1003,11 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             <option value="no">Tidak</option>
             <option value="yes">Ya</option>
           </select>
-        </label>
+        </FormField>
 
-        <label className="modal-field">
-          <span>Kanal surat masuk</span>
+        <FormField id="edit-receivedChannel" label="Kanal surat masuk" optional>
           <select
+            className="ui-select"
             value={form.receivedChannel}
             onChange={(e) => update("receivedChannel", e.target.value)}
             disabled={!canEdit}
@@ -835,37 +1018,57 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
               </option>
             ))}
           </select>
-        </label>
+        </FormField>
 
-        <label className="modal-field">
-          <span>Alasan koreksi (wajib, masuk audit log)</span>
+        <FormField
+          id="edit-reason"
+          label="Alasan koreksi"
+          required
+          helper="Wajib, masuk audit log."
+          error={errors.reason}
+        >
           <textarea
+            className="ui-textarea"
             rows={2}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+              onDirtyChange?.(true);
+              if (errors.reason) {
+                setErrors((prev) => ({ ...prev, reason: undefined }));
+                setSummary((prev) => prev.filter((item) => item.id !== "edit-reason"));
+              }
+            }}
             disabled={!canEdit}
             placeholder="Contoh: Koreksi nominal sesuai RAB pada lampiran surat asli."
-            required
           />
-        </label>
-
-        {validation ? (
-          <div className="modal-alert is-danger">
-            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>{validation}</span>
-          </div>
-        ) : null}
+        </FormField>
 
         {!canEdit ? (
-          <div className="modal-alert is-warning">
-            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>
-              Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data
-              intake. Hubungi Admin BSIM untuk perubahan ini.
-            </span>
-          </div>
+          <InlineAlert
+            tone="warning"
+            title="Koreksi tidak tersedia"
+            recovery="Hubungi Admin BSIM untuk perubahan data intake."
+          >
+            Hanya Admin BSIM atau Super Admin yang dapat mengoreksi data intake.
+          </InlineAlert>
         ) : null}
-      </form>
+
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
+            Batal
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={saving}
+            pendingLabel="Menyimpan"
+            disabled={!canEdit}
+          >
+            Lanjut konfirmasi
+          </Button>
+        </div>
+      </Form>
     </Modal>
   );
 }

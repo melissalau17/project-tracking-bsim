@@ -1,0 +1,78 @@
+.disposisi-dbg-page .disposisi-search-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.disposisi-dbg-page .ops-search-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.disposisi-dbg-page .ops-search-icon {
+  top: auto;
+  bottom: 10px;
+  transform: none;
+}
+
+.disposisi-dbg-page .disposisi-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.disposisi-required-legend {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.disposisi-dbg-page .ops-actions-cell,
+.disposisi-dbg-page .ops-mobile-actions {
+  gap: 8px;
+}
+
+.disposisi-dbg-page .ui-btn-primary,
+.disposisi-dbg-page .ui-btn-secondary,
+.disposisi-dbg-page .ui-btn-danger {
+  min-height: 36px;
+}
+
+.disposisi-choice-error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #dc2626;
+}
+
+@media (max-width: 767px) {
+  .disposisi-dbg-page .ui-btn-primary,
+  .disposisi-dbg-page .ui-btn-secondary,
+  .disposisi-dbg-page .ui-btn-danger,
+  .disposisi-dbg-page .placeholder-select-trigger,
+  .disposisi-dbg-page .ui-input,
+  .disposisi-dbg-page .ui-textarea,
+  .disposisi-dbg-page .ops-search-input,
+  .disposisi-dbg-page .ops-chip,
+  .disposisi-dbg-page .modal-choice {
+    min-height: 44px;
+  }
+
+  .disposisi-dbg-page .ui-btn-primary,
+  .disposisi-dbg-page .ui-btn-secondary,
+  .disposisi-dbg-page .ui-btn-danger,
+  .disposisi-dbg-page .placeholder-select-trigger,
+  .disposisi-dbg-page .ui-input,
+  .disposisi-dbg-page .ops-search-input,
+  .disposisi-dbg-page .ops-chip {
+    height: 44px;
+  }
+
+  .disposisi-dbg-page .disposisi-ellipsis {
+    max-width: 200px;
+  }
+}
