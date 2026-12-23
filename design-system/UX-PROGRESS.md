@@ -35,7 +35,7 @@ Do not change locked brand colors.
 - [x] [MED] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css` — ConfirmDialog on SLA/settings/holiday/template/test send; leave guard; live 10 stages stayed 1/1 after cancel.
 - [x] [MED] Profil — `src/pages/ProfilPage.jsx`, `src/styles/profil.css` — ConfirmDialog on leave save/logout/reset; leave guard; live Super Admin stayed Aktif after cancel.
 - [x] [MED] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css` — ConfirmDialog on upload/WBS; leave guard; live HCD/2026/0001 stayed unuploaded after cancel.
-- [ ] [LOW] Notifikasi — `src/pages/NotifikasiPage.jsx`
+- [x] [LOW] Notifikasi — `src/pages/NotifikasiPage.jsx`, `src/styles/notifikasi.css` — ConfirmDialog on mark-read; live inbox had 2 read notifications and 0 unread; mark-read not confirmed live.
 - [ ] [LOW] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
 - [ ] [LOW] Notification delivery — `src/pages/NotificationDeliveryPage.jsx`
 - [ ] [LOW] Error pages — `src/pages/ErrorPagesPage.jsx`, `src/styles/error-pages.css`

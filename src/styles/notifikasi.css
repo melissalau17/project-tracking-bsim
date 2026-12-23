@@ -1,0 +1,53 @@
+/* Notification inbox. Status stays text. Mark-read stays a confirmed action. */
+
+.notif-page .notif-live-count {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-body);
+}
+
+.notif-page .notif-card {
+  cursor: default;
+}
+
+.notif-page .notif-title,
+.notif-page .notif-desc {
+  overflow-wrap: anywhere;
+}
+
+.notif-page .ui-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notif-page .notif-sla-link {
+  margin-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .notif-page .ops-chip,
+  .notif-page .ui-btn-primary,
+  .notif-page .ui-btn-secondary,
+  .notif-page .ui-btn-danger,
+  .notif-page .ops-btn-outline,
+  .notif-page .ops-back-pill,
+  .notif-page .notif-sla-link,
+  .notif-page .ui-state-btn {
+    min-height: 44px;
+  }
+
+  .notif-page .notif-card {
+    align-items: stretch;
+  }
+
+  .notif-page .ui-table-actions {
+    width: 100%;
+  }
+
+  .notif-page .ui-table-actions .ui-btn-secondary {
+    flex: 1 1 auto;
+  }
+}
