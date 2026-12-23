@@ -65,7 +65,7 @@ export default function PlaceholderSelect({
         <span className={selected ? undefined : "is-placeholder"}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown size={15} className="placeholder-select-chevron" />
+        <ChevronDown size={16} strokeWidth={1.5} className="placeholder-select-chevron" />
       </button>
 
       <select

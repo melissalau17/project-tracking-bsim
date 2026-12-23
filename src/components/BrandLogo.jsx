@@ -4,7 +4,7 @@ export default function BrandLogo({ variant = 'default', centered = false, subla
   return (
     <div
       className={`brand-logo brand-logo--${variant} ${centered ? 'brand-logo--centered' : ''}`}
-      aria-label="BSI Maslahat — Amil Zakat & Nazhir Wakaf Nasional"
+      aria-label="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional"
     >
       <div className="brand-wordmark">
         <span className="brand-bsi">BSI</span>

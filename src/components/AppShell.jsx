@@ -147,7 +147,7 @@ export default function AppShell() {
           {hasMobileBackHeader ? (
             <div className="mobile-detail-topbar-left">
               <Link to="/dashboard" className="mobile-detail-back">
-                <ArrowLeft size={15} />
+                <ArrowLeft size={16} strokeWidth={1.5} />
                 <span>Kembali</span>
               </Link>
               <span className="mobile-detail-id">{mobileBackTitle}</span>
@@ -167,16 +167,17 @@ export default function AppShell() {
           <div className="topbar-search-desktop">
             <Search
               size={16}
+              strokeWidth={1.5}
               className="topbar-search-icon"
               aria-hidden="true"
             />
             <input
               type="search"
               className="topbar-search-input"
-              placeholder="Cari nomor surat, pemohon, atau PIC..."
+              placeholder="Cari surat, pemohon, atau PIC"
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              aria-label="Cari nomor surat, pemohon, atau PIC"
+              aria-label="Cari surat, pemohon, atau PIC"
             />
           </div>
           ) : (
@@ -192,7 +193,7 @@ export default function AppShell() {
               aria-label="Cari pengajuan"
               onClick={() => setMobileSearchOpen((prev) => !prev)}
             >
-              <Search size={17} />
+              <Search size={16} strokeWidth={1.5} />
             </button>
             ) : null}
 
@@ -202,7 +203,7 @@ export default function AppShell() {
                 className="topbar-cta-btn"
                 onClick={() => navigate("/catat-surat")}
               >
-                <Plus size={16} />
+                <Plus size={16} strokeWidth={1.5} />
                 <span className="cta-label-desktop">Input Surat</span>
                 <span className="cta-label-tablet">Catat</span>
               </button>
@@ -220,7 +221,7 @@ export default function AppShell() {
                   setNotifError(null);
                 }}
               >
-                <Bell size={17} />
+                <Bell size={16} strokeWidth={1.5} />
                 {unreadCount > 0 ? (
                   <span className="notif-badge">{unreadCount}</span>
                 ) : null}
@@ -240,7 +241,7 @@ export default function AppShell() {
                       onClick={() => setNotifOpen(false)}
                       aria-label="Tutup notifikasi"
                     >
-                      <X size={14} />
+                      <X size={16} strokeWidth={1.5} />
                     </button>
                   </div>
                   {unreadCount > 0 ? (
@@ -324,12 +325,7 @@ export default function AppShell() {
                   )}
                   <button
                     type="button"
-                    className="popover-menu-btn"
-                    style={{
-                      justifyContent: "center",
-                      fontWeight: 700,
-                      color: "#006b61",
-                    }}
+                    className="popover-menu-btn is-accent"
                     onClick={() => {
                       setNotifOpen(false);
                       navigate("/notifikasi");
@@ -374,7 +370,8 @@ export default function AppShell() {
                 </span>
 
                 <ChevronDown
-                  size={14}
+                  size={16}
+                  strokeWidth={1.5}
                   className="user-pill-chevron"
                   aria-hidden="true"
                 />
@@ -402,7 +399,7 @@ export default function AppShell() {
                       navigate("/profil");
                     }}
                   >
-                    <User size={14} />
+                    <User size={16} strokeWidth={1.5} />
                     <span>Profil Staff &amp; Alih Tugas</span>
                   </button>
                   <button
@@ -413,7 +410,7 @@ export default function AppShell() {
                       navigate("/notifikasi");
                     }}
                   >
-                    <Bell size={14} />
+                    <Bell size={16} strokeWidth={1.5} />
                     <span>Pusat Notifikasi ({unreadCount})</span>
                   </button>
                   <button
@@ -421,7 +418,7 @@ export default function AppShell() {
                     className="popover-menu-btn"
                     onClick={handleSimulateTimeout}
                   >
-                    <Clock size={14} />
+                    <Clock size={16} strokeWidth={1.5} />
                     <span>Simulasi Session Timeout / Reset</span>
                   </button>
                   <button
@@ -429,7 +426,7 @@ export default function AppShell() {
                     className="popover-menu-btn is-danger"
                     onClick={handleLogout}
                   >
-                    <LogOut size={14} />
+                    <LogOut size={16} strokeWidth={1.5} />
                     <span>Logout</span>
                   </button>
                 </div>
@@ -450,7 +447,7 @@ export default function AppShell() {
               {drawerOpen ? (
                 <span className="topbar-tutup-text">Tutup</span>
               ) : (
-                <Menu size={18} />
+                <Menu size={16} strokeWidth={1.5} />
               )}
             </button>
           </div>
@@ -459,11 +456,11 @@ export default function AppShell() {
         {/* Expandable Mobile/Tablet Search Bar */}
         {isDashboardRoute && mobileSearchOpen ? (
           <div className="mobile-search-bar">
-            <Search size={15} className="topbar-search-icon" />
+            <Search size={16} strokeWidth={1.5} className="topbar-search-icon" />
             <input
               type="search"
               className="mobile-search-input"
-              placeholder="Cari nomor surat, pemohon, atau PIC..."
+              placeholder="Cari surat, pemohon, atau PIC"
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               autoFocus
@@ -484,7 +481,7 @@ export default function AppShell() {
           {!ready ? (
             <div className="app-boot-screen" role="status" aria-live="polite">
               <div className="app-boot-spinner" aria-hidden="true" />
-              <p>Memuat izin peran…</p>
+              <p>Memuat izin peran</p>
             </div>
           ) : !canOpen(location.pathname) ? (
             <Navigate to="/403" replace />

@@ -22,7 +22,7 @@ export function EmptyStateCard({
 }
 
 export function LoadingStateCard({
-  title = 'Menyimpan pembaruan status pengajuan...',
+  title = 'Menyimpan pembaruan status pengajuan',
   description = 'Mohon tunggu sebentar, jangan tutup halaman ini.',
   progress = 34
 }) {
@@ -31,7 +31,10 @@ export function LoadingStateCard({
       <h3 className="ui-state-title is-teal">{title}</h3>
       <p className="ui-state-desc">{description}</p>
       <div className="ui-progress-track" aria-hidden="true">
-        <div className="ui-progress-bar" style={{ width: `${progress}%` }} />
+        <div
+          className="ui-progress-bar"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})` }}
+        />
       </div>
     </div>
   );
@@ -83,7 +86,7 @@ export function QuickStageModalCard({
 
   const card = (
     <div className="ui-modal-card" role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'}>
-      <div className="ui-modal-eyebrow">UBAH TAHAP BERKAS {submissionId}</div>
+      <div className="ui-modal-eyebrow">Ubah tahap berkas {submissionId}</div>
       <h3 className="ui-modal-heading">Ubah Tahap &amp; Kabari Pemohon</h3>
 
       <form onSubmit={handleSubmit} className="ui-modal-form">
@@ -106,7 +109,7 @@ export function QuickStageModalCard({
           className="ui-modal-input"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan perubahan tahap untuk pemohon & tim..."
+          placeholder="Catatan perubahan tahap untuk pemohon dan tim"
           aria-label="Catatan perubahan tahap"
         />
 
@@ -170,7 +173,7 @@ export function EditDbgSuratModal({
       role={inline ? undefined : 'dialog'}
       aria-modal={inline ? undefined : 'true'}
     >
-      <div className="ui-modal-eyebrow">MODAL EDIT SURAT (TIM DBG - TAHAP 2)</div>
+      <div className="ui-modal-eyebrow">Edit surat, tim DBG, tahap 2</div>
       <h3 className="ui-modal-heading">Edit Data Input Admin ({letterId})</h3>
 
       <form onSubmit={handleSubmit} className="ui-modal-form">
@@ -196,7 +199,7 @@ export function EditDbgSuratModal({
           className="ui-modal-input"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Alasan Koreksi Wajib (Audit Log): ..."
+          placeholder="Alasan koreksi wajib untuk audit log"
           aria-label="Alasan Koreksi Wajib"
           required
         />

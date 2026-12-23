@@ -25,7 +25,7 @@ import { roleLabelOf } from "../lib/hcd";
 
 const DESKTOP_SECTIONS = [
   {
-    heading: "OPERASIONAL",
+    heading: "Operasional",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: Home },
       { to: "/catat-surat", label: "Input Surat Masuk", icon: Plus },
@@ -38,7 +38,7 @@ const DESKTOP_SECTIONS = [
     ],
   },
   {
-    heading: "LAPORAN & ADMIN",
+    heading: "Laporan & admin",
     items: [
       { to: "/laporan", label: "Laporan", icon: BarChart3 },
       { to: "/users", label: "Manajemen User", icon: Users },
@@ -89,7 +89,7 @@ export default function Sidebar({ isOpen, onClose }) {
               className="sidebar-brand-link"
               onClick={onClose}
             >
-              <BrandLogo variant="sidebar" sublabel="PORTAL PENYALURAN HCD" />
+              <BrandLogo variant="sidebar" sublabel="Portal penyaluran HCD" />
             </NavLink>
           </div>
 
@@ -114,7 +114,7 @@ export default function Sidebar({ isOpen, onClose }) {
                             }`
                           }
                         >
-                          <Icon size={16} className="sidebar-link-icon" />
+                          <Icon size={16} strokeWidth={1.5} className="sidebar-link-icon" />
                           <span className="sidebar-link-text">
                             {item.label}
                           </span>
@@ -132,7 +132,6 @@ export default function Sidebar({ isOpen, onClose }) {
               to="/profil"
               onClick={onClose}
               className="sidebar-user-card"
-              style={{ textDecoration: "none", color: "inherit" }}
             >
               <div className="sidebar-user-avatar" aria-hidden="true">
                 {user?.initials || "SH"}
@@ -152,7 +151,7 @@ export default function Sidebar({ isOpen, onClose }) {
               className="sidebar-logout-btn"
               onClick={handleLogout}
             >
-              <LogOut size={15} />
+              <LogOut size={16} strokeWidth={1.5} />
               <span>Logout</span>
             </button>
           </div>
@@ -170,7 +169,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 aria-label="Tutup menu navigasi"
               >
                 <span>Tutup</span>
-                <X size={14} />
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
 
@@ -178,7 +177,6 @@ export default function Sidebar({ isOpen, onClose }) {
               to="/profil"
               onClick={onClose}
               className="drawer-profile-card"
-              style={{ textDecoration: "none", color: "inherit" }}
             >
               <div className="sidebar-user-avatar" aria-hidden="true">
                 {user?.initials || "SH"}
@@ -208,7 +206,7 @@ export default function Sidebar({ isOpen, onClose }) {
                           }`
                         }
                       >
-                        <Icon size={15} />
+                        <Icon size={16} strokeWidth={1.5} />
                         <span>{item.label}</span>
                       </NavLink>
                     );
@@ -217,7 +215,7 @@ export default function Sidebar({ isOpen, onClose }) {
               </React.Fragment>
             ))}
 
-            <div className="drawer-links-list" style={{ marginTop: "4px" }}>
+            <div className="drawer-links-list drawer-links-extra">
               <NavLink
                 to="/notifikasi"
                 onClick={onClose}
@@ -225,7 +223,7 @@ export default function Sidebar({ isOpen, onClose }) {
                   `drawer-item-btn ${isActive ? "is-active" : ""}`
                 }
               >
-                <Bell size={15} />
+                <Bell size={16} strokeWidth={1.5} />
                 <span>Pusat Notifikasi ({unreadNotifCount})</span>
               </NavLink>
 
@@ -237,7 +235,7 @@ export default function Sidebar({ isOpen, onClose }) {
                     `drawer-item-btn ${isActive ? "is-active" : ""}`
                   }
                 >
-                  <Clock size={15} />
+                  <Clock size={16} strokeWidth={1.5} />
                   <span>SLA &amp; Template Email</span>
                 </NavLink>
               ) : null}
@@ -250,7 +248,7 @@ export default function Sidebar({ isOpen, onClose }) {
                     `drawer-item-btn ${isActive ? "is-active" : ""}`
                   }
                 >
-                  <Mail size={15} />
+                  <Mail size={16} strokeWidth={1.5} />
                   <span>Log Pengiriman</span>
                 </NavLink>
               ) : null}
@@ -260,7 +258,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 className="drawer-logout-card"
                 onClick={handleLogout}
               >
-                <LogOut size={15} />
+                <LogOut size={16} strokeWidth={1.5} />
                 <span>Logout (Halaman Login)</span>
               </button>
             </div>

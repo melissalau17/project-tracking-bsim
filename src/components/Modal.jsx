@@ -71,7 +71,7 @@ export default function Modal({
             {subtitle ? <p className="modal-subtitle">{subtitle}</p> : null}
           </div>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup dialog">
-            <X size={16} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         </div>
 

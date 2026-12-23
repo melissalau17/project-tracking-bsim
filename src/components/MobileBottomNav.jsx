@@ -23,7 +23,7 @@ export default function MobileBottomNav({ onOpenDrawer }) {
           `mobile-nav-item ${isActive || isDetailRoute ? "is-active" : ""}`
         }
       >
-        <Home size={18} />
+        <Home size={16} strokeWidth={1.5} />
         <span>Beranda</span>
       </NavLink>
 
@@ -34,7 +34,7 @@ export default function MobileBottomNav({ onOpenDrawer }) {
             `mobile-nav-item ${isActive ? "is-active" : ""}`
           }
         >
-          <ListChecks size={18} />
+          <ListChecks size={16} strokeWidth={1.5} />
           <span>Disposisi</span>
         </NavLink>
       ) : null}
@@ -46,7 +46,7 @@ export default function MobileBottomNav({ onOpenDrawer }) {
             `mobile-nav-item ${isActive ? "is-active" : ""}`
           }
         >
-          <Plus size={18} />
+          <Plus size={16} strokeWidth={1.5} />
           <span>Input</span>
         </NavLink>
       ) : null}
@@ -56,7 +56,7 @@ export default function MobileBottomNav({ onOpenDrawer }) {
         className={`mobile-nav-item ${!isPrimaryTab ? "is-active" : ""}`}
         onClick={onOpenDrawer}
       >
-        <Menu size={18} />
+        <Menu size={16} strokeWidth={1.5} />
         <span>Menu</span>
       </button>
     </nav>
