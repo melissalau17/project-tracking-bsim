@@ -166,7 +166,7 @@ export default function ReviewFsgPage() {
     try {
       const res = await financeApi.commitImport(importPreview.id);
       showToast(
-        `Commit Baiqcore selesai (${res?.updatedRows ?? 0} baris diterapkan).`,
+        `Impor Baiqcore selesai, ${res?.updatedRows ?? 0} baris diterapkan.`,
       );
       setConfirm(null);
       closeImport();
@@ -175,7 +175,7 @@ export default function ReviewFsgPage() {
       setImportError(
         staffError(
           err,
-          "Gagal commit import Baiqcore. Pratinjau tetap tersimpan. Coba commit lagi.",
+          "Gagal menerapkan impor Baiqcore. Pratinjau tetap tersimpan. Coba terapkan lagi.",
         ),
       );
       setConfirm(null);
@@ -207,7 +207,7 @@ export default function ReviewFsgPage() {
         showToast(`${item.displayNo} diajukan ke FSG.`);
       } else if (confirm.type === "return-t9") {
         await verifyDocs(item.id);
-        showToast(`${item.displayNo} dikembalikan ke Tahap 9.`);
+        showToast(`${item.displayNo} dikembalikan ke tahap 9.`);
       } else if (confirm.type === "mark-paid") {
         await markDisbursed(item.id);
         showToast(`${item.displayNo} ditandai sudah cair.`);
@@ -302,11 +302,11 @@ export default function ReviewFsgPage() {
 
   function renderEmptyState() {
     if (filtersActive) {
-      return <EmptyStateCard onReset={resetFilters} />;
+      return <EmptyStateCard actionLabel="Reset filter" onReset={resetFilters} />;
     }
     return (
       <EmptyStateCard
-        title="Belum ada berkas Tahap 10 atau pencairan FSG"
+        title="Belum ada berkas tahap 10 atau pencairan FSG"
         description="Surat yang masuk review berkas atau sudah punya status keuangan akan muncul di daftar ini."
         recovery="Buka dashboard untuk melihat surat di tahap lain, atau impor CSV Baiqcore jika status pencairan sudah tersedia."
       />
@@ -367,7 +367,7 @@ export default function ReviewFsgPage() {
     if (confirm.type === "commit-import") {
       return {
         title: "Terapkan impor Baiqcore?",
-        impact: `Commit akan menerapkan ${importPreview?.updatedRows ?? 0} baris UPDATED dari ${importFilename || "berkas CSV"}. Baris yang sudah diterapkan tidak dibatalkan dari layar ini.`,
+        impact: `Impor akan menerapkan ${importPreview?.updatedRows ?? 0} baris dari ${importFilename || "berkas CSV"}. Baris yang sudah diterapkan tidak dibatalkan dari layar ini.`,
         confirmLabel: "Terapkan impor",
         tone: "destructive",
       };
@@ -377,16 +377,16 @@ export default function ReviewFsgPage() {
     if (confirm.type === "handoff") {
       return {
         title: "Ajukan berkas ke FSG?",
-        impact: `${item.displayNo} · ${item.applicantName} · ${amount} akan diserahkan ke FSG. SLA Tahap 10 berhenti.`,
+        impact: `${item.displayNo} · ${item.applicantName} · ${amount} akan diserahkan ke FSG. SLA tahap 10 berhenti.`,
         confirmLabel: "Ajukan ke FSG",
         tone: "primary",
       };
     }
     if (confirm.type === "return-t9") {
       return {
-        title: "Kembalikan ke Tahap 9?",
+        title: "Kembalikan ke tahap 9?",
         impact: `${item.displayNo} · ${item.applicantName} · ${amount} akan dikembalikan untuk perbaikan berkas. Pengajuan FSG tidak berjalan.`,
-        confirmLabel: "Kembalikan ke Tahap 9",
+        confirmLabel: "Kembalikan ke tahap 9",
         tone: "destructive",
       };
     }
@@ -423,7 +423,7 @@ export default function ReviewFsgPage() {
               disabled={!canReviewDocs || rowBusy}
               onClick={() => setConfirm({ type: "return-t9", item })}
             >
-              Kembalikan ke Tahap 9
+              Kembalikan ke tahap 9
             </Button>
           </>
         ) : fsg === "PAID" ? (
@@ -474,10 +474,11 @@ export default function ReviewFsgPage() {
     <main className="fsg-page">
       <header className="fsg-header-row">
         <div>
-          <h1 className="fsg-title">Review berkas Tahap 10 dan pencairan FSG</h1>
+          <h1 className="fsg-title">Antrean review berkas dan pencairan FSG</h1>
           <p className="fsg-lead">
             Tinjau berkas, ajukan ke FSG, atau tandai sudah cair. Setiap perubahan status meminta konfirmasi.
           </p>
+          <p className="fsg-access">Tim DBG dan FSG, tahap 10</p>
         </div>
         <div className="fsg-header-actions">
           <Button
@@ -488,11 +489,8 @@ export default function ReviewFsgPage() {
               setImportModalOpen(true);
             }}
           >
-            Import keuangan Baiqcore
+            Impor keuangan Baiqcore
           </Button>
-          <span className="access-pill only-tablet-desktop-inline-flex">
-            Akses: Tim DBG dan FSG
-          </span>
         </div>
       </header>
 
@@ -510,7 +508,7 @@ export default function ReviewFsgPage() {
 
       <section
         className="fsg-filter-card"
-        aria-label="Filter Review Berkas Tahap 10"
+        aria-label="Filter review berkas tahap 10"
       >
         <div className="fsg-search-row">
           <div className="fsg-search-wrap">
@@ -537,9 +535,9 @@ export default function ReviewFsgPage() {
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
             >
-              <option value="ALL">Unit: Semua</option>
-              <option value="CAG">Unit: CAG</option>
-              <option value="CRG">Unit: CRG</option>
+              <option value="ALL">Semua unit</option>
+              <option value="CAG">CAG</option>
+              <option value="CRG">CRG</option>
             </select>
             <ChevronDown size={16} className="fsg-sel-chevron" strokeWidth={1.5} aria-hidden="true" />
           </div>
@@ -553,7 +551,7 @@ export default function ReviewFsgPage() {
               value={slaFilter}
               onChange={(e) => setSlaFilter(e.target.value)}
             >
-              <option value="ALL">SLA: Semua</option>
+              <option value="ALL">Semua SLA</option>
               <option value="OVERDUE">SLA overdue</option>
               <option value="STOPPED">SLA berhenti</option>
             </select>
@@ -581,12 +579,12 @@ export default function ReviewFsgPage() {
 
       <section
         className="fsg-table-card fsg-only-desktop-block"
-        aria-label="Tabel Review Berkas Tahap 10"
+        aria-label="Tabel review berkas tahap 10"
       >
         {loading ? (
           <div className="fsg-state-pad">
             <LoadingStateCard
-              title="Memuat berkas Tahap 10"
+              title="Memuat berkas tahap 10"
               description="Mengambil surat tahap 10 dan status pencairan FSG."
               progress={44}
             />
@@ -609,7 +607,7 @@ export default function ReviewFsgPage() {
             <table className="fsg-table">
               <thead>
                 <tr>
-                  <th>No. penyaluran dan pemohon</th>
+                  <th>Nomor penyaluran dan pemohon</th>
                   <th>Unit dan nominal</th>
                   <th>Hasil review DBG</th>
                   <th>Status pencairan FSG</th>
@@ -645,13 +643,13 @@ export default function ReviewFsgPage() {
                       <td>
                         <StatusBadge tone={item.stage === 10 ? "warning" : "done"}>
                           {item.stage === 10
-                            ? "Di Tahap 10: review berkas"
+                            ? "Di tahap 10, review berkas"
                             : "Lolos review DBG"}
                         </StatusBadge>
                         <div className="fsg-sub-note">
                           {item.disbursementNo
-                            ? `No. penyaluran ${item.disbursementNo}`
-                            : "No. penyaluran belum tersimpan"}
+                            ? `Nomor penyaluran ${item.disbursementNo}`
+                            : "Nomor penyaluran belum tersimpan"}
                         </div>
                       </td>
                       <td>
@@ -682,11 +680,11 @@ export default function ReviewFsgPage() {
 
       <section
         className="fsg-cards-responsive fsg-only-mobile-tablet"
-        aria-label="Daftar Kartu FSG"
+        aria-label="Daftar kartu FSG"
       >
         {loading ? (
           <LoadingStateCard
-            title="Memuat berkas Tahap 10"
+            title="Memuat berkas tahap 10"
             description="Mengambil surat tahap 10 dan status pencairan FSG."
             progress={44}
           />
@@ -726,7 +724,7 @@ export default function ReviewFsgPage() {
                       ? "Sedang diproses pencairan FSG, tanpa SLA."
                       : fsg === "HANDED_OFF"
                         ? "Diserahkan ke FSG. SLA berhenti."
-                        : `Tahap 10 · ${badge.sub}`}
+                        : `Tahap 10, ${badge.sub}`}
                 </p>
 
                 {renderRowActions(item, true)}
@@ -746,9 +744,9 @@ export default function ReviewFsgPage() {
 
       {importModalOpen && !confirm ? (
         <Modal
-          title="Import keuangan Baiqcore"
-          eyebrow="Tahap 10 · FSG"
-          subtitle="Unggah CSV Baiqcore, pratinjau baris yang cocok, lalu terapkan baris UPDATED."
+          title="Impor keuangan Baiqcore"
+          eyebrow="Tahap 10, FSG"
+          subtitle="Unggah CSV Baiqcore, pratinjau baris yang cocok, lalu terapkan baris yang akan diperbarui."
           onClose={requestCloseImport}
           closeOnBackdrop={false}
           footer={
@@ -775,7 +773,7 @@ export default function ReviewFsgPage() {
           }
         >
           <label className="modal-field">
-            <span>Berkas CSV Baiqcore *</span>
+            <span>Berkas CSV Baiqcore</span>
             <span
               className="modal-dropzone"
               onDragOver={(e) => e.preventDefault()}
@@ -831,9 +829,9 @@ export default function ReviewFsgPage() {
           ) : (
             <InlineAlert
               tone="info"
-              recovery="Jalankan pratinjau dulu. Commit tetap terkunci sampai pratinjau berhasil."
+              recovery="Jalankan pratinjau dulu. Terapkan impor tetap terkunci sampai pratinjau berhasil."
             >
-              Pratinjau tidak mengubah surat. Hanya baris berstatus UPDATED yang diterapkan saat commit.
+              Pratinjau tidak mengubah surat. Hanya baris yang akan diperbarui yang diterapkan.
             </InlineAlert>
           )}
 
