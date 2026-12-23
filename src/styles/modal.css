@@ -114,8 +114,8 @@
 
 .modal-close {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -783,5 +783,10 @@
   .modal-actions > button,
   .ui-modal-actions > button {
     width: 100%;
+  }
+
+  .modal-close {
+    width: 44px;
+    height: 44px;
   }
 }

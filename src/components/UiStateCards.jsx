@@ -5,6 +5,7 @@ import '../styles/ui-states.css';
 export function EmptyStateCard({
   title = 'Belum ada berkas yang cocok',
   description = 'Filter yang dipilih belum menemukan berkas pengajuan. Reset filter untuk melihat semua daftar.',
+  recovery = 'Ubah kata kunci atau reset filter untuk menampilkan daftar lengkap.',
   actionLabel = 'Reset Filter Pencarian',
   onReset
 }) {
@@ -12,6 +13,7 @@ export function EmptyStateCard({
     <div className="ui-state-card is-empty" role="status">
       <h3 className="ui-state-title">{title}</h3>
       <p className="ui-state-desc">{description}</p>
+      {recovery ? <p className="ui-state-recovery">{recovery}</p> : null}
       {onReset ? (
         <button type="button" className="ui-state-btn is-teal" onClick={onReset}>
           {actionLabel}
@@ -43,6 +45,7 @@ export function LoadingStateCard({
 export function ErrorStateCard({
   title = 'Format file belum dapat dibaca',
   description = 'Format berkas pencairan tidak sesuai. Pastikan unggah PDF/JPG maksimal 15 MB.',
+  recovery = 'Periksa koneksi atau berkas, lalu coba lagi. Jika gagal berulang, muat ulang halaman.',
   actionLabel = 'Pilih File Lain',
   onRetry
 }) {
@@ -50,6 +53,7 @@ export function ErrorStateCard({
     <div className="ui-state-card is-error" role="alert">
       <h3 className="ui-state-title is-red">{title}</h3>
       <p className="ui-state-desc">{description}</p>
+      {recovery ? <p className="ui-state-recovery">{recovery}</p> : null}
       {onRetry ? (
         <button type="button" className="ui-state-btn is-red" onClick={onRetry}>
           {actionLabel}

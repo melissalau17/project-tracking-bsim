@@ -2,8 +2,10 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 export default function PlaceholderSelect({
+  id,
   value,
   onChange,
+  onBlur,
   placeholder,
   options = [],
   disabled = false,
@@ -11,7 +13,11 @@ export default function PlaceholderSelect({
   className = "",
   wrapClassName = "",
   ariaLabel,
+  ariaInvalid,
+  "aria-invalid": ariaInvalidAttr,
+  ariaDescribedBy,
 }) {
+  const invalid = Boolean(ariaInvalid || ariaInvalidAttr);
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const listId = useId();
@@ -51,13 +57,17 @@ export default function PlaceholderSelect({
     <div className={`placeholder-select ${wrapClassName}`.trim()} ref={rootRef}>
       <button
         type="button"
-        className={`placeholder-select-trigger ${className}`.trim()}
+        id={id}
+        className={`placeholder-select-trigger ${className}${invalid ? " is-invalid" : ""}`.trim()}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
         aria-label={ariaLabel}
         aria-required={required || undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={ariaDescribedBy}
+        onBlur={onBlur}
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
