@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  Pencil,
   Search,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -163,19 +162,17 @@ export default function DisposisiDbgPage() {
           className="ops-back-pill"
           onClick={() => navigate("/dashboard")}
         >
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <span className="ops-access-pill">Akses: Tim DBG (Tahap 2)</span>
+        <span className="ops-access-pill">Tim DBG, tahap 2</span>
       </div>
 
       <div className="ops-title-block">
-        <h1 className="ops-title">
-          Disposisi &amp; Edit Surat Masuk (Tim DBG)
-        </h1>
+        <h1 className="ops-title">Disposisi surat masuk</h1>
         <p className="ops-subtitle">
-          Terima surat masuk dari sekretariat lalu teruskan ke unit CAG/CRG yang
-          dituju.
+          Terima surat dari sekretariat, lalu teruskan ke unit CAG / CRG.
         </p>
+        <p className="ops-access-pill ops-only-mobile">Tim DBG, tahap 2</p>
       </div>
 
       {toast ? (
@@ -185,9 +182,9 @@ export default function DisposisiDbgPage() {
           aria-live="polite"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={16}  strokeWidth={1.5}/>
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <CheckCircle2 size={16}  strokeWidth={1.5}/>
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
           )}
           <span>{toast.message}</span>
         </div>
@@ -195,11 +192,11 @@ export default function DisposisiDbgPage() {
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
+          <Search size={16} className="ops-search-icon" strokeWidth={1.5} aria-hidden="true" />
           <input
             type="text"
             className="ops-search-input"
-            placeholder="Cari nomor surat, pemohon, atau unit disposisi..."
+            placeholder="Cari nomor surat, pemohon, atau unit"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -218,7 +215,7 @@ export default function DisposisiDbgPage() {
             className={`ops-chip ${chipFilter === "pending" ? "is-active" : ""}`}
             onClick={() => setChipFilter("pending")}
           >
-            Menunggu Disposisi (
+            Menunggu disposisi (
             {
               rows.filter((r) => r.stage === 2 && r.recordStatus === "ACTIVE")
                 .length
@@ -237,7 +234,7 @@ export default function DisposisiDbgPage() {
             className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
             onClick={() => setChipFilter("overdue")}
           >
-            SLA Overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
+            SLA overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
           </button>
         </div>
       </div>
@@ -252,7 +249,7 @@ export default function DisposisiDbgPage() {
         <ErrorStateCard
           title="Antrean disposisi gagal dimuat"
           description={error}
-          actionLabel="Coba Lagi"
+          actionLabel="Coba lagi"
           onRetry={refresh}
         />
       ) : filtered.length === 0 ? (
@@ -278,11 +275,11 @@ export default function DisposisiDbgPage() {
             <table className="ops-table">
               <thead>
                 <tr>
-                  <th>NO. SURAT &amp; PEMOHON</th>
-                  <th>TGL MASUK &amp; NOMINAL</th>
-                  <th>UNIT TUJUAN &amp; CC MANAGER</th>
-                  <th>SLA TAHAP 2 (WIB)</th>
-                  <th>AKSI</th>
+                  <th>No. surat dan pemohon</th>
+                  <th>Tanggal masuk dan nominal</th>
+                  <th>Unit tujuan</th>
+                  <th>SLA tahap 2</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -291,7 +288,7 @@ export default function DisposisiDbgPage() {
                   return (
                     <tr key={row.id}>
                       <td>
-                        <div className="ops-code is-teal">{row.displayNo}</div>
+                        <div className="ops-code">{row.displayNo}</div>
                         <div className="ops-strong">{row.applicantName}</div>
                         <div className="ops-subline">
                           Asal: {row.applicantLetterNo || "—"} ·{" "}
@@ -299,7 +296,7 @@ export default function DisposisiDbgPage() {
                         </div>
                       </td>
                       <td>
-                        <div className="ops-subline" style={{ marginTop: 0 }}>
+                        <div className="ops-subline">
                           Masuk {formatDate(row.receivedDate)}
                         </div>
                         <div className="ops-strong">
@@ -318,17 +315,15 @@ export default function DisposisiDbgPage() {
                       </td>
                       <td>
                         <div
-                          className="ops-strong"
-                          style={{
-                            color:
-                              row.slaStatus === "overdue"
-                                ? "#dc2626"
-                                : row.slaStatus === "warning"
-                                  ? "#d97706"
-                                  : row.slaStatus === "done"
-                                    ? "#006b61"
-                                    : "#0f172a",
-                          }}
+                          className={`ops-sla${
+                            row.slaStatus === "overdue"
+                              ? " is-overdue"
+                              : row.slaStatus === "warning"
+                                ? " is-warning"
+                                : row.slaStatus === "done"
+                                  ? " is-done"
+                                  : ""
+                          }`}
                         >
                           {row.slaBadge}
                         </div>
@@ -344,12 +339,12 @@ export default function DisposisiDbgPage() {
                                 disabled={!canEdit}
                                 title={
                                   canEdit
-                                    ? "Koreksi data intake (PATCH /applications/:id)"
+                                    ? "Koreksi data intake"
                                     : "Hanya Admin BSIM yang dapat mengoreksi data intake"
                                 }
                                 onClick={() => setEditingRow(row)}
                               >
-                                Edit Data
+                                Edit data
                               </button>
                               <button
                                 type="button"
@@ -362,7 +357,7 @@ export default function DisposisiDbgPage() {
                                 }
                                 onClick={() => setDispatchRow(row)}
                               >
-                                Disposisi Unit
+                                Disposisi unit
                               </button>
                             </>
                           )}
@@ -372,7 +367,7 @@ export default function DisposisiDbgPage() {
                               className="ops-btn-outline"
                               onClick={() => navigate(`/pengajuan/${row.slug}`)}
                             >
-                              Lengkapi Draft
+                              Lengkapi draft
                             </button>
                           )}
                           {state.key === "done" && (
@@ -418,13 +413,11 @@ export default function DisposisiDbgPage() {
                 >
                   <div className="ops-mobile-top">
                     <div>
-                      <div className="ops-code is-teal">
-                        {row.displayNo} &nbsp;|&nbsp;{" "}
-                        {formatDate(row.receivedDate)}
+                      <div className="ops-code">
+                        {row.displayNo} · {formatDate(row.receivedDate)}
                       </div>
-                      <div className="ops-strong" style={{ marginTop: 4 }}>
-                        {row.applicantName} &nbsp;|&nbsp;{" "}
-                        {formatRupiah(row.requestedAmount)}
+                      <div className="ops-strong">
+                        {row.applicantName} · {formatRupiah(row.requestedAmount)}
                       </div>
                     </div>
                     <span className={`ops-pill ${state.tone}`}>
@@ -445,11 +438,10 @@ export default function DisposisiDbgPage() {
                       <button
                         type="button"
                         className="ops-btn-primary"
-                        style={{ flex: 1 }}
                         disabled={!canDispatch}
                         onClick={() => setDispatchRow(row)}
                       >
-                        Disposisi Unit (CAG / CRG)
+                        Disposisi unit
                       </button>
                       <button
                         type="button"
@@ -457,7 +449,7 @@ export default function DisposisiDbgPage() {
                         disabled={!canEdit}
                         onClick={() => setEditingRow(row)}
                       >
-                        Edit Data
+                        Edit data
                       </button>
                     </div>
                   )}
@@ -468,7 +460,11 @@ export default function DisposisiDbgPage() {
                         className="ops-btn-outline"
                         onClick={() => navigate(`/pengajuan/${row.slug}`)}
                       >
-                        {state.key === "rejected" ? "Riwayat" : "Detail"}
+                        {state.key === "rejected"
+                          ? "Riwayat"
+                          : state.key === "draft"
+                            ? "Lengkapi draft"
+                            : "Detail"}
                       </button>
                     </div>
                   )}
@@ -492,8 +488,8 @@ export default function DisposisiDbgPage() {
 
       {dispatchRow ? (
         <Modal
-          title={`Disposisi Unit Pelaksana (${dispatchRow.displayNo})`}
-          eyebrow="Tahap 2 · Distribusi"
+          title={`Disposisi unit pelaksana (${dispatchRow.displayNo})`}
+          eyebrow="Tahap 2, distribusi"
           subtitle={
             <>
               Pilih unit tujuan untuk{" "}
@@ -518,7 +514,7 @@ export default function DisposisiDbgPage() {
                 onClick={handleConfirmDispatch}
                 disabled={!dispatchUnitId || saving || !canDispatch}
               >
-                {saving ? "Menyimpan…" : "Konfirmasi Disposisi → T3"}
+                {saving ? "Menyimpan…" : "Konfirmasi disposisi"}
               </button>
             </>
           }
@@ -566,7 +562,7 @@ export default function DisposisiDbgPage() {
 
           {!canDispatch ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>
                 Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim
                 DBG untuk mendisposisikan surat.
@@ -574,7 +570,7 @@ export default function DisposisiDbgPage() {
             </div>
           ) : (
             <div className="modal-alert is-info">
-              <CheckCircle2 size={16}  strokeWidth={1.5}/>
+              <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>
                 Disposisi mengirim aksi disposisi unit dan memindahkan surat ke
                 Tahap 3 (Terima unit).
@@ -651,10 +647,10 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
 
   return (
     <Modal
-      title={`Edit Data Surat ${row.displayNo}`}
-      eyebrow="Koreksi intake · Tahap 2"
+      title={`Edit data surat ${row.displayNo}`}
+      eyebrow="Koreksi intake, tahap 2"
       size="wide"
-      subtitle="Perubahan dikirim sebagai PATCH /applications/:id dan dicatat pada audit log."
+      subtitle="Perubahan dicatat pada audit log."
       onClose={onClose}
       footer={
         <>
@@ -672,7 +668,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
             className="modal-btn-primary"
             disabled={saving || !canEdit}
           >
-            {saving ? "Menyimpan…" : "Simpan Koreksi & Catat Log"}
+            {saving ? "Menyimpan…" : "Simpan koreksi"}
           </button>
         </>
       }
@@ -739,7 +735,7 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
               onChange={(unitId) => update("unitId", unitId)}
               disabled={!canEdit}
               required
-              placeholder="— Pilih unit —"
+              placeholder="Pilih unit"
               options={units.map((unit) => ({
                 value: unit.id,
                 label: unitOptionLabel(unit),
@@ -855,14 +851,14 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
 
         {validation ? (
           <div className="modal-alert is-danger">
-            <AlertTriangle size={16}  strokeWidth={1.5}/>
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>{validation}</span>
           </div>
         ) : null}
 
         {!canEdit ? (
           <div className="modal-alert is-warning">
-            <AlertTriangle size={16}  strokeWidth={1.5}/>
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>
               Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data
               intake. Hubungi Admin BSIM untuk perubahan ini.
