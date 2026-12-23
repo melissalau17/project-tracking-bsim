@@ -166,7 +166,7 @@ export default function ResetPasswordPage() {
               </div>
 
               <h1 id="reset-heading" className="reset-title">
-                Reset Password via Email Kantor
+                Reset Password via Email
               </h1>
 
               <p className="reset-description">
@@ -230,7 +230,7 @@ export default function ResetPasswordPage() {
                       ? 'Memproses…'
                       : resetMode
                         ? 'Simpan Password Baru'
-                        : 'Kirim Link Reset Password'}
+                        : 'Kirim Token Reset Password'}
                   </span>
                   <ArrowRight size={16} />
                 </button>
@@ -250,41 +250,26 @@ export default function ResetPasswordPage() {
                   }}
                 >
                   {resetMode
-                    ? 'Kembali ke kirim link reset via email'
+                    ? 'Kembali ke kirim token reset via email'
                     : 'Sudah punya token reset? Atur password baru'}
                 </button>
 
-                <div
-                  className={`status-alert is-${status.variant}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <span className="status-icon" aria-hidden="true">
-                    {status.variant === 'error' ? (
-                      <AlertCircle size={12} />
-                    ) : (
-                      <Check size={12} strokeWidth={2.5} />
-                    )}
-                  </span>
-                  <span className="status-text">
-                    {status.customText ? (
-                      status.customText
-                    ) : (
-                      <>
-                        <span className="only-mobile-inline">
-                          Link reset terkirim (berlaku 15 menit).
-                        </span>
-                        <span className="only-tablet-inline">
-                          Link reset terkirim (berlaku 15 menit). Cek Inbox atau Junk.
-                        </span>
-                        <span className="only-desktop-inline">
-                          Link reset telah dikirim ke email kantor Anda (berlaku 15 menit). Cek
-                          folder Inbox atau Junk jika belum masuk.
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </div>
+                {status.customText ? (
+                  <div
+                    className={`status-alert is-${status.variant}`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span className="status-icon" aria-hidden="true">
+                      {status.variant === 'error' ? (
+                        <AlertCircle size={12} />
+                      ) : (
+                        <Check size={12} strokeWidth={2.5} />
+                      )}
+                    </span>
+                    <span className="status-text">{status.customText}</span>
+                  </div>
+                ) : null}
               </form>
             </div>
           </section>
