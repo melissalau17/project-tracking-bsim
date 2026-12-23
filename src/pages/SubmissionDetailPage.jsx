@@ -15,7 +15,18 @@ import {
 import { useHcd } from "../context/HcdContext";
 import { useAuth } from "../context/AuthContext";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Button from "../components/Button";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
+import InlineAlert from "../components/InlineAlert";
+import StatusBadge from "../components/StatusBadge";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
 import {
   STAGES,
   STAGE_BY_ORDER,
@@ -99,6 +110,23 @@ function timelineStateFor(order, stage, isRejected) {
   return isRejected ? "alert" : "active";
 }
 
+function staffError(err, fallback) {
+  const msg = typeof err?.message === "string" ? err.message.trim() : "";
+  if (!msg || /\/api\/|https?:\/\//i.test(msg)) return fallback;
+  return msg;
+}
+
+const STAGE_FIELD_IDS = {
+  unitId: "detail-unit",
+  picId: "detail-pic",
+  score: "detail-score",
+  decision: "detail-decision",
+  disbursementNo: "detail-disbursement",
+  approvedAmount: "detail-amount",
+  reasonCode: "detail-reason",
+  notes: "detail-notes",
+};
+
 export default function SubmissionDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -159,22 +187,30 @@ export default function SubmissionDetailPage() {
 
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectForm, setRejectForm] = useState({
-    reasonCode: REJECTION_REASONS[0].value,
+    reasonCode: "",
     notes: "",
   });
+  const [rejectErrors, setRejectErrors] = useState({});
+  const [rejectSummary, setRejectSummary] = useState([]);
 
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState("");
+  const [reopenError, setReopenError] = useState(null);
 
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [editReason, setEditReason] = useState("");
+  const [editErrors, setEditErrors] = useState({});
+  const [editSummary, setEditSummary] = useState([]);
 
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideForm, setOverrideForm] = useState({ stage: "", reason: "" });
+  const [overrideErrors, setOverrideErrors] = useState({});
+  const [overrideSummary, setOverrideSummary] = useState([]);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
+  const [deleteError, setDeleteError] = useState(null);
 
   const [act, setAct] = useState({
     unitId: "",
@@ -184,11 +220,18 @@ export default function SubmissionDetailPage() {
     decision: "",
     disbursementNo: "",
     approvedAmount: "",
+    reasonCode: "",
     notes: "",
   });
+  const [stageErrors, setStageErrors] = useState({});
+  const [stageSummary, setStageSummary] = useState([]);
+  const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [leaveTarget, setLeaveTarget] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
+  const [noteError, setNoteError] = useState(null);
 
-  const showToast = useCallback((message, tone = "success") => {
-    setToast({ message, tone });
+  const showToast = useCallback((message) => {
+    setToast({ message, tone: "success" });
   }, []);
 
   useEffect(() => {
@@ -264,8 +307,15 @@ export default function SubmissionDetailPage() {
       decision: "",
       disbursementNo: "",
       approvedAmount: "",
+      reasonCode: "",
       notes: "",
     });
+    setStageErrors({});
+    setStageSummary([]);
+    setPendingConfirm(null);
+    setLeaveTarget(null);
+    setUploadError(null);
+    setNoteError(null);
   }, [applicationId, item?.unitId, item?.assignedPicId]);
 
   useEffect(() => {
@@ -373,7 +423,12 @@ export default function SubmissionDetailPage() {
         if (successMessage) showToast(successMessage);
         setNotesVersion((v) => v + 1);
       } catch (err) {
-        setActionError(err?.message || "Tindakan ditolak server.");
+        setActionError(
+          staffError(
+            err,
+            "Tindakan gagal disimpan. Status berkas tidak berubah. Coba lagi dari kartu tindakan.",
+          ),
+        );
       } finally {
         setBusy(false);
       }
@@ -384,15 +439,22 @@ export default function SubmissionDetailPage() {
   async function handleSaveNote(event) {
     event.preventDefault();
     const body = noteInput.trim();
-    if (!body || !applicationId) return;
+    if (!applicationId) return;
+    if (!body) {
+      setNoteError("Tulis catatan sebelum menyimpan.");
+      return;
+    }
     setSavingNote(true);
+    setNoteError(null);
     try {
       await addNote(applicationId, body);
       setNoteInput("");
       setNotesVersion((v) => v + 1);
       showToast("Catatan internal tersimpan.");
     } catch (err) {
-      showToast(err?.message || "Gagal menyimpan catatan.", "error");
+      setNoteError(
+        staffError(err, "Catatan gagal disimpan. Isi catatan tetap ada. Coba lagi."),
+      );
     } finally {
       setSavingNote(false);
     }
@@ -438,16 +500,24 @@ export default function SubmissionDetailPage() {
     event.target.value = "";
     if (!file || !applicationId) return;
     if (file.size > 15 * 1024 * 1024) {
-      showToast("Ukuran berkas melebihi 15 MB.", "error");
+      setUploadError(
+        `${file.name} melebihi batas 15 MB. Pilih berkas yang lebih kecil.`,
+      );
       return;
     }
     setUploadingDoc(true);
+    setUploadError(null);
     try {
       await uploadDocument(applicationId, file, "SURAT");
       setDocumentsVersion((v) => v + 1);
       showToast(`Berkas ${file.name} tersimpan di server.`);
     } catch (err) {
-      showToast(err?.message || "Gagal mengunggah berkas.", "error");
+      setUploadError(
+        staffError(
+          err,
+          `Berkas ${file.name} gagal diunggah. Pilih PDF, JPG, atau PNG maksimal 15 MB, lalu coba lagi.`,
+        ),
+      );
     } finally {
       setUploadingDoc(false);
     }
@@ -487,24 +557,43 @@ export default function SubmissionDetailPage() {
         };
       });
     } catch (err) {
-      showToast(
-        err?.message ||
-          (mode === "download"
-            ? "Gagal mengunduh berkas."
-            : "Gagal membuka berkas."),
-        "error",
+      setActionError(
+        staffError(
+          err,
+          mode === "download"
+            ? "Berkas gagal diunduh. Coba lagi dari daftar lampiran."
+            : "Berkas gagal dibuka. Coba lagi dari daftar lampiran.",
+        ),
       );
     } finally {
       setOpeningDocId(null);
     }
   }
 
-  async function handleReject(event) {
-    event.preventDefault();
-    if (!rejectForm.notes.trim()) {
-      setActionError("Catatan penolakan wajib diisi.");
-      return;
+  function requestReject() {
+    const next = {};
+    const summary = [];
+    if (!rejectForm.reasonCode) {
+      next.reasonCode = "Pilih kode alasan penolakan.";
+      summary.push({ id: "detail-reject-reason", message: next.reasonCode });
     }
+    if (!rejectForm.notes.trim()) {
+      next.notes = "Catatan penolakan wajib diisi.";
+      summary.push({ id: "detail-reject-notes", message: next.notes });
+    }
+    setRejectErrors(next);
+    setRejectSummary(summary);
+    if (summary.length) return;
+    setPendingConfirm({
+      title: `Tolak ${item.displayNo}?`,
+      impact: `${item.applicantName}, ${item.amountLabel}, diarsipkan dan SLA berhenti.`,
+      confirmLabel: "Tolak pengajuan",
+      tone: "destructive",
+      run: handleReject,
+    });
+  }
+
+  async function handleReject() {
     setBusy(true);
     setActionError(null);
     try {
@@ -514,44 +603,95 @@ export default function SubmissionDetailPage() {
         rejectForm.notes.trim(),
         rejectForm.reasonCode,
       );
+      setPendingConfirm(null);
       setRejectOpen(false);
-      setRejectForm({ reasonCode: REJECTION_REASONS[0].value, notes: "" });
+      setRejectForm({ reasonCode: "", notes: "" });
+      setRejectErrors({});
+      setRejectSummary([]);
       setNotesVersion((v) => v + 1);
       showToast(`${item.displayNo} ditandai REJECTED.`);
     } catch (err) {
-      setActionError(err?.message || "Penolakan ditolak server.");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Penolakan gagal disimpan. Status berkas tidak berubah. Coba lagi dari dialog tolak.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleReopen(event) {
-    event.preventDefault();
+  function requestReopen() {
     if (!reopenReason.trim()) {
-      setActionError("Alasan buka kembali wajib diisi.");
+      setReopenError("Alasan buka kembali wajib diisi.");
       return;
     }
+    setReopenError(null);
+    setActionError(null);
+    setPendingConfirm({
+      title: `Buka kembali ${item.displayNo}?`,
+      impact: `${item.applicantName}, ${item.amountLabel}, kembali ke Tahap 5, asesmen PIC.`,
+      confirmLabel: "Buka kembali",
+      tone: "primary",
+      run: handleReopen,
+    });
+  }
+
+  async function handleReopen() {
     setBusy(true);
     setActionError(null);
     try {
       await reopenApplication(applicationId, reopenReason.trim());
+      setPendingConfirm(null);
       setReopenOpen(false);
       setReopenReason("");
+      setReopenError(null);
       setNotesVersion((v) => v + 1);
       showToast(`${item.displayNo} dibuka kembali ke Tahap 5.`);
     } catch (err) {
-      setActionError(err?.message || "Buka kembali ditolak server.");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Buka kembali gagal. Status arsip tidak berubah. Coba lagi dari dialog buka kembali.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleEditSave(event) {
-    event.preventDefault();
+  function requestEditSave() {
+    const next = {};
+    const summary = [];
     if (!editReason.trim()) {
-      setActionError("Alasan koreksi wajib diisi agar tercatat di audit log.");
-      return;
+      next.reason = "Alasan koreksi wajib diisi agar tercatat di audit log.";
+      summary.push({ id: "detail-edit-reason", message: next.reason });
     }
+    if (
+      editForm.letterDate &&
+      editForm.receivedDate &&
+      editForm.letterDate > editForm.receivedDate
+    ) {
+      next.letterDate = "Tanggal surat tidak boleh setelah tanggal diterima.";
+      summary.push({ id: "detail-edit-letter-date", message: next.letterDate });
+    }
+    setEditErrors(next);
+    setEditSummary(summary);
+    if (summary.length) return;
+    setActionError(null);
+    setPendingConfirm({
+      title: `Simpan koreksi ${item.displayNo}?`,
+      impact: `${item.applicantName}, ${item.amountLabel}, data surat diperbarui dan alasan tercatat di audit log.`,
+      confirmLabel: "Simpan koreksi",
+      tone: "primary",
+      run: handleEditSave,
+    });
+  }
+
+  async function handleEditSave() {
     setBusy(true);
     setActionError(null);
     try {
@@ -564,23 +704,51 @@ export default function SubmissionDetailPage() {
         applicationId,
         `Koreksi data intake oleh ${user?.fullName || "staf"}: ${editReason.trim()}`,
       );
+      setPendingConfirm(null);
       setEditOpen(false);
       setEditReason("");
+      setEditErrors({});
+      setEditSummary([]);
       setNotesVersion((v) => v + 1);
       showToast("Koreksi data surat tersimpan.");
     } catch (err) {
-      setActionError(err?.message || "Koreksi data ditolak server.");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Koreksi gagal disimpan. Data surat tidak berubah. Coba lagi dari dialog koreksi.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleOverride(event) {
-    event.preventDefault();
-    if (!overrideForm.stage || !overrideForm.reason.trim()) {
-      setActionError("Tahap tujuan dan alasan wajib diisi.");
-      return;
+  function requestOverride() {
+    const next = {};
+    const summary = [];
+    if (!overrideForm.stage) {
+      next.stage = "Pilih tahap tujuan sebelum memindahkan.";
+      summary.push({ id: "detail-override-stage", message: next.stage });
     }
+    if (!overrideForm.reason.trim()) {
+      next.reason = "Alasan pemindahan wajib diisi.";
+      summary.push({ id: "detail-override-reason", message: next.reason });
+    }
+    setOverrideErrors(next);
+    setOverrideSummary(summary);
+    if (summary.length) return;
+    setActionError(null);
+    setPendingConfirm({
+      title: `Pindahkan ${item.displayNo} ke tahap ${overrideForm.stage}?`,
+      impact: `${item.applicantName}, ${item.amountLabel}, tahap berubah tanpa mesin transisi.`,
+      confirmLabel: "Pindahkan tahap",
+      tone: "destructive",
+      run: handleOverride,
+    });
+  }
+
+  async function handleOverride() {
     setBusy(true);
     setActionError(null);
     try {
@@ -589,34 +757,62 @@ export default function SubmissionDetailPage() {
         Number(overrideForm.stage),
         overrideForm.reason.trim(),
       );
+      setPendingConfirm(null);
       setOverrideOpen(false);
       setOverrideForm({ stage: "", reason: "" });
+      setOverrideErrors({});
+      setOverrideSummary([]);
       setNotesVersion((v) => v + 1);
       showToast(
         `Tahap ${item.displayNo} dipindahkan ke tahap ${overrideForm.stage}.`,
       );
     } catch (err) {
-      setActionError(err?.message || "Pemindahan tahap ditolak server.");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Pemindahan tahap gagal. Tahap berkas tidak berubah. Coba lagi dari dialog pindah tahap.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleDelete(event) {
-    event.preventDefault();
+  function requestDelete() {
     if (!deleteReason.trim()) {
-      setActionError("Alasan penghapusan wajib diisi.");
+      setDeleteError("Alasan penghapusan wajib diisi.");
       return;
     }
+    setDeleteError(null);
+    setActionError(null);
+    setPendingConfirm({
+      title: `Hapus ${item.displayNo}?`,
+      impact: `${item.applicantName}, ${item.amountLabel}, disembunyikan dari portal. Jejak audit tetap tersimpan.`,
+      confirmLabel: "Hapus surat",
+      tone: "destructive",
+      run: handleDelete,
+    });
+  }
+
+  async function handleDelete() {
     setBusy(true);
     setActionError(null);
     try {
       await deleteApplication(applicationId, deleteReason.trim());
+      setPendingConfirm(null);
       setDeleteOpen(false);
       setDeleteReason("");
+      setDeleteError(null);
       navigate("/dashboard");
     } catch (err) {
-      setActionError(err?.message || "Penghapusan surat ditolak server.");
+      setPendingConfirm(null);
+      setActionError(
+        staffError(
+          err,
+          "Penghapusan gagal. Surat tetap ada di portal. Coba lagi dari dialog hapus.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -625,6 +821,8 @@ export default function SubmissionDetailPage() {
   function openEdit() {
     setActionError(null);
     setEditReason("");
+    setEditErrors({});
+    setEditSummary([]);
     setEditForm({
       applicantName: item.applicantName || "",
       applicantEmail: item.applicantEmail || "",
@@ -655,24 +853,204 @@ export default function SubmissionDetailPage() {
     (isSuperAdmin(user) || can(["ADMIN_BSIM"])) &&
     (item.isDraft || item.stage <= 2);
 
-  function handleStageSubmit(event) {
-    event.preventDefault();
-    if (!item) return;
+  function collectStageErrors() {
+    const next = {};
+    const summary = [];
+    const add = (field, message) => {
+      next[field] = message;
+      summary.push({ id: STAGE_FIELD_IDS[field], message });
+    };
+    if (item.stage === 2 && !act.unitId) add("unitId", "Pilih unit tujuan lebih dulu.");
+    if (item.stage === 3 && !act.picId) add("picId", "Pilih PIC asesmen lebih dulu.");
+    if (item.stage === 5) {
+      const score = Number(act.score);
+      if (act.score === "" || !Number.isFinite(score) || score < 0 || score > 100) {
+        add("score", "Skor asesmen wajib angka 0 sampai 100.");
+      }
+    }
+    if (item.stage === 6 && item.riskReviewStatus !== "PASSED") {
+      if (!act.decision) add("decision", "Pilih keputusan review asesmen.");
+      if (act.decision === "APPROVED" && !act.disbursementNo.trim()) {
+        add("disbursementNo", "Nomor penyaluran wajib diisi untuk menyetujui hasil asesmen.");
+      }
+      if (act.decision === "REJECTED" && !act.reasonCode) {
+        add("reasonCode", "Pilih kode alasan penolakan.");
+      }
+      if ((act.decision === "REJECTED" || act.decision === "REVISION") && !act.notes.trim()) {
+        add("notes", act.decision === "REJECTED" ? "Catatan penolakan wajib diisi." : "Isi catatan revisi untuk PIC.");
+      }
+    }
+    if (item.stage === 7) {
+      if (!act.decision) add("decision", "Pilih hasil review risiko.");
+      if (act.decision === "RETURNED" && !act.notes.trim()) {
+        add("notes", "Isi catatan revisi untuk unit.");
+      }
+    }
+    if (item.stage === 8) {
+      if (!act.decision) add("decision", "Pilih keputusan Direksi.");
+      if (act.decision === "APPROVED") {
+        const amount = Number(act.approvedAmount);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          add("approvedAmount", "Nominal yang disetujui wajib lebih besar dari 0.");
+        }
+      }
+      if (act.decision === "REJECTED" && !act.reasonCode) {
+        add("reasonCode", "Pilih kode alasan penolakan.");
+      }
+      if (act.decision === "REJECTED" && !act.notes.trim()) {
+        add("notes", "Catatan penolakan wajib diisi.");
+      }
+    }
+    return { next, summary };
+  }
 
+  function stageConfirmCopy() {
+    const who = `${item.applicantName}, ${item.amountLabel}`;
     if (item.stage === 1) {
-      runAction(
+      return {
+        title: `Terima ${item.displayNo}?`,
+        impact: `${who}, surat masuk Tahap 2, distribusi DBG.`,
+        confirmLabel: "Terima surat",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 2) {
+      return {
+        title: `Disposisi ${item.displayNo} ke unit?`,
+        impact: `${who}, surat masuk Tahap 3 pada unit tujuan.`,
+        confirmLabel: "Disposisi ke unit",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 3) {
+      return {
+        title: `Tunjuk PIC untuk ${item.displayNo}?`,
+        impact: `${who}, unit menerima surat dan PIC ditetapkan.`,
+        confirmLabel: "Tunjuk PIC",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 4) {
+      return {
+        title: `Terima penugasan ${item.displayNo}?`,
+        impact: `${who}, surat masuk Tahap 5, asesmen, tanpa skor.`,
+        confirmLabel: "Terima penugasan",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 5) {
+      return {
+        title: `Kirim hasil asesmen ${item.displayNo}?`,
+        impact: `${who}, skor ${act.score}, masuk Review Asmen Tahap 6.`,
+        confirmLabel: "Kirim hasil",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 6 && item.riskReviewStatus === "PASSED") {
+      return {
+        title: `Teruskan ${item.displayNo} ke Direksi?`,
+        impact: `${who}, membuka Tahap 8, keputusan Direksi.`,
+        confirmLabel: "Teruskan ke Direksi",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 6 && act.decision === "REVISION") {
+      return {
+        title: `Kembalikan ${item.displayNo} ke PIC?`,
+        impact: `${who}, kembali ke asesmen PIC, Tahap 5.`,
+        confirmLabel: "Kembalikan ke PIC",
+        tone: "destructive",
+      };
+    }
+    if (item.stage === 6 && act.decision === "REJECTED") {
+      return {
+        title: `Tolak ${item.displayNo}?`,
+        impact: `${who}, diarsipkan dan SLA berhenti.`,
+        confirmLabel: "Tolak pengajuan",
+        tone: "destructive",
+      };
+    }
+    if (item.stage === 6) {
+      return {
+        title: `Setujui asesmen ${item.displayNo}?`,
+        impact: `${who}, nomor penyaluran ${act.disbursementNo.trim()}, masuk Review Risiko Tahap 7.`,
+        confirmLabel: "Setujui asesmen",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 7 && act.decision === "RETURNED") {
+      return {
+        title: `Kembalikan ${item.displayNo} untuk revisi risiko?`,
+        impact: `${who}, kembali ke Tahap 6. Pengajuan ke Direksi ditahan.`,
+        confirmLabel: "Minta revisi",
+        tone: "destructive",
+      };
+    }
+    if (item.stage === 7) {
+      return {
+        title: `Tandai ${item.displayNo} lolos risiko?`,
+        impact: `${who}, kembali ke asmen unit di Tahap 6.`,
+        confirmLabel: "Tandai lolos",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 8 && act.decision === "REJECTED") {
+      return {
+        title: `Tolak ${item.displayNo} di Direksi?`,
+        impact: `${who}, diarsipkan dan SLA berhenti.`,
+        confirmLabel: "Tolak pengajuan",
+        tone: "destructive",
+      };
+    }
+    if (item.stage === 8 && act.decision === "RETURNED") {
+      return {
+        title: `Kembalikan ${item.displayNo} ke Review Risiko?`,
+        impact: `${who}, kembali ke Tahap 7.`,
+        confirmLabel: "Kembalikan ke risiko",
+        tone: "destructive",
+      };
+    }
+    if (item.stage === 8 && act.decision === "DEFERRED") {
+      return {
+        title: `Tunda keputusan ${item.displayNo}?`,
+        impact: `${who}, tetap di Tahap 8.`,
+        confirmLabel: "Tunda keputusan",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 8) {
+      return {
+        title: `Setujui ${item.displayNo} di Direksi?`,
+        impact: `${who}, nominal ${formatRupiah(act.approvedAmount)}, lanjut ke Tahap 9.`,
+        confirmLabel: "Setujui Direksi",
+        tone: "primary",
+      };
+    }
+    if (item.stage === 9) {
+      return {
+        title: `Tandai berkas ${item.displayNo} lengkap?`,
+        impact: `${who}, surat masuk Tahap 10.`,
+        confirmLabel: "Tandai lengkap",
+        tone: "primary",
+      };
+    }
+    return {
+      title: `Serahkan ${item.displayNo} ke FSG?`,
+      impact: `${who}, status keuangan menjadi Diserahkan ke FSG. Tahap tetap 10.`,
+      confirmLabel: "Serahkan ke FSG",
+      tone: "primary",
+    };
+  }
+
+  function executeStageAction() {
+    if (item.stage === 1) {
+      return runAction(
         () => transition(applicationId, { action: "RECEIVE_UNIT" }),
         `${item.displayNo} diterima dan diteruskan ke Tahap 2 (Distribusi).`,
       );
-      return;
     }
-
     if (item.stage === 2) {
-      if (!act.unitId) {
-        setActionError("Pilih unit tujuan (CAG atau CRG) lebih dulu.");
-        return;
-      }
-      runAction(
+      return runAction(
         () =>
           transition(applicationId, {
             action: "ROUTE_UNIT",
@@ -680,15 +1058,9 @@ export default function SubmissionDetailPage() {
           }),
         `${item.displayNo} didisposisikan ke unit tujuan.`,
       );
-      return;
     }
-
     if (item.stage === 3) {
-      if (!act.picId) {
-        setActionError("Pilih PIC asesmen lebih dulu.");
-        return;
-      }
-      runAction(
+      return runAction(
         () =>
           transition(applicationId, {
             action: "ASSIGN_PIC",
@@ -696,70 +1068,38 @@ export default function SubmissionDetailPage() {
           }),
         `${item.displayNo} diterima unit dan PIC ditetapkan.`,
       );
-      return;
     }
-
     if (item.stage === 4) {
-      runAction(
+      return runAction(
         () => transition(applicationId, { action: "SUBMIT_ASSESSMENT" }),
         `Penugasan diterima. ${item.displayNo} masuk Tahap 5 (Asesmen).`,
       );
-      return;
     }
-
     if (item.stage === 5) {
       const score = Number(act.score);
-      if (
-        !Number.isFinite(score) ||
-        act.score === "" ||
-        score < 0 ||
-        score > 100
-      ) {
-        setActionError("Skor asesmen wajib angka 0 sampai 100.");
-        return;
-      }
       const payload = { action: "SUBMIT_ASSESSMENT", score };
-      if (act.categoryId.trim())
-        payload.programCategoryId = act.categoryId.trim();
-      runAction(async () => {
+      if (act.categoryId.trim()) payload.programCategoryId = act.categoryId.trim();
+      return runAction(async () => {
         await transition(applicationId, payload);
         if (act.notes.trim())
           await addNote(applicationId, `Hasil asesmen: ${act.notes.trim()}`);
       }, `${item.displayNo} dikirim ke Review Asmen (Tahap 6) dengan skor ${score}.`);
-      return;
     }
-
+    if (item.stage === 6 && item.riskReviewStatus === "PASSED") {
+      return runAction(async () => {
+        await transition(applicationId, { action: "FORWARD_TO_BOARD" });
+        if (act.notes.trim())
+          await addNote(applicationId, `Catatan Asmen: ${act.notes.trim()}`);
+      }, `${item.displayNo} diteruskan ke Direksi (Tahap 8).`);
+    }
     if (item.stage === 6) {
-      if (item.riskReviewStatus === "PASSED") {
-        runAction(async () => {
-          await transition(applicationId, { action: "FORWARD_TO_BOARD" });
-          if (act.notes.trim())
-            await addNote(applicationId, `Catatan Asmen: ${act.notes.trim()}`);
-        }, `${item.displayNo} diteruskan ke Direksi (Tahap 8).`);
-        return;
-      }
-      if (!act.decision) {
-        setActionError("Pilih keputusan review asesmen.");
-        return;
-      }
-      if (act.decision === "APPROVED" && !act.disbursementNo.trim()) {
-        setActionError(
-          "Nomor penyaluran wajib diisi untuk menyetujui hasil asesmen.",
-        );
-        return;
-      }
-      if (act.decision === "REJECTED" && !act.notes.trim()) {
-        setActionError("Catatan penolakan wajib diisi.");
-        return;
-      }
       const payload = { action: "REVIEW_ASSESSMENT", decision: act.decision };
-      if (act.decision === "APPROVED")
-        payload.disbursementNo = act.disbursementNo.trim();
+      if (act.decision === "APPROVED") payload.disbursementNo = act.disbursementNo.trim();
       if (act.decision === "REJECTED") {
-        payload.rejectionReasonCode = REJECTION_REASONS[0].value;
+        payload.rejectionReasonCode = act.reasonCode;
         payload.rejectionNotes = act.notes.trim();
       }
-      runAction(async () => {
+      return runAction(async () => {
         await transition(applicationId, payload);
         if (act.notes.trim() && act.decision !== "REJECTED") {
           await addNote(
@@ -768,15 +1108,9 @@ export default function SubmissionDetailPage() {
           );
         }
       }, `Keputusan review asesmen ${act.decision} tersimpan.`);
-      return;
     }
-
     if (item.stage === 7) {
-      if (!act.decision) {
-        setActionError("Pilih hasil review risiko (PASSED atau RETURNED).");
-        return;
-      }
-      runAction(async () => {
+      return runAction(async () => {
         await transition(applicationId, {
           action: "REVIEW_RISK",
           decision: act.decision,
@@ -787,47 +1121,29 @@ export default function SubmissionDetailPage() {
             `Catatan risiko ${act.decision}: ${act.notes.trim()}`,
           );
       }, `Review risiko ${act.decision} tersimpan.`);
-      return;
     }
-
+    if (item.stage === 8 && act.decision === "APPROVED") {
+      const amount = Number(act.approvedAmount);
+      return runAction(
+        async () => {
+          await transition(applicationId, {
+            action: "BOARD_DECIDE",
+            decision: "APPROVED",
+            approvedAmount: amount,
+          });
+          if (act.notes.trim())
+            await addNote(applicationId, `Catatan Direksi: ${act.notes.trim()}`);
+        },
+        `${item.displayNo} disetujui Direksi (${formatRupiah(amount)}) dan lanjut ke Tahap 9.`,
+      );
+    }
     if (item.stage === 8) {
-      if (!act.decision) {
-        setActionError("Pilih keputusan Direksi.");
-        return;
-      }
-      if (act.decision === "APPROVED") {
-        const amount = Number(act.approvedAmount);
-        if (!Number.isFinite(amount) || amount <= 0) {
-          setActionError("Nominal yang disetujui wajib lebih besar dari 0.");
-          return;
-        }
-        runAction(
-          async () => {
-            await transition(applicationId, {
-              action: "BOARD_DECIDE",
-              decision: "APPROVED",
-              approvedAmount: amount,
-            });
-            if (act.notes.trim())
-              await addNote(
-                applicationId,
-                `Catatan Direksi: ${act.notes.trim()}`,
-              );
-          },
-          `${item.displayNo} disetujui Direksi (${formatRupiah(amount)}) dan lanjut ke Tahap 9.`,
-        );
-        return;
-      }
-      if (act.decision === "REJECTED" && !act.notes.trim()) {
-        setActionError("Catatan penolakan wajib diisi.");
-        return;
-      }
       const payload = { action: "BOARD_DECIDE", decision: act.decision };
       if (act.decision === "REJECTED") {
-        payload.rejectionReasonCode = REJECTION_REASONS[0].value;
+        payload.rejectionReasonCode = act.reasonCode;
         payload.rejectionNotes = act.notes.trim();
       }
-      runAction(async () => {
+      return runAction(async () => {
         await transition(applicationId, payload);
         if (act.notes.trim() && act.decision !== "REJECTED") {
           await addNote(
@@ -836,23 +1152,37 @@ export default function SubmissionDetailPage() {
           );
         }
       }, `Keputusan Direksi ${act.decision} tersimpan.`);
-      return;
     }
-
     if (item.stage === 9) {
-      runAction(
+      return runAction(
         () => transition(applicationId, { action: "UPLOAD_DOCS" }),
         `Berkas pencairan ditandai lengkap. ${item.displayNo} masuk Tahap 10.`,
       );
-      return;
     }
-
     if (item.stage === 10) {
-      runAction(
+      return runAction(
         () => transition(applicationId, { action: "HAND_OFF_FSG" }),
         `${item.displayNo} diserahkan ke FSG (HANDED_OFF). Tahap tetap 10.`,
       );
     }
+    return undefined;
+  }
+
+  function handleStageSubmit() {
+    if (!item) return;
+    setActionError(null);
+    const { next, summary } = collectStageErrors();
+    setStageErrors(next);
+    setStageSummary(summary);
+    if (summary.length) return;
+    const copy = stageConfirmCopy();
+    setPendingConfirm({
+      ...copy,
+      run: async () => {
+        await executeStageAction();
+        setPendingConfirm(null);
+      },
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -893,10 +1223,10 @@ export default function SubmissionDetailPage() {
   if (!item && (loading || refreshing)) {
     return (
       <main className="detail-page">
-        <div className="ui-state-card is-loading">
-          <div className="ui-state-title">Memuat detail pengajuan…</div>
-          <p className="ui-state-desc">Mengambil data surat dari server HCD.</p>
-        </div>
+        <LoadingStateCard
+          title="Memuat detail pengajuan"
+          description="Mengambil data surat dari server HCD."
+        />
       </main>
     );
   }
@@ -904,32 +1234,26 @@ export default function SubmissionDetailPage() {
   if (!item) {
     return (
       <main className="detail-page">
-        <div className="ui-state-card is-empty">
-          <div className="ui-state-title">Pengajuan tidak ditemukan</div>
-          <p className="ui-state-desc">
-            Nomor <strong>{slug}</strong> tidak ada di server, atau Anda tidak
-            memiliki akses ke surat ini. Surat yang ditolak hanya muncul bila
-            daftar dimuat dengan
-            <code> includeRejected=true</code>.
-          </p>
-          {error ? <p className="ui-state-desc">{error}</p> : null}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="ui-state-btn is-teal"
-              onClick={() => navigate("/dashboard")}
-            >
-              Kembali ke daftar
-            </button>
-            <button
-              type="button"
-              className="ui-state-btn"
-              onClick={() => refresh()}
-            >
-              Muat ulang data
-            </button>
-          </div>
-        </div>
+        {error ? (
+          <ErrorStateCard
+            title="Detail pengajuan gagal dimuat"
+            description={staffError({ message: error }, "Data surat belum dapat diambil.")}
+            recovery="Periksa sesi atau koneksi, lalu muat ulang data."
+            actionLabel="Muat ulang data"
+            onRetry={() => refresh()}
+          />
+        ) : (
+          <EmptyStateCard
+            title="Pengajuan tidak ditemukan"
+            description={`Nomor ${slug} tidak ada di daftar yang dapat Anda buka.`}
+            recovery="Kembali ke daftar pengajuan, atau muat ulang data."
+            actionLabel="Kembali ke daftar"
+            onReset={() => navigate("/dashboard")}
+          />
+        )}
+        <Button variant="secondary" onClick={() => refresh()}>
+          Muat ulang data
+        </Button>
       </main>
     );
   }
@@ -941,7 +1265,7 @@ export default function SubmissionDetailPage() {
       <div className="detail-breadcrumb-row only-desktop-flex">
         <div className="breadcrumb-left">
           <Link to="/dashboard" className="breadcrumb-back-link">
-            <ArrowLeft size={16}  strokeWidth={1.5}/>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Kembali ke Daftar Pengajuan</span>
           </Link>
           <span className="breadcrumb-sep">/</span>
@@ -961,20 +1285,44 @@ export default function SubmissionDetailPage() {
       <section className="detail-header-card" aria-label="Ringkasan Pengajuan">
         <div className="detail-header-main">
           <div className="detail-badges">
-            <span className="detail-id-badge">{item.displayNo}</span>
-            <span className={`detail-stage-badge is-${item.slaStatus}`}>
+            <span className="detail-id-badge" title={item.displayNo}>
+              {item.displayNo}
+            </span>
+            <StatusBadge
+              tone={
+                item.isRejected || item.slaStatus === "overdue"
+                  ? "overdue"
+                  : item.slaStatus === "warning"
+                    ? "warning"
+                    : item.slaStatus === "done"
+                      ? "done"
+                      : "neutral"
+              }
+            >
               {item.stageTitle}
-            </span>
-            <span className={`detail-sla-badge is-${item.slaStatus}`}>
-              {item.slaBadge} • {item.slaDetail}
-            </span>
+            </StatusBadge>
+            <StatusBadge
+              tone={
+                item.slaStatus === "overdue"
+                  ? "overdue"
+                  : item.slaStatus === "warning"
+                    ? "warning"
+                    : item.slaStatus === "done"
+                      ? "done"
+                      : "neutral"
+              }
+            >
+              {item.slaBadge} · {item.slaDetail}
+            </StatusBadge>
             {item.isRejected ? (
-              <span className="detail-stage-badge is-rejected">Ditolak</span>
+              <StatusBadge tone="overdue">Ditolak</StatusBadge>
             ) : null}
             {item.riskReviewStatus ? (
-              <span className="detail-stage-badge is-normal">
-                Risiko: {item.riskReviewStatus}
-              </span>
+              <StatusBadge
+                tone={item.riskReviewStatus === "PASSED" ? "done" : "warning"}
+              >
+                Risiko: {item.riskReviewStatus === "PASSED" ? "Lolos" : "Revisi"}
+              </StatusBadge>
             ) : null}
           </div>
 
@@ -1044,13 +1392,20 @@ export default function SubmissionDetailPage() {
               className="detail-btn-teal-outline"
               disabled={busy}
               onClick={() =>
-                runAction(
-                  () => submitApplication(applicationId),
-                  `${item.displayNo} diajukan. Nomor registrasi dan tautan lacak diterbitkan.`,
-                )
+                setPendingConfirm({
+                  title: `Ajukan ${item.displayNo}?`,
+                  impact: `${item.applicantName}, ${item.amountLabel}, nomor registrasi dan tautan lacak diterbitkan.`,
+                  confirmLabel: "Ajukan surat",
+                  tone: "primary",
+                  run: () =>
+                    runAction(
+                      () => submitApplication(applicationId),
+                      `${item.displayNo} diajukan. Nomor registrasi dan tautan lacak diterbitkan.`,
+                    ).then(() => setPendingConfirm(null)),
+                })
               }
             >
-              Ajukan surat (submit)
+              Ajukan surat
             </button>
           ) : null}
 
@@ -1060,6 +1415,8 @@ export default function SubmissionDetailPage() {
               className="detail-btn-teal-outline"
               onClick={() => {
                 setActionError(null);
+                setReopenReason("");
+                setReopenError(null);
                 setReopenOpen(true);
               }}
             >
@@ -1073,6 +1430,9 @@ export default function SubmissionDetailPage() {
               className="detail-btn-danger-outline"
               onClick={() => {
                 setActionError(null);
+                setRejectForm({ reasonCode: "", notes: "" });
+                setRejectErrors({});
+                setRejectSummary([]);
                 setRejectOpen(true);
               }}
             >
@@ -1087,6 +1447,8 @@ export default function SubmissionDetailPage() {
               onClick={() => {
                 setActionError(null);
                 setOverrideForm({ stage: String(item.stage), reason: "" });
+                setOverrideErrors({});
+                setOverrideSummary([]);
                 setOverrideOpen(true);
               }}
             >
@@ -1101,6 +1463,7 @@ export default function SubmissionDetailPage() {
               onClick={() => {
                 setActionError(null);
                 setDeleteReason("");
+                setDeleteError(null);
                 setDeleteOpen(true);
               }}
             >
@@ -1110,11 +1473,19 @@ export default function SubmissionDetailPage() {
         </div>
       </section>
 
-      {actionError ? (
-        <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={16}  strokeWidth={1.5}/>
-          <span>{actionError}</span>
-        </div>
+      {actionError &&
+      !rejectOpen &&
+      !reopenOpen &&
+      !editOpen &&
+      !overrideOpen &&
+      !deleteOpen ? (
+        <InlineAlert
+          tone="error"
+          title="Tindakan belum tersimpan"
+          recovery="Periksa isian atau koneksi, lalu coba lagi. Status berkas tidak berubah."
+        >
+          {actionError}
+        </InlineAlert>
       ) : null}
 
       <div className="detail-main-grid">
@@ -1165,7 +1536,18 @@ export default function SubmissionDetailPage() {
             ) : null}
 
             {!item.isRejected && !item.isDraft ? (
-              <form className="detail-action-form" onSubmit={handleStageSubmit}>
+              <Form
+                className="detail-action-form"
+                errors={stageSummary}
+                summaryTitle="Periksa tindakan tahap berikut"
+                submitting={busy}
+                onSubmit={handleStageSubmit}
+              >
+                {canActThisStage ? (
+                  <p className="detail-required-legend">
+                    Kolom bertanda * wajib diisi.
+                  </p>
+                ) : null}
                 {item.stage === 1 ? (
                   <p className="detail-action-note">
                     Surat sudah ACTIVE di Tahap 1. Terima surat untuk membuka
@@ -1174,8 +1556,13 @@ export default function SubmissionDetailPage() {
                 ) : null}
 
                 {item.stage === 2 ? (
-                  <label className="modal-field">
-                    <span>Unit tujuan (ROUTE_UNIT)</span>
+                  <FormField
+                    id={STAGE_FIELD_IDS.unitId}
+                    label="Unit tujuan"
+                    required
+                    helper="Hanya unit CAG atau CRG yang diterima mesin transisi."
+                    error={stageErrors.unitId}
+                  >
                     <PlaceholderSelect
                       value={act.unitId}
                       onChange={(unitId) =>
@@ -1183,21 +1570,23 @@ export default function SubmissionDetailPage() {
                       }
                       disabled={!canActThisStage}
                       required
-                      placeholder="— pilih unit —"
+                      placeholder="Pilih unit"
                       options={units.map((unit) => ({
                         value: unit.id,
                         label: unitOptionLabel(unit),
                       }))}
                     />
-                    <span className="modal-field-hint">
-                      Hanya unit CAG atau CRG yang diterima mesin transisi.
-                    </span>
-                  </label>
+                  </FormField>
                 ) : null}
 
                 {item.stage === 3 ? (
-                  <label className="modal-field">
-                    <span>PIC asesmen (ASSIGN_PIC)</span>
+                  <FormField
+                    id={STAGE_FIELD_IDS.picId}
+                    label="PIC asesmen"
+                    required
+                    helper={`Batas aktif ${settings.picMaxActiveAssignments} surat per PIC. PIC cuti atau penuh tidak dapat dipilih.`}
+                    error={stageErrors.picId}
+                  >
                     <PlaceholderSelect
                       value={act.picId}
                       onChange={(picId) =>
@@ -1205,7 +1594,7 @@ export default function SubmissionDetailPage() {
                       }
                       disabled={!canActThisStage}
                       required
-                      placeholder="— pilih PIC —"
+                      placeholder="Pilih PIC"
                       options={picCandidates.map((pic) => ({
                         value: pic.id,
                         disabled: !pic.available,
@@ -1218,12 +1607,7 @@ export default function SubmissionDetailPage() {
                         }`,
                       }))}
                     />
-                    <span className="modal-field-hint">
-                      Batas aktif {settings.picMaxActiveAssignments} surat per
-                      PIC. PIC cuti atau penuh akan ditolak dengan
-                      PIC_UNAVAILABLE.
-                    </span>
-                  </label>
+                  </FormField>
                 ) : null}
 
                 {item.stage === 4 ? (
@@ -1235,9 +1619,15 @@ export default function SubmissionDetailPage() {
 
                 {item.stage === 5 ? (
                   <div className="modal-grid-2">
-                    <label className="modal-field">
-                      <span>Skor asesmen (0–100)</span>
+                    <FormField
+                      id={STAGE_FIELD_IDS.score}
+                      label="Skor asesmen"
+                      required
+                      helper="Angka 0 sampai 100. Kosongkan sampai skor benar-benar dinilai."
+                      error={stageErrors.score}
+                    >
                       <input
+                        className="ui-input"
                         type="number"
                         min="0"
                         max="100"
@@ -1246,13 +1636,16 @@ export default function SubmissionDetailPage() {
                           setAct((prev) => ({ ...prev, score: e.target.value }))
                         }
                         disabled={!canActThisStage}
-                        placeholder="80"
-                        required
                       />
-                    </label>
-                    <label className="modal-field">
-                      <span>ID kategori program (opsional)</span>
+                    </FormField>
+                    <FormField
+                      id="detail-category"
+                      label="ID kategori program"
+                      optional
+                      helper="Kosongkan bila kategori program belum ditetapkan."
+                    >
                       <input
+                        className="ui-input"
                         type="text"
                         value={act.categoryId}
                         onChange={(e) =>
@@ -1262,16 +1655,21 @@ export default function SubmissionDetailPage() {
                           }))
                         }
                         disabled={!canActThisStage}
-                        placeholder="uuid kategori"
+                        placeholder="UUID kategori program"
                       />
-                    </label>
+                    </FormField>
                   </div>
                 ) : null}
 
                 {item.stage === 6 && item.riskReviewStatus !== "PASSED" ? (
                   <>
-                    <label className="modal-field">
-                      <span>Keputusan review asesmen</span>
+                    <FormField
+                      id={STAGE_FIELD_IDS.decision}
+                      label="Keputusan review asesmen"
+                      required
+                      helper="Pilih setujui, revisi, atau tolak sebelum menyimpan."
+                      error={stageErrors.decision}
+                    >
                       <PlaceholderSelect
                         value={act.decision}
                         onChange={(decision) =>
@@ -1279,27 +1677,33 @@ export default function SubmissionDetailPage() {
                         }
                         disabled={!canActThisStage}
                         required
-                        placeholder="— pilih keputusan —"
+                        placeholder="Pilih keputusan"
                         options={[
                           {
                             value: "APPROVED",
-                            label: "APPROVED — lanjut Review Risiko (Tahap 7)",
+                            label: "Setujui, lanjut review risiko tahap 7",
                           },
                           {
                             value: "REVISION",
-                            label: "REVISION — kembalikan ke PIC (Tahap 5)",
+                            label: "Kembalikan ke PIC, tahap 5",
                           },
                           {
                             value: "REJECTED",
-                            label: "REJECTED — tolak pengajuan",
+                            label: "Tolak pengajuan",
                           },
                         ]}
                       />
-                    </label>
+                    </FormField>
                     {act.decision === "APPROVED" ? (
-                      <label className="modal-field">
-                        <span>Nomor penyaluran (wajib)</span>
+                      <FormField
+                        id={STAGE_FIELD_IDS.disbursementNo}
+                        label="Nomor penyaluran"
+                        required
+                        helper="Contoh: SALUR-0001"
+                        error={stageErrors.disbursementNo}
+                      >
                         <input
+                          className="ui-input"
                           type="text"
                           value={act.disbursementNo}
                           onChange={(e) =>
@@ -1310,9 +1714,28 @@ export default function SubmissionDetailPage() {
                           }
                           disabled={!canActThisStage}
                           placeholder="SALUR-0001"
-                          required
                         />
-                      </label>
+                      </FormField>
+                    ) : null}
+                    {act.decision === "REJECTED" ? (
+                      <FormField
+                        id={STAGE_FIELD_IDS.reasonCode}
+                        label="Kode alasan penolakan"
+                        required
+                        helper="Pilih alasan yang paling sesuai dengan berkas."
+                        error={stageErrors.reasonCode}
+                      >
+                        <PlaceholderSelect
+                          value={act.reasonCode}
+                          onChange={(reasonCode) =>
+                            setAct((prev) => ({ ...prev, reasonCode }))
+                          }
+                          disabled={!canActThisStage}
+                          required
+                          placeholder="Pilih alasan penolakan"
+                          options={REJECTION_REASONS}
+                        />
+                      </FormField>
                     ) : null}
                   </>
                 ) : null}
@@ -1328,8 +1751,13 @@ export default function SubmissionDetailPage() {
                 ) : null}
 
                 {item.stage === 7 ? (
-                  <label className="modal-field">
-                    <span>Hasil review risiko</span>
+                  <FormField
+                    id={STAGE_FIELD_IDS.decision}
+                    label="Hasil review risiko"
+                    required
+                    helper="Pilih lolos atau revisi. Nilai lain tidak sah di tahap ini."
+                    error={stageErrors.decision}
+                  >
                     <PlaceholderSelect
                       value={act.decision}
                       onChange={(decision) =>
@@ -1337,29 +1765,30 @@ export default function SubmissionDetailPage() {
                       }
                       disabled={!canActThisStage}
                       required
-                      placeholder="— pilih hasil —"
+                      placeholder="Pilih hasil"
                       options={[
                         {
                           value: "PASSED",
-                          label: "PASSED — kembali ke Tahap 6 (risiko lolos)",
+                          label: "Lolos, kembali ke tahap 6",
                         },
                         {
                           value: "RETURNED",
-                          label: "RETURNED — kembalikan ke Tahap 6",
+                          label: "Revisi, kembali ke tahap 6",
                         },
                       ]}
                     />
-                    <span className="modal-field-hint">
-                      APPROVED bukan nilai yang sah di tahap ini; mesin akan
-                      menjawab 409 INVALID_TRANSITION.
-                    </span>
-                  </label>
+                  </FormField>
                 ) : null}
 
                 {item.stage === 8 ? (
                   <>
-                    <label className="modal-field">
-                      <span>Keputusan Direksi</span>
+                    <FormField
+                      id={STAGE_FIELD_IDS.decision}
+                      label="Keputusan Direksi"
+                      required
+                      helper="Pilih setujui, tunda, kembalikan, atau tolak."
+                      error={stageErrors.decision}
+                    >
                       <PlaceholderSelect
                         value={act.decision}
                         onChange={(decision) =>
@@ -1367,33 +1796,41 @@ export default function SubmissionDetailPage() {
                         }
                         disabled={!canActThisStage}
                         required
-                        placeholder="— pilih keputusan —"
+                        placeholder="Pilih keputusan"
                         options={[
                           {
                             value: "APPROVED",
-                            label:
-                              "APPROVED — lanjut Berkas Pencairan (Tahap 9)",
+                            label: "Setujui, lanjut berkas pencairan tahap 9",
                           },
                           {
                             value: "DEFERRED",
-                            label: "DEFERRED — tunda, tetap di Tahap 8",
+                            label: "Tunda, tetap di tahap 8",
                           },
                           {
                             value: "RETURNED",
-                            label:
-                              "RETURNED — kembali ke Review Risiko (Tahap 7)",
+                            label: "Kembalikan ke review risiko tahap 7",
                           },
                           {
                             value: "REJECTED",
-                            label: "REJECTED — tolak pengajuan",
+                            label: "Tolak pengajuan",
                           },
                         ]}
                       />
-                    </label>
+                    </FormField>
                     {act.decision === "APPROVED" ? (
-                      <label className="modal-field">
-                        <span>Nominal disetujui (approvedAmount)</span>
+                      <FormField
+                        id={STAGE_FIELD_IDS.approvedAmount}
+                        label="Nominal disetujui"
+                        required
+                        helper={`Diajukan pemohon: ${item.amountLabel}. Terbaca ${
+                          act.approvedAmount
+                            ? formatRupiah(act.approvedAmount)
+                            : "belum diisi"
+                        }.`}
+                        error={stageErrors.approvedAmount}
+                      >
                         <input
+                          className="ui-input"
                           type="number"
                           min="1"
                           value={act.approvedAmount}
@@ -1404,13 +1841,28 @@ export default function SubmissionDetailPage() {
                             }))
                           }
                           disabled={!canActThisStage}
-                          placeholder={String(item.requestedAmount || 1500000)}
-                          required
                         />
-                        <span className="modal-field-hint">
-                          Diajukan pemohon: {item.amountLabel}
-                        </span>
-                      </label>
+                      </FormField>
+                    ) : null}
+                    {act.decision === "REJECTED" ? (
+                      <FormField
+                        id={STAGE_FIELD_IDS.reasonCode}
+                        label="Kode alasan penolakan"
+                        required
+                        helper="Pilih alasan yang paling sesuai dengan berkas."
+                        error={stageErrors.reasonCode}
+                      >
+                        <PlaceholderSelect
+                          value={act.reasonCode}
+                          onChange={(reasonCode) =>
+                            setAct((prev) => ({ ...prev, reasonCode }))
+                          }
+                          disabled={!canActThisStage}
+                          required
+                          placeholder="Pilih alasan penolakan"
+                          options={REJECTION_REASONS}
+                        />
+                      </FormField>
                     ) : null}
                   </>
                 ) : null}
@@ -1434,54 +1886,84 @@ export default function SubmissionDetailPage() {
                       ke FSG.
                     </p>
                     <div className="detail-action-row">
-                      <button
-                        type="button"
-                        className="modal-btn-secondary"
+                      <Button
+                        variant="secondary"
                         disabled={busy || !canActThisStage}
                         onClick={() =>
-                          runAction(
-                            () =>
-                              transition(applicationId, {
-                                action: "VERIFY_DOCS",
-                              }),
-                            `Checklist dikembalikan. ${item.displayNo} kembali ke Tahap 9.`,
-                          )
+                          setPendingConfirm({
+                            title: `Kembalikan checklist ${item.displayNo}?`,
+                            impact: `${item.applicantName}, ${item.amountLabel}, kembali ke Tahap 9.`,
+                            confirmLabel: "Kembalikan checklist",
+                            tone: "destructive",
+                            run: () =>
+                              runAction(
+                                () =>
+                                  transition(applicationId, {
+                                    action: "VERIFY_DOCS",
+                                  }),
+                                `Checklist dikembalikan. ${item.displayNo} kembali ke Tahap 9.`,
+                              ).then(() => setPendingConfirm(null)),
+                          })
                         }
                       >
-                        Kembalikan checklist (VERIFY_DOCS)
-                      </button>
+                        Kembalikan checklist
+                      </Button>
                       {item.financeStatus === "HANDED_OFF" ||
                       item.financeStatus === "PROCESSING" ? (
-                        <button
-                          type="button"
-                          className="modal-btn-primary"
+                        <Button
+                          variant="primary"
                           disabled={
                             busy || !can(["FSG_OFFICER", "DBG_OFFICER"])
                           }
                           onClick={() =>
-                            runAction(
-                              () =>
-                                transition(applicationId, {
-                                  action: "MARK_DISBURSED",
-                                }),
-                              `${item.displayNo} ditandai PAID.`,
-                            )
+                            setPendingConfirm({
+                              title: `Tandai ${item.displayNo} dana cair?`,
+                              impact: `${item.applicantName}, ${item.amountLabel}, status keuangan menjadi PAID.`,
+                              confirmLabel: "Tandai dana cair",
+                              tone: "primary",
+                              run: () =>
+                                runAction(
+                                  () =>
+                                    transition(applicationId, {
+                                      action: "MARK_DISBURSED",
+                                    }),
+                                  `${item.displayNo} ditandai PAID.`,
+                                ).then(() => setPendingConfirm(null)),
+                            })
                           }
                         >
-                          Tandai dana cair (PAID)
-                        </button>
+                          Tandai dana cair
+                        </Button>
                       ) : null}
                     </div>
                   </div>
                 ) : null}
 
                 {item.stage !== 10 ? (
-                  <label className="modal-field">
-                    <span>
-                      Catatan tindakan (opsional, tersimpan sebagai catatan
-                      internal)
-                    </span>
+                  <FormField
+                    id={STAGE_FIELD_IDS.notes}
+                    label="Catatan tindakan"
+                    required={
+                      (item.stage === 6 &&
+                        (act.decision === "REJECTED" ||
+                          act.decision === "REVISION")) ||
+                      (item.stage === 7 && act.decision === "RETURNED") ||
+                      (item.stage === 8 && act.decision === "REJECTED")
+                    }
+                    optional={
+                      !(
+                        (item.stage === 6 &&
+                          (act.decision === "REJECTED" ||
+                            act.decision === "REVISION")) ||
+                        (item.stage === 7 && act.decision === "RETURNED") ||
+                        (item.stage === 8 && act.decision === "REJECTED")
+                      )
+                    }
+                    helper="Tersimpan sebagai catatan internal."
+                    error={stageErrors.notes}
+                  >
                     <textarea
+                      className="ui-textarea"
                       rows={2}
                       value={act.notes}
                       onChange={(e) =>
@@ -1490,25 +1972,32 @@ export default function SubmissionDetailPage() {
                       disabled={!canActThisStage}
                       placeholder="Misal: berkas tambahan sudah diverifikasi."
                     />
-                  </label>
+                  </FormField>
                 ) : null}
 
                 <div className="detail-action-row">
-                  <button
+                  <Button
+                    variant={
+                      act.decision === "REJECTED" ||
+                      act.decision === "REVISION" ||
+                      act.decision === "RETURNED"
+                        ? "destructive"
+                        : "primary"
+                    }
                     type="submit"
-                    className="modal-btn-primary"
+                    loading={busy}
+                    pendingLabel="Menyimpan"
                     disabled={
-                      busy ||
                       !canActThisStage ||
                       (item.stage === 10 &&
                         item.financeStatus !== "NONE" &&
                         item.financeStatus !== "HANDED_OFF")
                     }
                   >
-                    {busy ? "Menyimpan…" : submitLabelFor(item)}
-                  </button>
+                    {submitLabelFor(item)}
+                  </Button>
                 </div>
-              </form>
+              </Form>
             ) : null}
           </section>
 
@@ -1604,19 +2093,31 @@ export default function SubmissionDetailPage() {
               <input
                 type="text"
                 className="note-input"
-                placeholder="Tulis catatan untuk PIC, Asisten Manajer, Tim DBG, atau Direksi…"
+                placeholder="Tulis catatan untuk tim internal"
                 value={noteInput}
-                onChange={(e) => setNoteInput(e.target.value)}
+                onChange={(e) => {
+                  setNoteInput(e.target.value);
+                  if (noteError) setNoteError(null);
+                }}
                 aria-label="Tulis catatan tim internal"
               />
               <button
                 type="submit"
                 className="note-submit-btn"
-                disabled={savingNote || !noteInput.trim()}
+                disabled={savingNote}
               >
                 {savingNote ? "Menyimpan…" : "Simpan Catatan"}
               </button>
             </form>
+            {noteError ? (
+              <InlineAlert
+                tone="error"
+                title="Catatan belum tersimpan"
+                recovery="Tulis catatan, lalu simpan lagi."
+              >
+                {noteError}
+              </InlineAlert>
+            ) : null}
           </section>
         </div>
 
@@ -1775,6 +2276,15 @@ export default function SubmissionDetailPage() {
             <p className="detail-mini-note">
               PDF, JPG, atau PNG, maksimal 15 MB
             </p>
+            {uploadError ? (
+              <InlineAlert
+                tone="error"
+                title="Berkas belum terunggah"
+                recovery="Pilih PDF, JPG, atau PNG maksimal 15 MB, lalu unggah lagi."
+              >
+                {uploadError}
+              </InlineAlert>
+            ) : null}
           </section>
 
           {/* ---------------- Applicant & letter ---------------- */}
@@ -1899,127 +2409,208 @@ export default function SubmissionDetailPage() {
       </footer>
 
       {/* ------------------------- Reject ------------------------- */}
-      {rejectOpen ? (
+      {rejectOpen && !pendingConfirm && leaveTarget !== "reject" ? (
         <Modal
           title={`Tolak pengajuan ${item.displayNo}`}
-          subtitle={`Tahap ${item.stage}. Penolakan mengubah recordStatus menjadi REJECTED dan menutup jalur maju sampai surat dibuka kembali.`}
+          subtitle={`Tahap ${item.stage}. Penolakan mengarsipkan surat sampai dibuka kembali.`}
           eyebrow="Penolakan"
           size="narrow"
-          onClose={() => setRejectOpen(false)}
+          closeOnBackdrop={false}
+          onClose={() => {
+            if (busy) return;
+            if (rejectForm.reasonCode || rejectForm.notes.trim()) {
+              setLeaveTarget("reject");
+              return;
+            }
+            setRejectOpen(false);
+          }}
         >
-          <form className="modal-form-grid" onSubmit={handleReject}>
-            <label className="modal-field">
-              <span>Kode alasan (rejectionReasonCode)</span>
-              <select
-                value={rejectForm.reasonCode}
-                onChange={(e) =>
-                  setRejectForm((prev) => ({
-                    ...prev,
-                    reasonCode: e.target.value,
-                  }))
-                }
+          <Form
+            errors={rejectSummary}
+            summaryTitle="Periksa isian penolakan berikut"
+            submitting={busy}
+            onSubmit={requestReject}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog ini. Status berkas tidak berubah."
               >
-                {REJECTION_REASONS.map((reason) => (
-                  <option key={reason.value} value={reason.value}>
-                    {reason.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="modal-field">
-              <span>Catatan penolakan (wajib)</span>
+                {actionError}
+              </InlineAlert>
+            ) : null}
+            <p className="detail-required-legend">Kolom bertanda * wajib diisi.</p>
+            <FormField
+              id="detail-reject-reason"
+              label="Kode alasan penolakan"
+              required
+              helper="Pilih alasan yang paling sesuai dengan berkas."
+              error={rejectErrors.reasonCode}
+            >
+              <PlaceholderSelect
+                value={rejectForm.reasonCode}
+                onChange={(reasonCode) =>
+                  setRejectForm((prev) => ({ ...prev, reasonCode }))
+                }
+                placeholder="Pilih alasan penolakan"
+                options={REJECTION_REASONS}
+                required
+              />
+            </FormField>
+            <FormField
+              id="detail-reject-notes"
+              label="Catatan penolakan"
+              required
+              helper="Jelaskan bagian yang tidak memenuhi syarat."
+              error={rejectErrors.notes}
+            >
               <textarea
+                className="ui-textarea"
                 rows={3}
                 value={rejectForm.notes}
                 onChange={(e) =>
                   setRejectForm((prev) => ({ ...prev, notes: e.target.value }))
                 }
                 placeholder="Jelaskan bagian yang tidak memenuhi syarat."
-                required
               />
-            </label>
-            {actionError ? (
-              <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
-                <span>{actionError}</span>
-              </div>
-            ) : null}
+            </FormField>
             <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setRejectOpen(false)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (busy) return;
+                  if (rejectForm.reasonCode || rejectForm.notes.trim()) {
+                    setLeaveTarget("reject");
+                    return;
+                  }
+                  setRejectOpen(false);
+                }}
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
                 type="submit"
-                className="modal-btn-danger"
-                disabled={busy}
+                loading={busy}
+                pendingLabel="Menyimpan"
               >
-                {busy ? "Menyimpan…" : "Konfirmasi tolak"}
-              </button>
+                Lanjut konfirmasi
+              </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       ) : null}
 
       {/* ------------------------- Reopen ------------------------- */}
-      {reopenOpen ? (
+      {reopenOpen && !pendingConfirm && leaveTarget !== "reopen" ? (
         <Modal
           title={`Buka kembali ${item.displayNo}`}
-          subtitle="Endpoint reopen selalu mendaratkan surat di Tahap 5, bukan di tahap asal penolakan."
+          subtitle="Surat kembali ke Tahap 5, asesmen PIC, bukan ke tahap asal penolakan."
           eyebrow="Buka kembali"
           size="narrow"
-          onClose={() => setReopenOpen(false)}
+          closeOnBackdrop={false}
+          onClose={() => {
+            if (busy) return;
+            if (reopenReason.trim()) {
+              setLeaveTarget("reopen");
+              return;
+            }
+            setReopenOpen(false);
+          }}
         >
-          <form className="modal-form-grid" onSubmit={handleReopen}>
-            <label className="modal-field">
-              <span>Alasan (wajib)</span>
+          <Form
+            errors={
+              reopenError
+                ? [{ id: "detail-reopen-reason", message: reopenError }]
+                : []
+            }
+            summaryTitle="Periksa isian buka kembali berikut"
+            submitting={busy}
+            onSubmit={requestReopen}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog ini. Status arsip tidak berubah."
+              >
+                {actionError}
+              </InlineAlert>
+            ) : null}
+            <FormField
+              id="detail-reopen-reason"
+              label="Alasan buka kembali"
+              required
+              helper="Contoh: dokumen legalitas sudah dilengkapi pemohon."
+              error={reopenError}
+            >
               <textarea
+                className="ui-textarea"
                 rows={3}
                 value={reopenReason}
-                onChange={(e) => setReopenReason(e.target.value)}
+                onChange={(e) => {
+                  setReopenReason(e.target.value);
+                  if (reopenError) setReopenError(null);
+                }}
                 placeholder="Contoh: dokumen legalitas sudah dilengkapi pemohon."
-                required
               />
-            </label>
-            {actionError ? (
-              <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
-                <span>{actionError}</span>
-              </div>
-            ) : null}
+            </FormField>
             <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setReopenOpen(false)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (busy) return;
+                  if (reopenReason.trim()) {
+                    setLeaveTarget("reopen");
+                    return;
+                  }
+                  setReopenOpen(false);
+                }}
               >
                 Batal
-              </button>
-              <button
-                type="submit"
-                className="modal-btn-primary"
-                disabled={busy}
-              >
-                {busy ? "Memproses…" : "Buka kembali"}
-              </button>
+              </Button>
+              <Button variant="primary" type="submit" loading={busy} pendingLabel="Memproses">
+                Lanjut konfirmasi
+              </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       ) : null}
 
       {/* ------------------------- Edit intake ------------------------- */}
-      {editOpen ? (
+      {editOpen && !pendingConfirm && leaveTarget !== "edit" ? (
         <Modal
           title={`Koreksi data surat ${item.displayNo}`}
-          subtitle="PATCH hanya berlaku untuk DRAFT atau ACTIVE di Tahap 1–2. Sertakan unitId agar submit berikutnya tidak gagal DRAFT_INCOMPLETE."
+          subtitle="Koreksi hanya berlaku untuk DRAFT atau ACTIVE di Tahap 1–2. Isi unit tujuan agar pengajuan berikutnya lengkap."
           eyebrow="Koreksi DBG"
           size="wide"
-          onClose={() => setEditOpen(false)}
+          closeOnBackdrop={false}
+          onClose={() => {
+            if (busy) return;
+            if (editReason.trim()) {
+              setLeaveTarget("edit");
+              return;
+            }
+            setEditOpen(false);
+          }}
         >
-          <form className="modal-form-grid" onSubmit={handleEditSave}>
+          <Form
+            className="modal-form-grid"
+            errors={editSummary}
+            summaryTitle="Periksa isian koreksi berikut"
+            submitting={busy}
+            onSubmit={requestEditSave}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog koreksi. Data surat tidak berubah."
+              >
+                {actionError}
+              </InlineAlert>
+            ) : null}
             <div className="modal-grid-2">
               <label className="modal-field">
                 <span>Nama pemohon</span>
@@ -2103,16 +2694,27 @@ export default function SubmissionDetailPage() {
                   }
                 />
               </label>
-              <label className="modal-field">
-                <span>Tanggal surat</span>
+              <FormField
+                id="detail-edit-letter-date"
+                label="Tanggal surat"
+                optional
+                error={editErrors.letterDate}
+              >
                 <input
+                  className="ui-input"
                   type="date"
                   value={editForm.letterDate || ""}
-                  onChange={(e) =>
-                    setEditForm((p) => ({ ...p, letterDate: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    setEditForm((p) => ({ ...p, letterDate: e.target.value }));
+                    if (editErrors.letterDate) {
+                      setEditErrors((prev) => ({ ...prev, letterDate: undefined }));
+                      setEditSummary((prev) =>
+                        prev.filter((item) => item.id !== "detail-edit-letter-date"),
+                      );
+                    }
+                  }}
                 />
-              </label>
+              </FormField>
               <label className="modal-field">
                 <span>Tanggal diterima</span>
                 <input
@@ -2190,150 +2792,241 @@ export default function SubmissionDetailPage() {
                 }
               />
             </label>
-            <label className="modal-field">
-              <span>
-                Alasan koreksi (wajib, dicatat sebagai catatan internal)
-              </span>
+            <FormField
+              id="detail-edit-reason"
+              label="Alasan koreksi"
+              required
+              helper="Wajib, dicatat sebagai catatan internal."
+              error={editErrors.reason}
+            >
               <textarea
+                className="ui-textarea"
                 rows={2}
                 value={editReason}
-                onChange={(e) => setEditReason(e.target.value)}
+                onChange={(e) => {
+                  setEditReason(e.target.value);
+                  if (editErrors.reason) {
+                    setEditErrors((prev) => ({ ...prev, reason: undefined }));
+                    setEditSummary((prev) =>
+                      prev.filter((item) => item.id !== "detail-edit-reason"),
+                    );
+                  }
+                }}
                 placeholder="Contoh: perbaikan nominal sesuai surat asal."
-                required
               />
-            </label>
-            {actionError ? (
-              <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
-                <span>{actionError}</span>
-              </div>
+            </FormField>
+            {editForm.requestedAmount ? (
+              <p className="detail-mini-note">
+                Nominal terbaca {formatRupiah(editForm.requestedAmount)}.
+              </p>
             ) : null}
             <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setEditOpen(false)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (busy) return;
+                  if (editReason.trim()) {
+                    setLeaveTarget("edit");
+                    return;
+                  }
+                  setEditOpen(false);
+                }}
               >
                 Batal
-              </button>
-              <button
-                type="submit"
-                className="modal-btn-primary"
-                disabled={busy}
-              >
-                {busy ? "Menyimpan…" : "Simpan koreksi"}
-              </button>
+              </Button>
+              <Button variant="primary" type="submit" loading={busy} pendingLabel="Menyimpan">
+                Lanjut konfirmasi
+              </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       ) : null}
 
       {/* ------------------------- Stage override ------------------------- */}
-      {overrideOpen ? (
+      {overrideOpen && !pendingConfirm && leaveTarget !== "override" ? (
         <Modal
-          title="Pindahkan tahap surat"
-          subtitle="Hanya Super Admin. Perpindahan manual tidak melewati mesin transisi, jadi periksa kelengkapan data sebelum memindahkan."
+          title={`Pindahkan tahap ${item.displayNo}`}
+          subtitle="Hanya Super Admin. Perpindahan manual tidak melewati mesin transisi."
           eyebrow="Super Admin"
           size="narrow"
-          onClose={() => setOverrideOpen(false)}
+          closeOnBackdrop={false}
+          onClose={() => {
+            if (busy) return;
+            if (overrideForm.reason.trim()) {
+              setLeaveTarget("override");
+              return;
+            }
+            setOverrideOpen(false);
+          }}
         >
-          <form className="modal-form-grid" onSubmit={handleOverride}>
-            <label className="modal-field">
-              <span>Tahap tujuan</span>
-              <select
-                value={overrideForm.stage}
-                onChange={(e) =>
-                  setOverrideForm((p) => ({ ...p, stage: e.target.value }))
-                }
-                required
+          <Form
+            errors={overrideSummary}
+            summaryTitle="Periksa isian pindah tahap berikut"
+            submitting={busy}
+            onSubmit={requestOverride}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog ini. Tahap berkas tidak berubah."
               >
-                {STAGES.map((stage) => (
-                  <option key={stage.code} value={stage.order}>
-                    Tahap {stage.order} — {stage.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="modal-field">
-              <span>Alasan (1–500 karakter)</span>
-              <textarea
-                rows={3}
-                value={overrideForm.reason}
-                onChange={(e) =>
-                  setOverrideForm((p) => ({ ...p, reason: e.target.value }))
-                }
-                maxLength={500}
+                {actionError}
+              </InlineAlert>
+            ) : null}
+            <FormField
+              id="detail-override-stage"
+              label="Tahap tujuan"
+              required
+              helper="Pilih tahap tujuan sebelum memindahkan."
+              error={overrideErrors.stage}
+            >
+              <PlaceholderSelect
+                value={overrideForm.stage}
+                onChange={(stage) => {
+                  setOverrideForm((p) => ({ ...p, stage }));
+                  if (overrideErrors.stage) {
+                    setOverrideErrors((prev) => ({ ...prev, stage: undefined }));
+                    setOverrideSummary((prev) =>
+                      prev.filter((item) => item.id !== "detail-override-stage"),
+                    );
+                  }
+                }}
+                placeholder="Pilih tahap tujuan"
+                options={STAGES.map((stage) => ({
+                  value: String(stage.order),
+                  label: `Tahap ${stage.order}, ${stage.name}`,
+                }))}
                 required
               />
-            </label>
-            {actionError ? (
-              <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
-                <span>{actionError}</span>
-              </div>
-            ) : null}
+            </FormField>
+            <FormField
+              id="detail-override-reason"
+              label="Alasan"
+              required
+              helper="1 sampai 500 karakter."
+              error={overrideErrors.reason}
+            >
+              <textarea
+                className="ui-textarea"
+                rows={3}
+                value={overrideForm.reason}
+                onChange={(e) => {
+                  setOverrideForm((p) => ({ ...p, reason: e.target.value }));
+                  if (overrideErrors.reason) {
+                    setOverrideErrors((prev) => ({ ...prev, reason: undefined }));
+                    setOverrideSummary((prev) =>
+                      prev.filter((item) => item.id !== "detail-override-reason"),
+                    );
+                  }
+                }}
+                maxLength={500}
+              />
+            </FormField>
             <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setOverrideOpen(false)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (busy) return;
+                  if (overrideForm.reason.trim()) {
+                    setLeaveTarget("override");
+                    return;
+                  }
+                  setOverrideOpen(false);
+                }}
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
                 type="submit"
-                className="modal-btn-primary"
-                disabled={busy}
+                loading={busy}
+                pendingLabel="Memindahkan"
               >
-                {busy ? "Memindahkan…" : "Pindahkan tahap"}
-              </button>
+                Lanjut konfirmasi
+              </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       ) : null}
 
-      {deleteOpen ? (
+      {deleteOpen && !pendingConfirm && leaveTarget !== "delete" ? (
         <Modal
-          title="Hapus surat"
+          title={`Hapus ${item.displayNo}`}
           subtitle="Hanya Super Admin. Surat disembunyikan dari portal, tetapi jejak audit tetap tersimpan."
           eyebrow="Super Admin"
           size="narrow"
-          onClose={() => setDeleteOpen(false)}
+          closeOnBackdrop={false}
+          onClose={() => {
+            if (busy) return;
+            if (deleteReason.trim()) {
+              setLeaveTarget("delete");
+              return;
+            }
+            setDeleteOpen(false);
+          }}
         >
-          <form className="modal-form-grid" onSubmit={handleDelete}>
-            <label className="modal-field">
-              <span>Alasan (1–500 karakter)</span>
+          <Form
+            errors={
+              deleteError
+                ? [{ id: "detail-delete-reason", message: deleteError }]
+                : []
+            }
+            summaryTitle="Periksa isian penghapusan berikut"
+            submitting={busy}
+            onSubmit={requestDelete}
+          >
+            {actionError ? (
+              <InlineAlert
+                tone="error"
+                title="Tindakan belum tersimpan"
+                recovery="Periksa koneksi, lalu coba lagi dari dialog ini. Surat tetap ada di portal."
+              >
+                {actionError}
+              </InlineAlert>
+            ) : null}
+            <FormField
+              id="detail-delete-reason"
+              label="Alasan penghapusan"
+              required
+              helper="1 sampai 500 karakter."
+              error={deleteError}
+            >
               <textarea
+                className="ui-textarea"
                 rows={3}
                 value={deleteReason}
-                onChange={(e) => setDeleteReason(e.target.value)}
+                onChange={(e) => {
+                  setDeleteReason(e.target.value);
+                  if (deleteError) setDeleteError(null);
+                }}
                 maxLength={500}
-                required
               />
-            </label>
-            {actionError ? (
-              <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
-                <span>{actionError}</span>
-              </div>
-            ) : null}
+            </FormField>
             <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setDeleteOpen(false)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (busy) return;
+                  if (deleteReason.trim()) {
+                    setLeaveTarget("delete");
+                    return;
+                  }
+                  setDeleteOpen(false);
+                }}
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="destructive"
                 type="submit"
-                className="modal-btn-primary"
-                disabled={busy}
+                loading={busy}
+                pendingLabel="Menghapus"
               >
-                {busy ? "Menghapus…" : "Hapus surat"}
-              </button>
+                Lanjut konfirmasi
+              </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       ) : null}
 
@@ -2380,8 +3073,60 @@ export default function SubmissionDetailPage() {
         </Modal>
       ) : null}
 
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title}
+        impact={pendingConfirm?.impact}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        tone={pendingConfirm?.tone}
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setPendingConfirm(null);
+        }}
+        onConfirm={() => pendingConfirm?.run?.()}
+      />
+
+      <ConfirmDialog
+        open={Boolean(leaveTarget)}
+        title="Tinggalkan isian yang belum disimpan?"
+        impact="Perubahan di dialog ini akan hilang jika Anda menutupnya sekarang."
+        confirmLabel="Tinggalkan isian"
+        cancelLabel="Tetap di dialog"
+        tone="destructive"
+        onCancel={() => setLeaveTarget(null)}
+        onConfirm={() => {
+          if (leaveTarget === "reject") {
+            setRejectOpen(false);
+            setRejectForm({ reasonCode: "", notes: "" });
+          }
+          if (leaveTarget === "reopen") {
+            setReopenOpen(false);
+            setReopenReason("");
+            setReopenError(null);
+          }
+          if (leaveTarget === "edit") {
+            setEditOpen(false);
+            setEditReason("");
+            setEditErrors({});
+            setEditSummary([]);
+          }
+          if (leaveTarget === "override") {
+            setOverrideOpen(false);
+            setOverrideForm({ stage: "", reason: "" });
+            setOverrideErrors({});
+            setOverrideSummary([]);
+          }
+          if (leaveTarget === "delete") {
+            setDeleteOpen(false);
+            setDeleteReason("");
+            setDeleteError(null);
+          }
+          setLeaveTarget(null);
+        }}
+      />
+
       {toast ? (
-        <div className="dash-toast" role="status">
+        <div className="ui-toast" role="status">
           {toast.message}
         </div>
       ) : null}
