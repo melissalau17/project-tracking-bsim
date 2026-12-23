@@ -54,13 +54,13 @@ export default function CatatSuratPage() {
     try {
       const list = await loadUnits();
       if (!list.length) {
-        setUnitsError('Belum ada unit aktif yang dikembalikan GET /api/v1/units.');
+        setUnitsError('Belum ada unit aktif.');
       }
     } catch (err) {
       setUnitsError(
         err?.statusCode === 401 || err?.statusCode === 403
-          ? 'Gagal memuat unit dari GET /api/v1/units (401/403). Silakan masuk dengan akun staf Admin/DBG.'
-          : err?.message || 'Gagal memuat daftar unit dari GET /api/v1/units.'
+          ? 'Gagal memuat unit. Masuk dengan akun staf Admin atau DBG.'
+          : err?.message || 'Gagal memuat daftar unit.'
       );
     } finally {
       setUnitsLoading(false);
@@ -253,23 +253,20 @@ export default function CatatSuratPage() {
 
   return (
     <main className="catat-page">
-      <header className="catat-header-row only-tablet-desktop-flex">
-        <h1 className="catat-title">Input Surat Masuk</h1>
-        <span className="access-pill only-tablet-desktop-inline-flex">
-          Akses: Admin BSIM (Tahap 1)
-        </span>
+      <header className="catat-header-row">
+        <h1 className="catat-title">Input surat masuk</h1>
+        <p className="catat-access">Admin BSIM, tahap 1</p>
       </header>
 
       <form className="catat-form-card" onSubmit={handleSubmit} noValidate>
-        <h2 className="catat-sec-heading only-desktop-block">
-          1. Informasi Surat dan Identitas Pemohon
+        <h2 className="catat-sec-heading">
+          1. Informasi surat dan identitas pemohon
         </h2>
 
         <div className="catat-row-2">
           <label className="catat-field">
             <span className="catat-label">
-              <span className="only-tablet-desktop-inline">Nama Pemohon / Lembaga *</span>
-              <span className="only-mobile-inline">Nama Pemohon atau Lembaga *</span>
+              Nama pemohon / lembaga *
             </span>
             <input
               type="text"
@@ -282,7 +279,7 @@ export default function CatatSuratPage() {
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">Email Pemohon *</span>
+            <span className="catat-label">Email pemohon *</span>
             <input
               type="email"
               className="catat-input"
@@ -296,7 +293,7 @@ export default function CatatSuratPage() {
 
         <div className="catat-row-2">
           <label className="catat-field">
-            <span className="catat-label">No. Telepon Pemohon *</span>
+            <span className="catat-label">No. telepon pemohon *</span>
             <input
               type="tel"
               className="catat-input"
@@ -307,7 +304,7 @@ export default function CatatSuratPage() {
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">Unit Tujuan *</span>
+            <span className="catat-label">Unit tujuan *</span>
             <div className="catat-select-wrap">
               <select
                 className="catat-input"
@@ -317,7 +314,7 @@ export default function CatatSuratPage() {
                 required
               >
                 <option value="">
-                  {unitsLoading ? 'Memuat unit dari GET /api/v1/units…' : '— Pilih unit CAG / CRG —'}
+                  {unitsLoading ? 'Memuat unit…' : 'Pilih unit CAG / CRG'}
                 </option>
                 {units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
@@ -325,39 +322,22 @@ export default function CatatSuratPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
+              <ChevronDown
+                size={16}
+                className="catat-select-chevron"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             </div>
             {unitsError ? (
-              <span
-                role="status"
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  fontSize: 11.5,
-                  color: '#b45309',
-                  marginTop: 4
-                }}
-              >
+              <span className="catat-unit-error" role="status">
                 <span>{unitsError}</span>
                 <button
                   type="button"
+                  className="catat-unit-retry"
                   onClick={fetchUnitsList}
-                  style={{
-                    border: '1px solid #d97706',
-                    background: '#fffbeb',
-                    color: '#b45309',
-                    borderRadius: 6,
-                    padding: '2px 8px',
-                    fontSize: 11,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap'
-                  }}
                 >
-                  Muat Ulang
+                  Muat ulang
                 </button>
               </span>
             ) : null}
@@ -365,7 +345,7 @@ export default function CatatSuratPage() {
         </div>
 
         <label className="catat-field">
-          <span className="catat-label">Alamat Pemohon</span>
+          <span className="catat-label">Alamat pemohon</span>
           <textarea
             className="catat-input catat-textarea"
             value={form.applicantAddress}
@@ -377,7 +357,7 @@ export default function CatatSuratPage() {
 
         <div className="catat-row-3">
           <label className="catat-field catat-row-3-first">
-            <span className="catat-label">Nomor Surat Asal *</span>
+            <span className="catat-label">Nomor surat asal *</span>
             <input
               type="text"
               className="catat-input"
@@ -388,7 +368,7 @@ export default function CatatSuratPage() {
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">Tanggal Surat</span>
+            <span className="catat-label">Tanggal surat</span>
             <input
               type="date"
               className="catat-input"
@@ -398,7 +378,7 @@ export default function CatatSuratPage() {
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">Tanggal Diterima *</span>
+            <span className="catat-label">Tanggal diterima *</span>
             <input
               type="date"
               className="catat-input"
@@ -410,7 +390,7 @@ export default function CatatSuratPage() {
 
         <div className="catat-row-2">
           <label className="catat-field">
-            <span className="catat-label">Diterima Melalui *</span>
+            <span className="catat-label">Diterima melalui *</span>
             <div className="catat-select-wrap">
               <select
                 className="catat-input"
@@ -423,12 +403,17 @@ export default function CatatSuratPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
+              <ChevronDown
+                size={16}
+                className="catat-select-chevron"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             </div>
           </label>
 
           <label className="catat-field">
-            <span className="catat-label">Nama Referensi</span>
+            <span className="catat-label">Nama referensi</span>
             <input
               type="text"
               className="catat-input"
@@ -439,13 +424,13 @@ export default function CatatSuratPage() {
           </label>
         </div>
 
-        <h2 className="catat-sec-heading only-desktop-block">
-          2. Keperluan Bantuan &amp; Perkiraan Nominal
+        <h2 className="catat-sec-heading">
+          2. Keperluan bantuan dan perkiraan nominal
         </h2>
 
         <div className="catat-row-program">
           <label className="catat-field">
-            <span className="catat-label">Perihal Permohonan Bantuan *</span>
+            <span className="catat-label">Perihal permohonan bantuan *</span>
             <input
               type="text"
               className="catat-input"
@@ -458,8 +443,7 @@ export default function CatatSuratPage() {
 
           <label className="catat-field">
             <span className="catat-label">
-              <span className="only-tablet-desktop-inline">Nominal Diajukan (Rp) *</span>
-              <span className="only-mobile-inline">Perkiraan Nominal (Rp) *</span>
+              Nominal diajukan (Rp) *
             </span>
             <input
               type="number"
@@ -473,8 +457,8 @@ export default function CatatSuratPage() {
           </label>
         </div>
 
-        <h2 className="catat-sec-heading only-desktop-block">
-          3. Unggah Dokumen (opsional)
+        <h2 className="catat-sec-heading">
+          3. Unggah dokumen (opsional)
         </h2>
 
         <div className="catat-field">
@@ -581,7 +565,12 @@ export default function CatatSuratPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
+                <ChevronDown
+                  size={16}
+                  className="catat-select-chevron"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </div>
             </label>
             <label className="catat-field">
@@ -616,25 +605,25 @@ export default function CatatSuratPage() {
             onClick={handleSaveDraft}
             disabled={busy}
           >
-            {busy ? 'Memproses…' : 'Simpan Draft'}
+            {busy ? 'Memproses…' : 'Simpan draft'}
           </button>
 
           <button type="submit" className="catat-btn-primary" disabled={busy || !canCreate}>
-            {busy ? 'Menyimpan…' : 'Simpan & Kirim ke Tim DBG'}
+            {busy ? 'Menyimpan…' : 'Simpan & kirim ke Tim DBG'}
           </button>
 
           <Link to="/dashboard" className="catat-btn-outline only-mobile-inline-flex">
-            Batal &amp; Kembali ke Beranda
+            Batal &amp; kembali ke beranda
           </Link>
         </div>
       </form>
 
       <footer className="dash-footer only-desktop-flex">
-        <div>Portal Penyaluran HCD &nbsp;|&nbsp; BSI Maslahat</div>
+        <div>Portal penyaluran HCD | BSI Maslahat</div>
       </footer>
 
       {toastMsg ? (
-        <div className="dash-toast" role="status">
+        <div className="ui-toast" role="status">
           {toastMsg}
         </div>
       ) : null}

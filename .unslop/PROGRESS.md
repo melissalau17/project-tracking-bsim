@@ -21,7 +21,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css`
 - [x] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css`
 - [x] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`
-- [ ] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css`
+- [x] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css`
 - [ ] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`
 - [ ] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`
 - [ ] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/asesmen.css`
