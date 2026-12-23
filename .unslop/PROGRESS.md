@@ -32,7 +32,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Notifikasi — `src/pages/NotifikasiPage.jsx`
 - [x] Profil — `src/pages/ProfilPage.jsx`
 - [x] User management — `src/pages/UserManagementPage.jsx`, `src/styles/users.css`
-- [ ] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
+- [x] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
 - [ ] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css`
 - [ ] Notification delivery — `src/pages/NotificationDeliveryPage.jsx`
 - [ ] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css`
