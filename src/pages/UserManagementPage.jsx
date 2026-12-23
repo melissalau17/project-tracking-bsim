@@ -44,9 +44,9 @@ function mapStaffUser(user, unitsById) {
     unitLabel: unitLabel(unit, roleCodes),
     status: isLeave ? "Cuti" : user.isActive ? "Aktif" : "Nonaktif",
     statusNote: isLeave
-      ? `Cuti s.d. ${user.leaveUntil || "-"}`
-      : `${roleText} • ${unit ? unit.code : unitLabel(null, roleCodes)}`,
-    tabletLabel: `${user.fullName} (${roleText}) - ${user.email}`,
+      ? `Cuti sampai ${user.leaveUntil || "-"}`
+      : `${roleText}, ${unit ? unit.code : unitLabel(null, roleCodes)}`,
+    tabletLabel: `${user.fullName}, ${roleText}, ${user.email}`,
     tabletBadge: isLeave ? "Cuti" : "Aktif",
     tone: isLeave ? "leave" : primaryRole.includes("DBG") ? "dbg" : "normal",
   };
@@ -172,6 +172,8 @@ export default function UserManagementPage() {
   const totalAccounts = users.length;
   const leaveCount = users.filter((user) => user.tone === "leave").length;
   const activeCount = users.filter((user) => user.status === "Aktif").length;
+  const picMax = settings?.picMaxActiveAssignments || 6;
+  const picWarn = settings?.picWarningThreshold || 5;
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
@@ -348,7 +350,7 @@ export default function UserManagementPage() {
         },
         activeUser.name,
       );
-      showToast("Batas PIC (Maks. 6 berkas) disimpan.");
+      showToast(`Batas PIC ${picMax} berkas disimpan.`);
     } catch (err) {
       showToast(
         err?.message ||
@@ -361,39 +363,29 @@ export default function UserManagementPage() {
     <main className="users-page">
       <div className="users-top-back only-tablet-desktop-block">
         <Link to="/dashboard" className="users-back-pill">
-          <ArrowLeft size={16}  strokeWidth={1.5}/>
-          <span>Kembali ke Dashboard</span>
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+          <span>Kembali ke dashboard</span>
         </Link>
+        <span className="users-access">Admin BSIM dan Super Admin</span>
       </div>
 
       <header className="users-header">
-        <div>
-          <h1 className="users-title">
-            <span className="only-desktop-inline">
-              Manajemen User, RBAC &amp; Setup SLA Awal
-            </span>
-            <span className="only-tablet-inline">
-              Pengguna, Hak Akses Peran &amp; Batas PIC
-            </span>
-            <span className="only-mobile-inline">
-              Pengguna, Hak Akses &amp; Batas PIC
-            </span>
-          </h1>
-          <p className="users-subtitle only-desktop-block">
-            Akun staf disimpan di server. Unit dipilih di sini agar DBG, Asmen,
-            dan PIC langsung melihat unit kerjanya saat login pertama. Kata
-            sandi awal memakai nama email plus 3-5 karakter acak.
+        <div className="users-title-block">
+          <h1 className="users-title">Manajemen user</h1>
+          <p className="users-subtitle">
+            Akun staf disimpan di server. DBG, Asmen, dan PIC memilih unit kerja
+            saat akun dibuat.
           </p>
+          <p className="users-access only-mobile-block">Admin BSIM dan Super Admin</p>
         </div>
 
         <button
           type="button"
-          className="users-add-btn only-tablet-desktop-inline-flex"
+          className="users-add-btn"
           onClick={openCreateModal}
         >
-          <Plus size={16}  strokeWidth={1.5}/>
-          <span className="only-desktop-inline">Tambah User Baru</span>
-          <span className="only-tablet-inline">Tambah User</span>
+          <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+          <span>Tambah user</span>
         </button>
       </header>
 
@@ -405,57 +397,57 @@ export default function UserManagementPage() {
 
       <section className="users-mob-intro only-mobile-block">
         <div className="users-mob-intro-title">
-          {totalAccounts} Akun ({activeCount} Aktif / {leaveCount} Cuti)
+          {totalAccounts} akun, {activeCount} aktif, {leaveCount} cuti
         </div>
         <p className="users-mob-intro-desc">
           Unit diatur saat akun dibuat. DBG, Asmen, dan PIC wajib punya unit
-          CAG atau CRG. Nomor rekening penuh khusus Tim DBG pada tahap 10.
+          CAG atau CRG. Nomor rekening penuh hanya untuk Tim DBG pada tahap 10.
         </p>
       </section>
 
       <section
         className="users-kpi-desktop only-desktop-grid"
-        aria-label="Ringkasan Akun & Batas PIC"
+        aria-label="Ringkasan akun dan batas PIC"
       >
         <article className="users-kpi-card">
-          <div className="users-kpi-label">AKUN TERDAFTAR</div>
-          <div className="users-kpi-val">{totalAccounts} Akun Staff</div>
-          <div className="users-kpi-foot">Data langsung dari GET /users</div>
+          <div className="users-kpi-label">Akun terdaftar</div>
+          <div className="users-kpi-val is-teal">{totalAccounts}</div>
+          <div className="users-kpi-foot">Daftar akun dari server</div>
         </article>
         <article className="users-kpi-card">
-          <div className="users-kpi-label">STATUS KEHADIRAN</div>
-          <div className="users-kpi-val is-amber">
-            {activeCount} Aktif / {leaveCount} Cuti
+          <div className="users-kpi-label">Status kehadiran</div>
+          <div className={`users-kpi-val ${leaveCount > 0 ? "is-amber" : ""}`}>
+            {activeCount} aktif, {leaveCount} cuti
           </div>
           <div className="users-kpi-foot">Status cuti disimpan di server</div>
         </article>
         <article className="users-kpi-card">
-          <div className="users-kpi-label">MAX WORKLOAD PIC</div>
-          <div className="users-kpi-val is-teal">6 Berkas / PIC</div>
+          <div className="users-kpi-label">Batas PIC</div>
+          <div className="users-kpi-val">{picMax} berkas per PIC</div>
           <div className="users-kpi-foot">
-            Peringatan kuning muncul saat beban &gt;= 5 berkas
+            Peringatan muncul saat beban {picWarn} berkas atau lebih
           </div>
         </article>
         <article className="users-kpi-card">
-          <div className="users-kpi-label">AKSES REKENING PENUH</div>
-          <div className="users-kpi-val is-teal">Hanya Tim DBG (T10)</div>
+          <div className="users-kpi-label">Akses rekening penuh</div>
+          <div className="users-kpi-val">Hanya Tim DBG, tahap 10</div>
           <div className="users-kpi-foot">
-            Peran lain melihat format tersamar (**** 8821)
+            Peran lain melihat rekening tersamar
           </div>
         </article>
       </section>
 
       <section className="users-kpi-tablet only-tablet-grid">
         <article className="users-kpi-card">
-          <div className="users-kpi-label">AKUN AKTIF &amp; CUTI</div>
+          <div className="users-kpi-label">Akun aktif dan cuti</div>
           <div className="users-kpi-val">
-            {activeCount} Aktif / {leaveCount} Cuti (Total {totalAccounts})
+            {activeCount} aktif, {leaveCount} cuti, total {totalAccounts}
           </div>
         </article>
         <article className="users-kpi-card">
-          <div className="users-kpi-label">BATAS PIC &amp; AKSES REKENING</div>
-          <div className="users-kpi-val is-teal">
-            Maks 6 Berkas | Rekening: Tim DBG (T10)
+          <div className="users-kpi-label">Batas PIC dan akses rekening</div>
+          <div className="users-kpi-val">
+            Maks {picMax} berkas, rekening Tim DBG tahap 10
           </div>
         </article>
       </section>
@@ -463,30 +455,23 @@ export default function UserManagementPage() {
       <div className="users-main-grid">
         <section
           className="users-list-section"
-          aria-label="Daftar Akun Pengguna Portal"
+          aria-label="Daftar akun pengguna portal"
         >
-          <div className="users-list-head only-tablet-desktop-flex">
-            <h2 className="users-card-title">
-              <span className="only-desktop-inline">
-                Daftar Akun Pengguna Portal
-              </span>
-              <span className="only-tablet-inline">
-                Daftar Akun Staf Portal HCD
-              </span>
-            </h2>
-            <span className="users-list-count only-desktop-inline">
-              {filteredUsers.length} dari {totalAccounts} akun ditampilkan
+          <div className="users-list-head">
+            <h2 className="users-card-title">Daftar akun pengguna</h2>
+            <span className="users-list-count">
+              {filteredUsers.length} dari {totalAccounts} akun
             </span>
           </div>
 
           <div className="users-search-wrap">
-            <Search size={16} className="users-search-icon"  strokeWidth={1.5}/>
+            <Search size={16} className="users-search-icon" strokeWidth={1.5} />
             <input
               type="search"
               className="users-search-input"
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Cari nama staf, email, peran, atau unit..."
+              placeholder="Cari nama, email, peran, atau unit"
               aria-label="Cari akun pengguna"
             />
           </div>
@@ -507,8 +492,7 @@ export default function UserManagementPage() {
                   <div className="user-row-info only-desktop-block">
                     <div className="user-row-name">{user.name}</div>
                     <div className="user-row-meta">
-                      {user.email} &nbsp;|&nbsp; {user.role} &nbsp;|&nbsp;{" "}
-                      {user.unitLabel}
+                      {user.email}, {user.role}, {user.unitLabel}
                     </div>
                   </div>
 
@@ -518,7 +502,7 @@ export default function UserManagementPage() {
 
                   <div className="user-row-info only-mobile-block">
                     <div className="user-row-name">
-                      {user.shortName} ({user.role})
+                      {user.shortName}, {user.role}
                     </div>
                     <div className={`user-row-mob-sub is-${user.tone}`}>
                       {user.statusNote}
@@ -542,7 +526,7 @@ export default function UserManagementPage() {
           aria-label="Penugasan peran dan unit"
         >
           <div className="users-rbac-head">
-            <h2 className="users-card-title">Penugasan Peran &amp; Unit</h2>
+            <h2 className="users-card-title">Penugasan peran dan unit</h2>
             <span className="users-audit-pill">
               Data peran dan unit dari server
             </span>
@@ -580,10 +564,11 @@ export default function UserManagementPage() {
               <select
                 value={selectedRoleId}
                 onChange={(e) => handleRoleSwitch(e.target.value)}
+                aria-label="Pilih peran"
               >
                 {apiRoles.map((role) => (
                   <option key={role.id} value={role.id}>
-                    {role.code} — {role.name}
+                    {roleLabel(role.code)}
                   </option>
                 ))}
               </select>
@@ -604,11 +589,11 @@ export default function UserManagementPage() {
           <div className="users-rbac-footer">
             <div>
               <div className="users-rbac-foot-title">
-                Konfigurasi SLA Per Tahap &amp; Batas PIC
+                Konfigurasi SLA per tahap dan batas PIC
               </div>
               <p className="users-rbac-foot-desc">
-                Per tahap (T1-T10) diset di konfigurasi SLA. Batas beban: 6
-                berkas/PIC.
+                Target tahap 1 sampai 10 diatur di konfigurasi SLA. Batas beban
+                {` ${picMax} `}berkas per PIC.
               </p>
             </div>
             <button
@@ -616,25 +601,22 @@ export default function UserManagementPage() {
               className="users-save-btn"
               onClick={handleSaveRbac}
             >
-              Simpan Batas PIC
+              Simpan batas PIC
             </button>
           </div>
         </section>
       </div>
 
       <section
-        className="users-sla-setup-grid only-tablet-desktop-grid"
-        aria-label="Setup SLA dan Kalender Libur"
+        className="users-sla-setup-grid"
+        aria-label="Setup SLA dan kalender libur"
       >
         <div className="users-sla-card">
           <div className="users-sla-head">
             <div>
-              <h2 className="users-card-title">
-                Konfigurasi Target SLA 10 Tahap
-              </h2>
+              <h2 className="users-card-title">Target SLA 10 tahap</h2>
               <p className="users-sla-sub">
-                Kontrak BE PUT /api/v1/sla-configs • Rentang 1-365 hari kerja
-                (seed awal: 1 hr)
+                Rentang 1 sampai 365 hari kerja. Nilai awal 1 hari.
               </p>
             </div>
             <button
@@ -654,9 +636,9 @@ export default function UserManagementPage() {
               (half, colIdx) => (
                 <div key={colIdx} className="sla-config-table">
                   <div className="sla-config-hdr">
-                    <span>{colIdx === 0 ? "TAHAP (1-5)" : "TAHAP (6-10)"}</span>
-                    <span>TARGET</span>
-                    <span>WARN</span>
+                    <span>{colIdx === 0 ? "Tahap 1 sampai 5" : "Tahap 6 sampai 10"}</span>
+                    <span>Target</span>
+                    <span>Peringatan</span>
                   </div>
                   {half.map((cfg) => (
                     <div key={cfg.stage} className="sla-config-row">
@@ -693,7 +675,7 @@ export default function UserManagementPage() {
                           );
                         }}
                         className="sla-cfg-input"
-                        aria-label={`Warn hari tahap ${cfg.stage}`}
+                        aria-label={`Peringatan hari tahap ${cfg.stage}`}
                       />
                     </div>
                   ))}
@@ -702,46 +684,37 @@ export default function UserManagementPage() {
             )}
           </div>
           <p className="sla-cfg-foot">
-            Jam SLA dihitung per hari kerja (WIB +07:00). Ditolak, Ditunda
-            Direksi, &amp; Handoff FSG menghentikan jam otomatis.
+            Jam SLA dihitung per hari kerja, WIB. Ditolak, ditunda direksi, dan
+            handoff FSG menghentikan jam otomatis.
           </p>
         </div>
 
         <div className="users-sla-card">
           <div className="users-sla-head">
-            <h2 className="users-card-title">
-              Kalender Libur (holiday_calendars)
-            </h2>
+            <h2 className="users-card-title">Kalender libur</h2>
             <button
               type="button"
               className="users-hol-add-btn"
               onClick={() => setHolidayModalOpen(true)}
             >
-              + Tambah
+              Tambah
             </button>
           </div>
           <div className="holidays-list">
             {holidays.map((hol) => (
               <div key={hol.id} className="holiday-row">
                 <strong>{hol.date}</strong>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="holiday-row-actions">
                   <span>{hol.label}</span>
                   <button
                     type="button"
+                    className="holiday-delete-btn"
                     onClick={() =>
                       deleteHoliday(
                         hol.holidayDate || hol.date,
                         activeUser.name,
                       )
                     }
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      color: "#dc2626",
-                      fontSize: 11,
-                      fontWeight: 500,
-                      cursor: "pointer",
-                    }}
                     title="Hapus hari libur"
                   >
                     Hapus
@@ -751,8 +724,7 @@ export default function UserManagementPage() {
             ))}
           </div>
           <div className="holiday-note">
-            Sabtu, Minggu &amp; tanggal terdaftar dilewati otomatis oleh cron
-            job SLA. DB UTC dikonversi ke WIB (+07:00) di API.
+            Sabtu, Minggu, dan tanggal terdaftar dilewati saat menghitung SLA.
           </div>
         </div>
       </section>
@@ -766,14 +738,14 @@ export default function UserManagementPage() {
         >
           <div className="modal-card">
             <div className="modal-head">
-              <h2 id="hol-title">Tambah Tanggal Libur</h2>
+              <h2 id="hol-title">Tambah tanggal libur</h2>
               <button
                 type="button"
                 className="popover-close"
                 onClick={() => setHolidayModalOpen(false)}
                 aria-label="Tutup"
               >
-                <X size={16}  strokeWidth={1.5}/>
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <form
@@ -784,7 +756,7 @@ export default function UserManagementPage() {
                 setHolidayModalOpen(false);
                 setNewHolDate("");
                 setNewHolLabel("");
-                showToast("Tanggal libur ditambahkan ke holiday_calendars.");
+                showToast("Tanggal libur ditambahkan.");
               }}
             >
               <label className="modal-field">
@@ -798,7 +770,7 @@ export default function UserManagementPage() {
                 />
               </label>
               <label className="modal-field">
-                <span>Keterangan Hari Libur</span>
+                <span>Keterangan hari libur</span>
                 <input
                   type="text"
                   value={newHolLabel}
@@ -816,7 +788,7 @@ export default function UserManagementPage() {
                   Batal
                 </button>
                 <button type="submit" className="modal-btn-primary">
-                  Simpan Tanggal
+                  Simpan tanggal
                 </button>
               </div>
             </form>
@@ -824,34 +796,22 @@ export default function UserManagementPage() {
         </div>
       ) : null}
 
-      <section className="users-tablet-rbac only-tablet-flex">
-        <h2 className="users-card-title">Penugasan Peran &amp; Unit</h2>
+      <section className="users-tablet-rbac">
+        <h2 className="users-card-title">Penugasan peran dan unit</h2>
         {users.map((user) => (
           <div key={user.id} className="tablet-rbac-row">
             <span>
-              {user.name} · {user.role}
+              {user.name}, {user.role}
             </span>
-            <span className="is-teal">{user.unitLabel}</span>
+            <span>{user.unitLabel}</span>
           </div>
         ))}
       </section>
 
-      <button
-        type="button"
-        className="users-add-btn users-btn-full only-mobile-inline-flex"
-        onClick={openCreateModal}
-      >
-        <Plus size={16}  strokeWidth={1.5}/>
-        <span>Tambah User &amp; Atur Role (RBAC)</span>
-      </button>
-
       <footer className="dash-footer only-desktop-flex">
-        <div>
-          Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat &nbsp;|&nbsp;
-          Data akun dari server
-        </div>
+        <div>Portal penyaluran HCD, BSI Maslahat, data akun dari server</div>
         <Link to="/portal-publik" className="dash-footer-link">
-          Buka Lacak Status Pemohon (Publik)
+          Buka lacak status pemohon
         </Link>
       </footer>
 
@@ -864,14 +824,14 @@ export default function UserManagementPage() {
         >
           <div className="modal-card">
             <div className="modal-head">
-              <h2 id="add-usr-title">Tambah User &amp; Atur Role (RBAC)</h2>
+              <h2 id="add-usr-title">Tambah user dan atur peran</h2>
               <button
                 type="button"
                 className="popover-close"
                 onClick={() => setAddModalOpen(false)}
                 aria-label="Tutup"
               >
-                <X size={16}  strokeWidth={1.5}/>
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             {createdAccount ? (
@@ -898,7 +858,7 @@ export default function UserManagementPage() {
             ) : (
               <form onSubmit={handleAddUser} className="modal-form-grid">
                 <label className="modal-field">
-                  <span>Nama Lengkap Staf</span>
+                  <span>Nama lengkap staf</span>
                   <input
                     type="text"
                     value={newName}
@@ -908,7 +868,7 @@ export default function UserManagementPage() {
                   />
                 </label>
                 <label className="modal-field">
-                  <span>Email Kantor</span>
+                  <span>Email kantor</span>
                   <input
                     type="email"
                     value={newEmail}
@@ -937,7 +897,7 @@ export default function UserManagementPage() {
                   >
                     {apiRoles.map((role) => (
                       <option key={role.id} value={role.id}>
-                        {roleLabel(role.code)} ({role.code})
+                        {roleLabel(role.code)}
                       </option>
                     ))}
                   </select>
@@ -951,7 +911,7 @@ export default function UserManagementPage() {
                     disabled={!createNeedsUnit}
                   >
                     <option value="">
-                      {createNeedsUnit ? "— pilih unit —" : "Lintas unit"}
+                      {createNeedsUnit ? "Pilih unit" : "Lintas unit"}
                     </option>
                     {units.map((unit) => (
                       <option key={unit.id} value={unit.id}>
@@ -984,7 +944,7 @@ export default function UserManagementPage() {
                   </div>
                 </label>
                 <label className="modal-field">
-                  <span>Status Kehadiran</span>
+                  <span>Status kehadiran</span>
                   <select
                     value={newStatus}
                     onChange={(e) => setNewStatus(e.target.value)}
@@ -1002,7 +962,7 @@ export default function UserManagementPage() {
                     Batal
                   </button>
                   <button type="submit" className="modal-btn-primary">
-                    Simpan Akun Baru
+                    Simpan akun baru
                   </button>
                 </div>
               </form>
@@ -1027,11 +987,11 @@ export default function UserManagementPage() {
                 onClick={() => setEditingUser(null)}
                 aria-label="Tutup"
               >
-                <X size={16}  strokeWidth={1.5}/>
+                <X size={16} strokeWidth={1.5} />
               </button>
             </div>
             <p className="modal-desc">
-              {editingUser.email} • {editingUser.role} • {editingUser.unitLabel}
+              {editingUser.email}, {editingUser.role}, {editingUser.unitLabel}
             </p>
             <div className="modal-form-grid">
               <label className="modal-field">
@@ -1047,7 +1007,7 @@ export default function UserManagementPage() {
                 >
                   {apiRoles.map((role) => (
                     <option key={role.id} value={role.id}>
-                      {roleLabel(role.code)} ({role.code})
+                      {roleLabel(role.code)}
                     </option>
                   ))}
                 </select>
@@ -1060,7 +1020,7 @@ export default function UserManagementPage() {
                   disabled={!editNeedsUnit}
                 >
                   <option value="">
-                    {editNeedsUnit ? "— pilih unit —" : "Lintas unit"}
+                    {editNeedsUnit ? "Pilih unit" : "Lintas unit"}
                   </option>
                   {units.map((unit) => (
                     <option key={unit.id} value={unit.id}>
@@ -1089,15 +1049,15 @@ export default function UserManagementPage() {
                 onClick={() => handleToggleUserStatus(editingUser)}
               >
                 {editingUser.tone === "leave"
-                  ? "Aktifkan Kembali Akun"
-                  : "Tandai Cuti & Alihkan Tugas"}
+                  ? "Aktifkan kembali akun"
+                  : "Tandai cuti dan alihkan tugas"}
               </button>
               <button
                 type="button"
                 className="modal-btn-primary"
                 onClick={handleSaveAssignment}
               >
-                Simpan Peran &amp; Unit
+                Simpan peran dan unit
               </button>
             </div>
           </div>
@@ -1105,7 +1065,7 @@ export default function UserManagementPage() {
       ) : null}
 
       {toastMsg ? (
-        <div className="dash-toast" role="status">
+        <div className="ui-toast" role="status">
           {toastMsg}
         </div>
       ) : null}
