@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, LogIn } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+// import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, LogIn } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import '../styles/login.css';
@@ -18,7 +19,8 @@ import '../styles/login.css';
  */
 export default function SignedOutPage() {
   const navigate = useNavigate();
-  const { login, loginWithSSO, continueAsGuest } = useAuth();
+  const { login } = useAuth();
+  // const { login, loginWithSSO, continueAsGuest } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,25 +51,25 @@ export default function SignedOutPage() {
     }
   }
 
-  async function handleSSO() {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await loginWithSSO();
-      if (!res) {
-        setError('Microsoft 365 SSO tidak tersedia saat autentikasi dinonaktifkan.');
-      }
-    } catch (err) {
-      setError(err?.message || 'Gagal memulai Microsoft 365 SSO.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  // async function handleSSO() {
+  //   setBusy(true);
+  //   setError(null);
+  //   try {
+  //     const res = await loginWithSSO();
+  //     if (!res) {
+  //       setError('Microsoft 365 SSO tidak tersedia saat autentikasi dinonaktifkan.');
+  //     }
+  //   } catch (err) {
+  //     setError(err?.message || 'Gagal memulai Microsoft 365 SSO.');
+  //   } finally {
+  //     setBusy(false);
+  //   }
+  // }
 
-  function handleGuest() {
-    continueAsGuest();
-    navigate('/dashboard', { replace: true });
-  }
+  // function handleGuest() {
+  //   continueAsGuest();
+  //   navigate('/dashboard', { replace: true });
+  // }
 
   return (
     <main className="login-page auth-layout">
@@ -107,8 +109,7 @@ export default function SignedOutPage() {
             <BrandLogo />
             <h1 className="form-title">Anda telah keluar</h1>
             <p className="form-subtitle">
-              Sesi Anda di Portal Penyaluran HCD sudah berakhir. Masuk kembali dengan akun kantor
-              atau lanjutkan sebagai staf QA.
+              Sesi Anda di Portal Penyaluran HCD sudah berakhir. Masuk kembali dengan akun kantor.
             </p>
           </header>
 
@@ -192,6 +193,7 @@ export default function SignedOutPage() {
               </div>
             ) : null}
 
+            {/* Hidden for now: SSO and QA guest entry stay in the file.
             <div className="sso-divider" aria-hidden="true">
               <span>atau</span>
             </div>
@@ -214,6 +216,7 @@ export default function SignedOutPage() {
               <LogIn size={17} />
               <span>Masuk sebagai Staf HCD</span>
             </button>
+            */}
           </form>
         </div>
       </section>
