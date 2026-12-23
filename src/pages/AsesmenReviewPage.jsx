@@ -68,7 +68,7 @@ export default function AsesmenReviewPage() {
       if (chipFilter === 'rejected' && row.recordStatus !== 'REJECTED') return false;
       if (chipFilter === 'overdue' && row.slaStatus !== 'overdue') return false;
       if (!q) return true;
-      const hay = `${row.displayNo} ${row.applicantName} ${row.picName || ''} ${row.subject}`;
+      const hay = `${row.displayNo} ${row.disbursementNo || ''} ${row.applicantName} ${row.picName || ''} ${row.subject}`;
       return hay.toLowerCase().includes(q);
     });
   }, [rows, search, chipFilter]);
@@ -106,7 +106,7 @@ export default function AsesmenReviewPage() {
         if (note.trim()) {
           await addNote(actionRow.id, `PIC menerima penugasan: ${note.trim()}`);
         }
-        showToast(`${actionRow.displayNo} diterima PIC. Surat masuk Tahap 5 (Asesmen) tanpa skor.`);
+        showToast(`${actionRow.displayNo} diterima PIC. Surat masuk tahap 5, asesmen, tanpa skor.`);
         setActionRow(null);
         return;
       }
@@ -126,7 +126,7 @@ export default function AsesmenReviewPage() {
         if (note.trim()) {
           await addNote(actionRow.id, `Hasil asesmen PIC: ${note.trim()}`);
         }
-        showToast(`${actionRow.displayNo} dikirim ke Review Asmen (Tahap 6) dengan skor ${numericScore}.`);
+        showToast(`${actionRow.displayNo} dikirim ke review asmen, tahap 6, dengan skor ${numericScore}.`);
         setActionRow(null);
         return;
       }
@@ -137,7 +137,7 @@ export default function AsesmenReviewPage() {
         if (note.trim()) {
           await addNote(actionRow.id, `Diteruskan ke Direksi: ${note.trim()}`);
         }
-        showToast(`${actionRow.displayNo} diteruskan ke Direksi (Tahap 8).`);
+        showToast(`${actionRow.displayNo} diteruskan ke direksi, tahap 8.`);
         setActionRow(null);
         return;
       }
@@ -168,9 +168,9 @@ export default function AsesmenReviewPage() {
       }
       showToast(
         decision === 'APPROVED'
-          ? `${actionRow.displayNo} disetujui dan diteruskan ke Review Risiko DBG (Tahap 7).`
+          ? `${actionRow.displayNo} disetujui dan diteruskan ke review risiko DBG, tahap 7.`
           : decision === 'REVISION'
-          ? `${actionRow.displayNo} dikembalikan ke PIC untuk revisi (Tahap 5).`
+          ? `${actionRow.displayNo} dikembalikan ke PIC untuk revisi, tahap 5.`
           : `${actionRow.displayNo} ditolak dan diarsipkan.`
       );
       setActionRow(null);
@@ -185,7 +185,7 @@ export default function AsesmenReviewPage() {
     setSaving(true);
     try {
       await reopenApplication(row.id, 'Dokumen dilengkapi oleh pemohon.');
-      showToast(`${row.displayNo} dibuka kembali ke Tahap 5 (Asesmen PIC).`);
+      showToast(`${row.displayNo} dibuka kembali ke tahap 5, asesmen PIC.`);
     } catch (err) {
       showToast(err?.message || 'Gagal membuka kembali berkas.', 'error');
     } finally {
@@ -197,17 +197,17 @@ export default function AsesmenReviewPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard Penyaluran
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <span className="ops-access-pill">Akses: PIC (T4–T5) &amp; Asmen Unit (T6)</span>
+        <span className="ops-access-pill">PIC asesmen dan asmen unit, tahap 4–6</span>
       </div>
 
       <div className="ops-title-block">
-        <h1 className="ops-title">Asesmen PIC (Tahap 4–5) &amp; Review Asmen (Tahap 6)</h1>
+        <h1 className="ops-title">Antrean asesmen dan review</h1>
         <p className="ops-subtitle">
-          PIC menerima penugasan tanpa skor pada Tahap 4, mengirim skor asesmen pada Tahap 5, lalu
-          Asmen Unit menyetujui (dengan nomor penyaluran) atau mengembalikan pada Tahap 6.
+          PIC menerima tugas, mengirim skor, lalu asmen unit menyetujui atau mengembalikan berkas.
         </p>
+        <p className="ops-access-pill ops-only-mobile">PIC asesmen dan asmen unit, tahap 4–6</p>
       </div>
 
       {toast ? (
@@ -216,18 +216,22 @@ export default function AsesmenReviewPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
+          {toast.tone === 'error' ? (
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
+          )}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
+          <Search size={16} className="ops-search-icon" strokeWidth={1.5} aria-hidden="true" />
           <input
             type="text"
             className="ops-search-input"
-            placeholder="Cari nomor surat, No. Penyaluran, atau pemohon..."
+            placeholder="Cari nomor surat, nomor penyaluran, atau pemohon"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -246,28 +250,28 @@ export default function AsesmenReviewPage() {
             className={`ops-chip ${chipFilter === 'T4' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T4')}
           >
-            T4: Terima Tugas ({rows.filter((r) => r.stage === 4 && r.recordStatus === 'ACTIVE').length})
+            Terima tugas ({rows.filter((r) => r.stage === 4 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip ${chipFilter === 'T5' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T5')}
           >
-            T5: Asesmen PIC ({rows.filter((r) => r.stage === 5 && r.recordStatus === 'ACTIVE').length})
+            Asesmen PIC ({rows.filter((r) => r.stage === 5 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip ${chipFilter === 'T6' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T6')}
           >
-            T6: Review Asmen ({rows.filter((r) => r.stage === 6 && r.recordStatus === 'ACTIVE').length})
+            Review asmen ({rows.filter((r) => r.stage === 6 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip is-danger ${chipFilter === 'overdue' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('overdue')}
           >
-            SLA Overdue ({rows.filter((r) => r.slaStatus === 'overdue').length})
+            SLA overdue ({rows.filter((r) => r.slaStatus === 'overdue').length})
           </button>
         </div>
       </div>
@@ -275,14 +279,14 @@ export default function AsesmenReviewPage() {
       {loading ? (
         <LoadingStateCard
           title="Memuat antrean asesmen…"
-          description="Mengambil surat tahap 5-6 dari server HCD."
+          description="Mengambil surat tahap 4 sampai 6 dari server HCD."
           progress={38}
         />
       ) : error ? (
         <ErrorStateCard
           title="Antrean asesmen gagal dimuat"
           description={error}
-          actionLabel="Coba Lagi"
+          actionLabel="Coba lagi"
           onRetry={refresh}
         />
       ) : filtered.length === 0 ? (
@@ -290,9 +294,10 @@ export default function AsesmenReviewPage() {
           title={rows.length === 0 ? 'Belum ada surat pada asesmen' : 'Tidak ada surat yang cocok'}
           description={
             rows.length === 0
-              ? 'Surat masuk ke tahap ini setelah Asmen Unit menunjuk PIC (Tahap 4).'
+              ? 'Surat masuk ke tahap ini setelah asmen unit menunjuk PIC di tahap 4.'
               : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
           }
+          actionLabel="Reset filter"
           onReset={() => {
             setSearch('');
             setChipFilter('all');
@@ -304,11 +309,11 @@ export default function AsesmenReviewPage() {
             <table className="ops-table">
               <thead>
                 <tr>
-                  <th>NO. SURAT / PENYALURAN</th>
-                  <th>PEMOHON &amp; UNIT</th>
-                  <th>TAHAP &amp; PIC</th>
-                  <th>HASIL &amp; SLA (WIB)</th>
-                  <th>AKSI</th>
+                  <th>No. surat dan penyaluran</th>
+                  <th>Pemohon dan unit</th>
+                  <th>Tahap dan PIC</th>
+                  <th>Hasil dan SLA</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -317,7 +322,7 @@ export default function AsesmenReviewPage() {
                   return (
                     <tr key={row.id}>
                       <td>
-                        <div className="ops-code is-teal">{row.displayNo}</div>
+                        <div className="ops-code">{row.displayNo}</div>
                         <div className="ops-subline">
                           Asal: {row.applicantLetterNo || '—'}
                         </div>
@@ -329,21 +334,28 @@ export default function AsesmenReviewPage() {
                         </div>
                       </td>
                       <td>
-                        <div
-                          className="ops-strong"
-                          style={{ color: isRejected ? '#dc2626' : '#0f172a' }}
-                        >
+                        <div className={`ops-strong${isRejected ? ' ops-sla is-overdue' : ''}`}>
                           {isRejected
-                            ? 'Ditolak (Arsip)'
-                            : `T${row.stage}: ${row.stageMeta.name}`}
+                            ? 'Ditolak, arsip'
+                            : `Tahap ${row.stage}, ${row.stageMeta.name}`}
                         </div>
                         <div className="ops-subline">
                           {row.picName ? `PIC: ${row.picName}` : 'PIC belum tercatat'}
                         </div>
                       </td>
                       <td>
-                        <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-teal'}`}>
-                          {isRejected ? 'Ditolak · SLA Berhenti' : row.slaBadge}
+                        <span
+                          className={`ops-pill ${
+                            isRejected || row.slaStatus === 'overdue'
+                              ? 'is-danger'
+                              : row.slaStatus === 'warning'
+                                ? 'is-amber'
+                                : row.slaStatus === 'done'
+                                  ? 'is-teal'
+                                  : 'is-slate'
+                          }`}
+                        >
+                          {isRejected ? 'Ditolak, SLA berhenti' : row.slaBadge}
                         </span>
                         <div className="ops-subline">{row.slaDetail}</div>
                       </td>
@@ -356,7 +368,7 @@ export default function AsesmenReviewPage() {
                               disabled={!canReopen || saving}
                               onClick={() => handleReopen(row)}
                             >
-                              Buka Kembali (T5)
+                              Buka kembali
                             </button>
                           ) : row.stage === 4 ? (
                             <button
@@ -365,7 +377,7 @@ export default function AsesmenReviewPage() {
                               disabled={!canAssess}
                               onClick={() => openAction(row)}
                             >
-                              Terima Tugas
+                              Terima tugas
                             </button>
                           ) : row.stage === 5 ? (
                             <button
@@ -374,7 +386,7 @@ export default function AsesmenReviewPage() {
                               disabled={!canAssess}
                               onClick={() => openAction(row)}
                             >
-                              Input Hasil
+                              Input hasil
                             </button>
                           ) : (
                             <button
@@ -384,8 +396,8 @@ export default function AsesmenReviewPage() {
                               onClick={() => openAction(row)}
                             >
                               {row.riskReviewStatus === 'PASSED'
-                                ? 'Teruskan ke Direksi'
-                                : 'Review Asesmen'}
+                                ? 'Teruskan ke direksi'
+                                : 'Review asesmen'}
                             </button>
                           )}
                           <button
@@ -411,11 +423,21 @@ export default function AsesmenReviewPage() {
                 <div key={row.id} className="ops-mobile-card">
                   <div className="ops-mobile-top">
                     <div>
-                      <div className="ops-code is-teal">{row.displayNo}</div>
+                      <div className="ops-code">{row.displayNo}</div>
                       <div className="ops-strong">{row.applicantName}</div>
                     </div>
-                    <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-teal'}`}>
-                      {isRejected ? 'Ditolak' : `T${row.stage}`}
+                    <span
+                      className={`ops-pill ${
+                        isRejected || row.slaStatus === 'overdue'
+                          ? 'is-danger'
+                          : row.slaStatus === 'warning'
+                            ? 'is-amber'
+                            : row.slaStatus === 'done'
+                              ? 'is-teal'
+                              : 'is-slate'
+                      }`}
+                    >
+                      {isRejected ? 'Ditolak' : `Tahap ${row.stage}`}
                     </span>
                   </div>
                   <div className="ops-mobile-meta">
@@ -432,7 +454,7 @@ export default function AsesmenReviewPage() {
                         disabled={!canReopen || saving}
                         onClick={() => handleReopen(row)}
                       >
-                        Buka Kembali (T5)
+                        Buka kembali
                       </button>
                     ) : (
                       <button
@@ -442,12 +464,12 @@ export default function AsesmenReviewPage() {
                         onClick={() => openAction(row)}
                       >
                         {row.stage === 4
-                          ? 'Terima Tugas'
+                          ? 'Terima tugas'
                           : row.stage === 5
-                          ? 'Input Hasil'
+                          ? 'Input hasil'
                           : row.riskReviewStatus === 'PASSED'
-                          ? 'Teruskan ke Direksi'
-                          : 'Review Asesmen'}
+                          ? 'Teruskan ke direksi'
+                          : 'Review asesmen'}
                       </button>
                     )}
                     <button
@@ -469,21 +491,21 @@ export default function AsesmenReviewPage() {
         <Modal
           title={
             actionRow.stage === 4
-              ? `Terima Penugasan ${actionRow.displayNo}`
+              ? `Terima penugasan ${actionRow.displayNo}`
               : actionRow.stage === 5
-              ? `Input Hasil Asesmen ${actionRow.displayNo}`
+              ? `Input hasil asesmen ${actionRow.displayNo}`
               : actionRow.riskReviewStatus === 'PASSED'
-              ? `Teruskan ke Direksi ${actionRow.displayNo}`
-              : `Review Asesmen ${actionRow.displayNo}`
+              ? `Teruskan ke direksi ${actionRow.displayNo}`
+              : `Review asesmen ${actionRow.displayNo}`
           }
           eyebrow={
             actionRow.stage === 4
-              ? 'Tahap 4 · PIC Asesmen'
+              ? 'Tahap 4, PIC asesmen'
               : actionRow.stage === 5
-              ? 'Tahap 5 · PIC Asesmen'
+              ? 'Tahap 5, PIC asesmen'
               : actionRow.riskReviewStatus === 'PASSED'
-              ? 'Tahap 6 · Risiko sudah lolos'
-              : 'Tahap 6 · Asmen Unit'
+              ? 'Tahap 6, risiko sudah lolos'
+              : 'Tahap 6, asmen unit'
           }
           subtitle={
             <>
@@ -510,8 +532,8 @@ export default function AsesmenReviewPage() {
                 {saving
                   ? 'Menyimpan…'
                   : actionRow.stage === 4
-                  ? 'Terima Tugas'
-                  : 'Simpan & Kirim'}
+                  ? 'Terima tugas'
+                  : 'Simpan dan kirim'}
               </button>
             </>
           }
@@ -538,11 +560,10 @@ export default function AsesmenReviewPage() {
           {actionRow.stage === 4 ? (
             <>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={16}  strokeWidth={1.5}/>
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>
-                  Mengirim hasil asesmen <strong>tanpa skor</strong>. Ini adalah
-                  konfirmasi PIC menerima penugasan; surat berpindah ke Tahap 5 (Asesmen) dan skor
-                  baru diisi di sana.
+                  PIC menerima penugasan tanpa skor. Surat berpindah ke tahap 5, asesmen, dan skor
+                  diisi di sana.
                 </span>
               </div>
               <label className="modal-field">
@@ -591,24 +612,23 @@ export default function AsesmenReviewPage() {
                 />
               </label>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={16}  strokeWidth={1.5}/>
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>
-                  Mengirim hasil asesmen dengan skor. Surat berpindah ke Tahap 6
-                  (Review Asmen).
+                  Mengirim hasil asesmen dengan skor. Surat berpindah ke tahap 6, review asmen.
                 </span>
               </div>
             </>
           ) : actionRow.riskReviewStatus === 'PASSED' ? (
             <>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={16}  strokeWidth={1.5}/>
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>
-                  Review risiko sudah <strong>PASSED</strong> dan nomor penyaluran tersimpan.
-                  Meneruskan ke Direksi membuka Tahap 8 (Keputusan Direksi).
+                  Review risiko sudah lolos dan nomor penyaluran tersimpan. Meneruskan ke direksi
+                  membuka tahap 8, keputusan direksi.
                 </span>
               </div>
               <label className="modal-field">
-                <span>Catatan untuk Direksi (opsional)</span>
+                <span>Catatan untuk direksi (opsional)</span>
                 <textarea
                   rows={2}
                   value={note}
@@ -622,9 +642,9 @@ export default function AsesmenReviewPage() {
               <label className="modal-field">
                 <span>Keputusan review asesmen</span>
                 <select value={decision} onChange={(e) => setDecision(e.target.value)}>
-                  <option value="APPROVED">APPROVED — Setujui &amp; lanjut Review Risiko (T7)</option>
-                  <option value="REVISION">REVISION — Kembalikan ke PIC (T5)</option>
-                  <option value="REJECTED">REJECTED — Tolak pengajuan</option>
+                  <option value="APPROVED">Setujui, lanjut review risiko tahap 7</option>
+                  <option value="REVISION">Kembalikan ke PIC, tahap 5</option>
+                  <option value="REJECTED">Tolak pengajuan</option>
                 </select>
               </label>
 
@@ -667,12 +687,12 @@ export default function AsesmenReviewPage() {
               </label>
 
               <div className="modal-alert is-info">
-                <CheckCircle2 size={16}  strokeWidth={1.5}/>
+                <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>
                   {decision === 'APPROVED'
-                    ? 'Menyetujui hasil asesmen beserta nomor penyaluran. Surat masuk Review Risiko DBG (T7).'
+                    ? 'Menyetujui hasil asesmen beserta nomor penyaluran. Surat masuk review risiko DBG, tahap 7.'
                     : decision === 'REVISION'
-                    ? 'Mengembalikan hasil asesmen untuk revisi. Surat kembali ke Asesmen PIC (T5).'
+                    ? 'Mengembalikan hasil asesmen untuk revisi. Surat kembali ke asesmen PIC, tahap 5.'
                     : 'Menolak hasil asesmen. Surat diarsipkan dan SLA berhenti.'}
                 </span>
               </div>
@@ -681,27 +701,27 @@ export default function AsesmenReviewPage() {
 
           {validation ? (
             <div className="modal-alert is-danger">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{validation}</span>
             </div>
           ) : null}
 
           {actionRow.stage === 4 && !canAssess ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
-              <span>Hanya PIC Asesmen yang ditugaskan dapat menerima penugasan ini.</span>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hanya PIC asesmen yang ditugaskan dapat menerima penugasan ini.</span>
             </div>
           ) : null}
           {actionRow.stage === 5 && !canAssess ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
-              <span>Hanya PIC Asesmen yang ditugaskan dapat mengirim hasil asesmen.</span>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hanya PIC asesmen yang ditugaskan dapat mengirim hasil asesmen.</span>
             </div>
           ) : null}
           {actionRow.stage === 6 && !canReview ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
-              <span>Hanya Asmen Unit yang dapat menyetujui hasil asesmen.</span>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hanya asmen unit yang dapat menyetujui hasil asesmen.</span>
             </div>
           ) : null}
         </Modal>
