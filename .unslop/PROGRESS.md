@@ -16,7 +16,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 ## Batch B (Application Screens/Modules)
 
 - [x] Login — `src/pages/LoginPage.jsx`, `src/styles/login.css`. `login.css` also styles Signed out.
-- [ ] Signed out — `src/pages/SignedOutPage.jsx`
+- [x] Signed out — `src/pages/SignedOutPage.jsx`
 - [ ] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css`
 - [ ] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css`
 - [ ] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css`
