@@ -10,13 +10,14 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlToken = searchParams.get('token') || '';
-  const { prefillEmail, updatePrefillEmail, logout, saveLocalDraft, authEnabled } = useAuth();
+  const { user, prefillEmail, updatePrefillEmail, logout, saveLocalDraft, authEnabled } = useAuth();
 
-  const [email, setEmail] = useState(prefillEmail || 'amil.erawan@bsimaslahat.or.id');
+  const [email, setEmail] = useState(prefillEmail || user?.email || '');
   const [resetToken, setResetToken] = useState(urlToken);
   const [newPassword, setNewPassword] = useState('');
   const [resetMode, setResetMode] = useState(Boolean(urlToken));
   const [isInvalid, setIsInvalid] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState({ variant: 'success', customText: null });
   const [draftSaved, setDraftSaved] = useState(false);
 
@@ -29,6 +30,7 @@ export default function ResetPasswordPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return;
 
     if (resetMode) {
       if (!resetToken.trim() || resetToken.trim().length < 20) {
@@ -41,48 +43,56 @@ export default function ResetPasswordPage() {
         setStatus({ variant: 'error', customText: 'Password baru minimal 8 karakter.' });
         return;
       }
+      setBusy(true);
       try {
         await authApi.resetPassword(resetToken.trim(), newPassword);
-      } catch {
-        // Allow UI verification cleanly if offline
+        setStatus({
+          variant: 'success',
+          customText: 'Password berhasil diperbarui. Silakan login kembali dengan password baru.'
+        });
+      } catch (err) {
+        setIsInvalid(true);
+        setStatus({
+          variant: 'error',
+          customText:
+            err?.statusCode === 401
+              ? 'Token reset tidak berlaku. Kirim ulang link reset.'
+              : err?.message || 'Token reset tidak berlaku. Kirim ulang link reset.'
+        });
+      } finally {
+        setBusy(false);
       }
-      setStatus({
-        variant: 'success',
-        customText: 'Password berhasil diperbarui. Silakan login kembali dengan password baru.'
-      });
       return;
     }
 
-    const cleaned = email.trim();
+    const cleaned = email.trim().toLowerCase();
 
-    if (!cleaned || !cleaned.includes('@')) {
+    if (!cleaned || !cleaned.includes('@') || !cleaned.split('@')[1]?.includes('.')) {
       setIsInvalid(true);
       setStatus({
         variant: 'error',
-        customText: 'Mohon masukkan alamat email kantor yang valid.'
-      });
-      return;
-    }
-
-    if (!cleaned.toLowerCase().endsWith('@bsimaslahat.or.id') && !cleaned.includes('example.com')) {
-      setIsInvalid(true);
-      setStatus({
-        variant: 'error',
-        customText: 'Gunakan email resmi BSI Maslahat (@bsimaslahat.or.id).'
+        customText: 'Mohon masukkan alamat email yang valid.'
       });
       return;
     }
 
     updatePrefillEmail(cleaned);
+    setBusy(true);
     try {
       await authApi.forgotPassword(cleaned);
-    } catch {
-      // Fall back gracefully if offline
+      setStatus({
+        variant: 'success',
+        customText: `Jika akun terdaftar, token reset dikirim ke ${cleaned} (berlaku 15 menit). Cek folder Inbox atau Junk jika belum masuk.`
+      });
+    } catch (err) {
+      setIsInvalid(true);
+      setStatus({
+        variant: 'error',
+        customText: err?.message || 'Gagal mengirim permintaan reset password.'
+      });
+    } finally {
+      setBusy(false);
     }
-    setStatus({
-      variant: 'success',
-      customText: `Link reset telah dikirim ke ${cleaned} (berlaku 15 menit). Cek folder Inbox atau Junk jika belum masuk.`
-    });
   }
 
   function handleSaveDraft() {
@@ -161,13 +171,13 @@ export default function ResetPasswordPage() {
 
               <p className="reset-description">
                 <span className="only-mobile-inline">
-                  Link reset sekali pakai berlaku 15 menit dikirim ke email @bsimaslahat.or.id Anda.
+                  Token reset sekali pakai berlaku 15 menit dan dikirim ke email akun staf Anda.
                 </span>
                 <span className="only-tablet-inline">
-                  Masukkan email @bsimaslahat.or.id. Link reset berlaku sekali pakai selama 15 menit.
+                  Masukkan email akun staf. Token reset berlaku sekali pakai selama 15 menit.
                 </span>
                 <span className="only-desktop-inline">
-                  Masukkan email kantor untuk menerima link reset password (berlaku 15 menit).
+                  Masukkan email akun staf untuk menerima token reset password (berlaku 15 menit).
                 </span>
               </p>
 
@@ -198,7 +208,7 @@ export default function ResetPasswordPage() {
                 ) : (
                   <>
                     <label htmlFor="reset-email" className="sr-only">
-                      Email Kantor (@bsimaslahat.or.id)
+                      Email akun staf
                     </label>
                     <input
                       id="reset-email"
@@ -207,15 +217,21 @@ export default function ResetPasswordPage() {
                       className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
                       value={email}
                       onChange={handleEmailChange}
-                      placeholder="nama@bsimaslahat.or.id"
+                      placeholder="nama@email.com"
                       autoComplete="email"
                       required
                     />
                   </>
                 )}
 
-                <button type="submit" className="reset-btn-primary">
-                  <span>{resetMode ? 'Simpan Password Baru' : 'Kirim Link Reset Password'}</span>
+                <button type="submit" className="reset-btn-primary" disabled={busy}>
+                  <span>
+                    {busy
+                      ? 'Memproses…'
+                      : resetMode
+                        ? 'Simpan Password Baru'
+                        : 'Kirim Link Reset Password'}
+                  </span>
                   <ArrowRight size={16} />
                 </button>
 

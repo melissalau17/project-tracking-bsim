@@ -194,9 +194,10 @@ function AuthDisabledProvider({ children }) {
       try {
         if (getAccessToken()) {
           setHasToken(true);
+          const stored = readStoredUser();
           const me = await authApi.me();
           if (!active) return;
-          const badge = buildSessionBadge(me);
+          const badge = buildSessionBadge(me, stored?.email || '');
           writeStoredUser(badge, isSessionPersisted());
           setSessionUser(badge);
           return;
@@ -371,9 +372,10 @@ function AuthEnabledProvider({ children }) {
         // 1. If we already have a stored accessToken, validate via GET /auth/me.
         //    If it returns 401, apiRequest runs single-flight POST /auth/refresh once.
         if (getAccessToken()) {
+          const stored = readStoredUser();
           const me = await authApi.me();
           if (!active) return;
-          applySession(buildUserFromProfile(me), isSessionPersisted());
+          applySession(buildUserFromProfile(me, stored?.email || ''), isSessionPersisted());
           setAuthNotice(null);
           return;
         }
@@ -382,9 +384,10 @@ function AuthEnabledProvider({ children }) {
         //    HttpOnly refresh_token cookie before forcing the user to log in.
         const refreshed = await authApi.refresh();
         if (refreshed && active) {
+          const stored = readStoredUser();
           const me = await authApi.me();
           if (!active) return;
-          applySession(buildUserFromProfile(me), isSessionPersisted());
+          applySession(buildUserFromProfile(me, stored?.email || ''), isSessionPersisted());
           setAuthNotice(null);
           return;
         }

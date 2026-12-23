@@ -10,7 +10,7 @@ import '../styles/ops-pages.css';
 
 export default function ProfilPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, updatePrefillEmail } = useAuth();
   const { users, usersById, unitsById, refresh } = useHcd();
 
   const record = user?.id ? usersById.get(user.id) : null;
@@ -172,7 +172,10 @@ export default function ProfilPage() {
               type="button"
               className="ops-btn-outline"
               style={{ gridColumn: '1 / -1' }}
-              onClick={() => navigate('/reset-password')}
+              onClick={() => {
+                if (user?.email) updatePrefillEmail(user.email);
+                navigate('/reset-password');
+              }}
             >
               Ubah Kata Sandi
             </button>
