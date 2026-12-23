@@ -20,7 +20,7 @@ Do not change locked brand colors.
 - [x] [HIGH] Review FSG — `src/pages/ReviewFsgPage.jsx`, `src/styles/review-fsg.css` — ConfirmDialog on handoff/T9/PAID/import; live queue had no T10 rows.
 - [x] [HIGH] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css` — ConfirmDialog on send/reject; leave guard; send/reject not confirmed live.
 - [x] [HIGH] User management — `src/pages/UserManagementPage.jsx`, `src/styles/users.css` — ConfirmDialog on create/edit/leave/holiday delete; leave guard; create/leave/SLA not confirmed live.
-- [ ] [HIGH] Direksi berkas — `src/pages/DireksiBerkasPage.jsx`, `src/styles/risiko-direksi.css`
+- [x] [HIGH] Direksi berkas — `src/pages/DireksiBerkasPage.jsx`, `src/styles/ops-pages.css`, `src/styles/direksi-berkas.css` — ConfirmDialog on board decide and T10 send; leave guard; live queue had no T8/T9 rows.
 - [ ] [HIGH] Review risiko — `src/pages/ReviewRisikoPage.jsx`, `src/styles/risiko-direksi.css`
 - [ ] [HIGH] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/asesmen.css`
 - [ ] [HIGH] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css`

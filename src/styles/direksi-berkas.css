@@ -1,0 +1,54 @@
+.direksi-page .direksi-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.direksi-required-legend {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.direksi-amount-readout {
+  margin: -4px 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.direksi-page .ops-actions-cell,
+.direksi-page .ops-mobile-actions {
+  gap: 8px;
+}
+
+.direksi-page .ui-btn-primary,
+.direksi-page .ui-btn-secondary,
+.direksi-page .ui-btn-danger {
+  min-height: 36px;
+}
+
+@media (max-width: 767px) {
+  .direksi-page .ui-btn-primary,
+  .direksi-page .ui-btn-secondary,
+  .direksi-page .ui-btn-danger,
+  .direksi-page .placeholder-select-trigger,
+  .direksi-page .ui-input,
+  .direksi-page .ui-textarea {
+    min-height: 44px;
+  }
+
+  .direksi-page .ui-btn-primary,
+  .direksi-page .ui-btn-secondary,
+  .direksi-page .ui-btn-danger,
+  .direksi-page .placeholder-select-trigger,
+  .direksi-page .ui-input {
+    height: 44px;
+  }
+
+  .direksi-page .direksi-ellipsis {
+    max-width: 200px;
+  }
+}
