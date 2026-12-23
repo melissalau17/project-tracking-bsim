@@ -123,22 +123,22 @@ export default function LoginPage() {
 
           <p className="hero-description">
             <span className="only-mobile">
-              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG.
+              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG
             </span>
             <span className="only-tablet">
               Sistem internal BSI Maslahat untuk mencatat surat masuk hingga Tahap 10 review berkas
-              pencairan sebelum ke FSG.
+              pencairan sebelum ke FSG
             </span>
             <span className="only-desktop">
               Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi unit, asesmen,
-              hingga review berkas dan status pencairan FSG.
+              hingga review berkas dan status pencairan FSG
             </span>
           </p>
 
           <p className="hero-access">
             <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
             <span className="only-desktop">
-              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG &amp; Direksi)
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG dan Direksi)
             </span>
           </p>
         </div>
@@ -154,11 +154,11 @@ export default function LoginPage() {
 
             <p className="form-subtitle">
               <span className="only-mobile">
-                Gunakan email kantor atau akun Microsoft 365 SSO Anda.
+                Gunakan email kantor atau akun Microsoft 365 SSO Anda
               </span>
-              <span className="only-tablet">Masuk dengan email kantor atau Microsoft 365 SSO.</span>
+              <span className="only-tablet">Masuk dengan email kantor atau Microsoft 365 SSO</span>
               <span className="only-desktop">
-                Masuk menggunakan email kantor atau akun Microsoft 365 SSO Anda.
+                Masuk menggunakan email kantor atau akun Microsoft 365 SSO Anda
               </span>
             </p>
           </header>
@@ -167,7 +167,7 @@ export default function LoginPage() {
             {/* Email Field */}
             <div className="field-group">
               <label htmlFor="email" className="field-label">
-                Email Kantor (@bsimaslahat.or.id)
+                Email kantor
               </label>
               <input
                 id="email"
@@ -193,7 +193,7 @@ export default function LoginPage() {
                   className="forgot-link"
                   onClick={handleForgotClick}
                 >
-                  Lupa Password?
+                  Lupa password
                 </Link>
               </div>
               <div className="password-wrapper">
@@ -217,7 +217,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                 </button>
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function LoginPage() {
                 onChange={(e) => setRememberSession(e.target.checked)}
               />
               <span className="remember-checkbox-box" aria-hidden="true">
-                {rememberSession ? <Check size={12} color="#ffffff" strokeWidth={2.5} /> : null}
+                {rememberSession ? <Check size={12} strokeWidth={1.5} /> : null}
               </span>
               <span className="remember-text">
                 <span className="only-mobile">Ingat sesi login 8 jam di browser ini</span>
@@ -246,7 +246,7 @@ export default function LoginPage() {
             {/* Primary Login Button */}
             <button type="submit" className="login-btn-primary">
               <span>Login ke Dashboard</span>
-              <ArrowRight size={17} />
+              <ArrowRight size={16} strokeWidth={1.5} />
             </button>
 
             {/* Divider (Desktop Only) */}
@@ -256,7 +256,7 @@ export default function LoginPage() {
 
             {/* Microsoft 365 SSO Button */}
             <button type="button" className="btn-sso" onClick={handleSSO}>
-              <svg width="18" height="18" viewBox="0 0 21 21" fill="none" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 21 21" fill="none" aria-hidden="true">
                 <rect x="1" y="1" width="9" height="9" fill="#F25022" />
                 <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
                 <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
