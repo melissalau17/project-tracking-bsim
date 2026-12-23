@@ -1,94 +1,210 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Check, Clock } from 'lucide-react';
-import BrandLogo from '../components/BrandLogo';
-import { useAuth } from '../context/AuthContext';
-import { authApi } from '../services/api';
-import '../styles/reset-password.css';
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Clock } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
+import Button from "../components/Button";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
+import InlineAlert from "../components/InlineAlert";
+import { useAuth } from "../context/AuthContext";
+import { authApi } from "../services/api";
+import "../styles/reset-password.css";
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function emailFormatError(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (!cleaned.includes("@") || !cleaned.split("@")[1]?.includes(".")) {
+    return "Masukkan alamat email akun staf yang valid.";
+  }
+  return "";
+}
+
+function tokenFormatError(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (cleaned.length < 20) return "Token reset password minimal 20 karakter.";
+  return "";
+}
+
+function passwordFormatError(value) {
+  if (!value) return "";
+  if (value.length < 8) return "Password baru minimal 8 karakter.";
+  return "";
+}
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const urlToken = searchParams.get('token') || '';
-  const { user, prefillEmail, updatePrefillEmail, logout, saveLocalDraft, authEnabled } = useAuth();
+  const urlToken = searchParams.get("token") || "";
+  const {
+    user,
+    prefillEmail,
+    updatePrefillEmail,
+    logout,
+    saveLocalDraft,
+    authEnabled,
+  } = useAuth();
 
-  const [email, setEmail] = useState(prefillEmail || user?.email || '');
+  const initialEmail = prefillEmail || user?.email || "";
+  const [baselineEmail] = useState(initialEmail);
+  const [baselineToken] = useState(urlToken);
+  const [email, setEmail] = useState(initialEmail);
   const [resetToken, setResetToken] = useState(urlToken);
-  const [newPassword, setNewPassword] = useState('');
+  const [newPassword, setNewPassword] = useState("");
   const [resetMode, setResetMode] = useState(Boolean(urlToken));
-  const [isInvalid, setIsInvalid] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [tokenError, setTokenError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [formErrors, setFormErrors] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState({ variant: 'success', customText: null });
+  const [status, setStatus] = useState(null);
   const [draftSaved, setDraftSaved] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaveTo, setLeaveTo] = useState("/login");
+
+  const dirty =
+    email.trim() !== baselineEmail.trim() ||
+    resetToken.trim() !== baselineToken.trim() ||
+    Boolean(newPassword);
+
+  function rememberEmail(value) {
+    updatePrefillEmail?.(value);
+  }
+
+  function clearFieldError(id) {
+    setFormErrors((prev) => prev.filter((item) => item.id !== id));
+    if (status?.tone === "error") setStatus(null);
+  }
 
   function handleEmailChange(e) {
     const val = e.target.value;
     setEmail(val);
-    updatePrefillEmail(val);
-    if (isInvalid) setIsInvalid(false);
+    rememberEmail(val);
+    if (emailError) setEmailError("");
+    clearFieldError("reset-email");
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (busy) return;
+  function requestLeave(event, to) {
+    rememberEmail(email);
+    if (!dirty) return;
+    event.preventDefault();
+    setLeaveTo(to);
+    setLeaveOpen(true);
+  }
 
-    if (resetMode) {
-      if (!resetToken.trim() || resetToken.trim().length < 20) {
-        setIsInvalid(true);
-        setStatus({ variant: 'error', customText: 'Token reset password minimal 20 karakter.' });
-        return;
-      }
-      if (!newPassword || newPassword.length < 8) {
-        setIsInvalid(true);
-        setStatus({ variant: 'error', customText: 'Password baru minimal 8 karakter.' });
-        return;
-      }
-      setBusy(true);
-      try {
-        await authApi.resetPassword(resetToken.trim(), newPassword);
-        setStatus({
-          variant: 'success',
-          customText: 'Password berhasil diperbarui. Silakan login kembali dengan password baru.'
-        });
-      } catch (err) {
-        setIsInvalid(true);
-        setStatus({
-          variant: 'error',
-          customText:
-            err?.statusCode === 401
-              ? 'Token reset tidak berlaku. Kirim ulang link reset.'
-              : err?.message || 'Token reset tidak berlaku. Kirim ulang link reset.'
-        });
-      } finally {
-        setBusy(false);
-      }
-      return;
+  function validateRequest() {
+    const nextEmailError = email.trim()
+      ? emailFormatError(email)
+      : "Email akun staf wajib diisi.";
+    setEmailError(nextEmailError);
+    const nextErrors = nextEmailError
+      ? [{ id: "reset-email", message: nextEmailError }]
+      : [];
+    setFormErrors(nextErrors);
+    return nextErrors.length === 0;
+  }
+
+  function validateReset() {
+    const nextTokenError = resetToken.trim()
+      ? tokenFormatError(resetToken)
+      : "Token reset wajib diisi.";
+    const nextPasswordError = newPassword
+      ? passwordFormatError(newPassword)
+      : "Password baru wajib diisi.";
+    const nextErrors = [];
+    if (nextTokenError) {
+      nextErrors.push({ id: "reset-token", message: nextTokenError });
     }
+    if (nextPasswordError) {
+      nextErrors.push({ id: "reset-new-password", message: nextPasswordError });
+    }
+    setTokenError(nextTokenError);
+    setPasswordError(nextPasswordError);
+    setFormErrors(nextErrors);
+    return nextErrors.length === 0;
+  }
 
-    const cleaned = email.trim().toLowerCase();
-
-    if (!cleaned || !cleaned.includes('@') || !cleaned.split('@')[1]?.includes('.')) {
-      setIsInvalid(true);
-      setStatus({
-        variant: 'error',
-        customText: 'Mohon masukkan alamat email yang valid.'
+  function handleSubmit() {
+    if (resetMode) {
+      if (!validateReset()) return;
+      setPendingConfirm({
+        title: "Simpan password baru?",
+        impact:
+          "Password akun staf akan diganti. Token reset hanya berlaku sekali.",
+        confirmLabel: "Simpan password baru",
+        tone: "destructive",
+        run: saveNewPassword,
       });
       return;
     }
 
-    updatePrefillEmail(cleaned);
+    if (!validateRequest()) return;
+    const cleaned = email.trim().toLowerCase();
+    setPendingConfirm({
+      title: `Kirim token reset ke ${cleaned}?`,
+      impact: `Token sekali pakai dikirim ke ${cleaned} dan berlaku 15 menit.`,
+      confirmLabel: "Kirim token reset",
+      tone: "primary",
+      run: () => sendResetToken(cleaned),
+    });
+  }
+
+  async function sendResetToken(cleaned) {
+    rememberEmail(cleaned);
     setBusy(true);
+    setStatus(null);
     try {
       await authApi.forgotPassword(cleaned);
+      setPendingConfirm(null);
       setStatus({
-        variant: 'success',
-        customText: `Jika akun terdaftar, token reset dikirim ke ${cleaned} (berlaku 15 menit). Cek folder Inbox atau Junk jika belum masuk.`
+        tone: "success",
+        title: "Permintaan reset dikirim",
+        text: `Jika akun terdaftar, token reset dikirim ke ${cleaned} (berlaku 15 menit). Cek folder Inbox atau Junk jika belum masuk.`,
+        recovery: "Setelah token masuk, pilih Sudah punya token untuk membuat password baru.",
       });
     } catch (err) {
-      setIsInvalid(true);
+      setPendingConfirm(null);
       setStatus({
-        variant: 'error',
-        customText: err?.message || 'Gagal mengirim permintaan reset password.'
+        tone: "error",
+        title: "Token reset belum terkirim",
+        text: staffError(err, "Gagal mengirim permintaan reset password."),
+        recovery: "Periksa email akun staf, lalu kirim ulang. Nilai yang sudah diisi tetap ada.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveNewPassword() {
+    setBusy(true);
+    setStatus(null);
+    try {
+      await authApi.resetPassword(resetToken.trim(), newPassword);
+      setPendingConfirm(null);
+      setStatus({
+        tone: "success",
+        title: "Password berhasil diperbarui",
+        text: "Silakan login kembali dengan password baru.",
+        recovery: "Kembali ke login, lalu masuk dengan password yang baru disimpan.",
+      });
+    } catch (err) {
+      setPendingConfirm(null);
+      setStatus({
+        tone: "error",
+        title: "Password baru belum tersimpan",
+        text:
+          err?.statusCode === 401
+            ? "Token reset tidak berlaku. Kirim ulang link reset."
+            : staffError(err, "Token reset tidak berlaku. Kirim ulang link reset."),
+        recovery: "Minta token baru jika token kedaluwarsa. Isian password tetap ada.",
       });
     } finally {
       setBusy(false);
@@ -101,10 +217,10 @@ export default function ResetPasswordPage() {
   }
 
   function handleRelogin() {
-    updatePrefillEmail(email);
-    logout('timeout');
-    if (authEnabled) navigate('/login');
-    else navigate('/dashboard');
+    rememberEmail(email);
+    logout("timeout");
+    if (authEnabled) navigate("/login");
+    else navigate("/dashboard");
   }
 
   return (
@@ -115,7 +231,7 @@ export default function ResetPasswordPage() {
             to="/login"
             className="reset-back"
             aria-label="Kembali ke login"
-            onClick={() => updatePrefillEmail(email)}
+            onClick={(event) => requestLeave(event, "/login")}
           >
             <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>Kembali ke login</span>
@@ -124,7 +240,8 @@ export default function ResetPasswordPage() {
           <Link
             to="/login"
             className="reset-logo-link"
-            onClick={() => updatePrefillEmail(email)}
+            aria-label="Kembali ke login"
+            onClick={(event) => requestLeave(event, "/login")}
           >
             <BrandLogo variant="compact" />
           </Link>
@@ -151,107 +268,123 @@ export default function ResetPasswordPage() {
 
               <p className="reset-description">
                 {resetMode
-                  ? 'Masukkan token dari email, lalu buat password baru. Token berlaku 15 menit.'
-                  : 'Masukkan email akun staf. Token reset sekali pakai dikirim ke email itu dan berlaku 15 menit.'}
+                  ? "Masukkan token dari email, lalu buat password baru. Token berlaku 15 menit."
+                  : "Masukkan email akun staf. Token reset sekali pakai dikirim ke email itu dan berlaku 15 menit."}
               </p>
 
-              <form className="reset-form" onSubmit={handleSubmit} noValidate>
+              <Form
+                className="reset-form"
+                errors={formErrors}
+                summaryTitle="Periksa isian reset password berikut"
+                submitting={busy}
+                onSubmit={handleSubmit}
+              >
+                {status ? (
+                  <InlineAlert
+                    tone={status.tone}
+                    title={status.title}
+                    recovery={status.recovery}
+                  >
+                    {status.text}
+                  </InlineAlert>
+                ) : null}
+
+                <p className="reset-required-legend">Kolom bertanda * wajib diisi.</p>
+
                 {resetMode ? (
                   <>
-                    <label htmlFor="reset-token" className="reset-label">
-                      Token reset
-                    </label>
-                    <input
+                    <FormField
                       id="reset-token"
-                      type="text"
-                      className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
-                      value={resetToken}
-                      onChange={(e) => {
-                        setResetToken(e.target.value);
-                        if (isInvalid) setIsInvalid(false);
-                      }}
-                      placeholder="Token dari email"
-                      autoComplete="one-time-code"
-                      aria-invalid={isInvalid || undefined}
-                    />
-                    <p className="reset-helper">20 sampai 200 karakter</p>
+                      label="Token reset"
+                      required
+                      helper="Salin token dari email. Token berlaku 15 menit dan hanya sekali pakai."
+                      error={tokenError}
+                    >
+                      <input
+                        type="text"
+                        className="ui-input"
+                        value={resetToken}
+                        onChange={(e) => {
+                          setResetToken(e.target.value);
+                          if (tokenError) setTokenError("");
+                          clearFieldError("reset-token");
+                        }}
+                        onBlur={() => setTokenError(tokenFormatError(resetToken))}
+                        placeholder="Token dari email"
+                        autoComplete="one-time-code"
+                      />
+                    </FormField>
 
-                    <label htmlFor="reset-new-password" className="reset-label">
-                      Password baru
-                    </label>
-                    <input
+                    <FormField
                       id="reset-new-password"
-                      type="password"
-                      className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
-                      value={newPassword}
-                      onChange={(e) => {
-                        setNewPassword(e.target.value);
-                        if (isInvalid) setIsInvalid(false);
-                      }}
-                      placeholder="Minimal 8 karakter"
-                      autoComplete="new-password"
-                      aria-invalid={isInvalid || undefined}
-                    />
+                      label="Password baru"
+                      required
+                      helper="Minimal 8 karakter. Password manager dan tempel diizinkan."
+                      error={passwordError}
+                    >
+                      <input
+                        type="password"
+                        className="ui-input"
+                        value={newPassword}
+                        onChange={(e) => {
+                          setNewPassword(e.target.value);
+                          if (passwordError) setPasswordError("");
+                          clearFieldError("reset-new-password");
+                        }}
+                        onBlur={() => setPasswordError(passwordFormatError(newPassword))}
+                        placeholder="Minimal 8 karakter"
+                        autoComplete="new-password"
+                      />
+                    </FormField>
                   </>
                 ) : (
-                  <>
-                    <label htmlFor="reset-email" className="reset-label">
-                      Email akun staf
-                    </label>
+                  <FormField
+                    id="reset-email"
+                    label="Email akun staf"
+                    required
+                    helper="Gunakan email kantor yang terdaftar, contoh nama@bsimaslahat.or.id."
+                    error={emailError}
+                  >
                     <input
-                      id="reset-email"
                       name="email"
                       type="email"
-                      className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
+                      className="ui-input"
                       value={email}
                       onChange={handleEmailChange}
+                      onBlur={() => setEmailError(emailFormatError(email))}
                       placeholder="Email kantor"
                       autoComplete="email"
-                      required
-                      aria-invalid={isInvalid || undefined}
                     />
-                  </>
+                  </FormField>
                 )}
 
-                <button type="submit" className="reset-btn-primary" disabled={busy}>
-                  {busy
-                    ? 'Memproses…'
-                    : resetMode
-                      ? 'Simpan password baru'
-                      : 'Kirim token reset'}
-                </button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  className="reset-btn-primary"
+                  loading={busy}
+                  pendingLabel="Memproses"
+                >
+                  {resetMode ? "Simpan password baru" : "Kirim token reset"}
+                </Button>
 
                 <button
                   type="button"
                   className="reset-mode-toggle"
                   onClick={() => {
                     setResetMode((prev) => !prev);
-                    setIsInvalid(false);
-                    setStatus({ variant: 'success', customText: null });
+                    setEmailError("");
+                    setTokenError("");
+                    setPasswordError("");
+                    setFormErrors([]);
+                    setStatus(null);
                   }}
                 >
                   {resetMode
-                    ? 'Kembali ke kirim token lewat email'
-                    : 'Sudah punya token? Atur password baru'}
+                    ? "Kembali ke kirim token lewat email"
+                    : "Sudah punya token? Atur password baru"}
                 </button>
-
-                {status.customText ? (
-                  <div
-                    className={`reset-status is-${status.variant}`}
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <span className="reset-status-icon" aria-hidden="true">
-                      {status.variant === 'error' ? (
-                        <AlertCircle size={16} strokeWidth={1.5} />
-                      ) : (
-                        <Check size={16} strokeWidth={1.5} />
-                      )}
-                    </span>
-                    <span>{status.customText}</span>
-                  </div>
-                ) : null}
-              </form>
+              </Form>
             </div>
           </section>
 
@@ -272,24 +405,51 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="reset-timeout-actions">
-              <button
-                type="button"
-                className={`reset-btn-secondary ${draftSaved ? 'is-saved' : ''}`}
+              <Button
+                variant="secondary"
+                className={`reset-btn-secondary ${draftSaved ? "is-saved" : ""}`}
                 onClick={handleSaveDraft}
               >
-                {draftSaved ? 'Draft tersimpan' : 'Simpan draft lokal'}
-              </button>
-              <button
-                type="button"
+                {draftSaved ? "Draft tersimpan" : "Simpan draft lokal"}
+              </Button>
+              <Button
+                variant="secondary"
                 className="reset-btn-secondary"
                 onClick={handleRelogin}
               >
                 Login ulang
-              </button>
+              </Button>
             </div>
           </section>
         </div>
       </main>
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm) && !leaveOpen}
+        title={pendingConfirm?.title}
+        impact={pendingConfirm?.impact}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        tone={pendingConfirm?.tone}
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setPendingConfirm(null);
+        }}
+        onConfirm={() => pendingConfirm?.run?.()}
+      />
+
+      <ConfirmDialog
+        open={leaveOpen}
+        title="Tinggalkan isian yang belum disimpan?"
+        impact="Isian reset password akan hilang jika Anda kembali ke login sekarang."
+        confirmLabel="Tinggalkan isian"
+        cancelLabel="Tetap di halaman"
+        tone="destructive"
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={() => {
+          setLeaveOpen(false);
+          navigate(leaveTo);
+        }}
+      />
     </div>
   );
 }

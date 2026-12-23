@@ -29,7 +29,7 @@ Do not change locked brand colors.
 - [x] [MED] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css` — ConfirmDialog on export; unit starts unselected; live list showed 3 letters; export not confirmed live.
 - [x] [MED] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css` — ConfirmDialog on receive/reject; leave guard; live Tahap 1 letters stayed ACTIVE after cancel.
 - [x] [MED] Login — `src/pages/LoginPage.jsx`, `src/styles/login.css` — Empty submit shows summary; live Super Admin session stayed signed in; login not submitted.
-- [ ] [MED] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css`
+- [x] [MED] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css` — ConfirmDialog on send/save; leave guard; token not sent live; Super Admin session stayed signed in.
 - [ ] [MED] Signed out — `src/pages/SignedOutPage.jsx`
 - [ ] [MED] Laporan — `src/pages/LaporanPage.jsx`, `src/styles/laporan.css`
 - [ ] [MED] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css`
