@@ -88,21 +88,21 @@ export default function DireksiBerkasPage() {
           return;
         }
         await boardDecide(boardRow.id, 'APPROVED', { approvedAmount: amount });
-        if (note.trim()) await addNote(boardRow.id, `Catatan Direksi: ${note.trim()}`);
+        if (note.trim()) await addNote(boardRow.id, `Catatan direksi: ${note.trim()}`);
         showToast(
-          `${boardRow.displayNo} disetujui Direksi (${formatRupiah(amount)}) dan lanjut ke Berkas Pencairan (T9).`
+          `${boardRow.displayNo} disetujui direksi, ${formatRupiah(amount)}, dan lanjut ke berkas pencairan tahap 9.`
         );
       } else if (decision === 'DEFERRED') {
         await boardDecide(boardRow.id, 'DEFERRED');
-        if (note.trim()) await addNote(boardRow.id, `Ditunda Direksi: ${note.trim()}`);
-        showToast(`${boardRow.displayNo} ditunda Direksi. Surat tetap di Tahap 8.`);
+        if (note.trim()) await addNote(boardRow.id, `Ditunda direksi: ${note.trim()}`);
+        showToast(`${boardRow.displayNo} ditunda direksi. Surat tetap di tahap 8.`);
       } else if (decision === 'RETURNED') {
         await boardDecide(boardRow.id, 'RETURNED');
-        if (note.trim()) await addNote(boardRow.id, `Dikembalikan Direksi: ${note.trim()}`);
-        showToast(`${boardRow.displayNo} dikembalikan ke Review Risiko DBG (Tahap 7).`);
+        if (note.trim()) await addNote(boardRow.id, `Dikembalikan direksi: ${note.trim()}`);
+        showToast(`${boardRow.displayNo} dikembalikan ke review risiko DBG, tahap 7.`);
       } else {
         if (!note.trim()) {
-          setValidation('Catatan penolakan wajib diisi untuk keputusan REJECTED.');
+          setValidation('Catatan penolakan wajib diisi.');
           setSaving(false);
           return;
         }
@@ -110,11 +110,11 @@ export default function DireksiBerkasPage() {
           rejectionReasonCode: reasonCode,
           rejectionNotes: note.trim()
         });
-        showToast(`${boardRow.displayNo} ditolak Direksi dan diarsipkan.`);
+        showToast(`${boardRow.displayNo} ditolak direksi dan diarsipkan.`);
       }
       setBoardRow(null);
     } catch (err) {
-      showToast(err?.message || 'Gagal menyimpan keputusan Direksi.', 'error');
+      showToast(err?.message || 'Gagal menyimpan keputusan direksi.', 'error');
     } finally {
       setSaving(false);
     }
@@ -124,9 +124,9 @@ export default function DireksiBerkasPage() {
     setSaving(true);
     try {
       await uploadDocs(row.id);
-      showToast(`${row.displayNo} dikirim ke Review Berkas Pencairan (Tahap 10).`);
+      showToast(`${row.displayNo} dikirim ke review berkas pencairan, tahap 10.`);
     } catch (err) {
-      showToast(err?.message || 'Gagal mengirim berkas ke Tahap 10.', 'error');
+      showToast(err?.message || 'Gagal mengirim berkas ke tahap 10.', 'error');
     } finally {
       setSaving(false);
     }
@@ -136,16 +136,17 @@ export default function DireksiBerkasPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <span className="ops-access-pill">Akses: Direksi (T8) &amp; PIC (T9)</span>
+        <span className="ops-access-pill">Direksi dan PIC asesmen, tahap 8–9</span>
       </div>
 
       <div className="ops-title-block">
-        <h1 className="ops-title">Direksi &amp; Berkas Pencairan (Tahap 8-9)</h1>
+        <h1 className="ops-title">Antrean direksi dan berkas</h1>
         <p className="ops-subtitle">
-          Keputusan Direksi pada Tahap 8 dan pengiriman berkas pencairan ke Review Berkas Tahap 10.
+          Direksi memutuskan di tahap 8. PIC mengirim berkas pencairan ke review berkas tahap 10.
         </p>
+        <p className="ops-access-pill ops-only-mobile">Direksi dan PIC asesmen, tahap 8–9</p>
       </div>
 
       {toast ? (
@@ -154,18 +155,22 @@ export default function DireksiBerkasPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
+          {toast.tone === 'error' ? (
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
+          )}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
+          <Search size={16} className="ops-search-icon" strokeWidth={1.5} aria-hidden="true" />
           <input
             type="text"
             className="ops-search-input"
-            placeholder="Cari No. Penyaluran, nomor surat, atau pemohon..."
+            placeholder="Cari nomor penyaluran, nomor surat, atau pemohon"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -184,39 +189,40 @@ export default function DireksiBerkasPage() {
             className={`ops-chip ${chipFilter === 'T8' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T8')}
           >
-            Keputusan Direksi ({rows.filter((r) => r.stage === 8 && r.recordStatus === 'ACTIVE').length})
+            Keputusan direksi ({rows.filter((r) => r.stage === 8 && r.recordStatus === 'ACTIVE').length})
           </button>
           <button
             type="button"
             className={`ops-chip ${chipFilter === 'T9' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('T9')}
           >
-            Berkas Pencairan ({rows.filter((r) => r.stage === 9 && r.recordStatus === 'ACTIVE').length})
+            Berkas pencairan ({rows.filter((r) => r.stage === 9 && r.recordStatus === 'ACTIVE').length})
           </button>
         </div>
       </div>
 
       {loading ? (
         <LoadingStateCard
-          title="Memuat berkas Direksi &amp; pencairan…"
-          description="Mengambil surat tahap 8-9 dari server HCD."
+          title="Memuat berkas direksi dan pencairan…"
+          description="Mengambil surat tahap 8 sampai 9 dari server HCD."
           progress={40}
         />
       ) : error ? (
         <ErrorStateCard
-          title="Data Direksi &amp; berkas gagal dimuat"
+          title="Data direksi dan berkas gagal dimuat"
           description={error}
-          actionLabel="Coba Lagi"
+          actionLabel="Coba lagi"
           onRetry={refresh}
         />
       ) : filtered.length === 0 ? (
         <EmptyStateCard
-          title={rows.length === 0 ? 'Belum ada surat di tahap 8-9' : 'Tidak ada surat yang cocok'}
+          title={rows.length === 0 ? 'Belum ada surat di tahap 8 sampai 9' : 'Tidak ada surat yang cocok'}
           description={
             rows.length === 0
-              ? 'Surat masuk ke tahap ini setelah Asmen Unit meneruskan hasil review risiko ke Direksi diteruskan ke Direksi.'
+              ? 'Surat masuk ke tahap ini setelah asmen unit meneruskan hasil review risiko ke direksi.'
               : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
           }
+          actionLabel="Reset filter"
           onReset={() => {
             setSearch('');
             setChipFilter('all');
@@ -228,11 +234,11 @@ export default function DireksiBerkasPage() {
             <table className="ops-table">
               <thead>
                 <tr>
-                  <th>NO. PENYALURAN &amp; PEMOHON</th>
-                  <th>UNIT &amp; PLAFON</th>
-                  <th>TAHAP SAAT INI</th>
-                  <th>NOMOR PENYALURAN &amp; SLA</th>
-                  <th>AKSI</th>
+                  <th>Nomor penyaluran dan pemohon</th>
+                  <th>Unit dan plafon</th>
+                  <th>Tahap saat ini</th>
+                  <th>Nomor penyaluran dan SLA</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -241,11 +247,11 @@ export default function DireksiBerkasPage() {
                   return (
                     <tr key={row.id}>
                       <td>
-                        <div className="ops-code is-teal">{row.displayNo}</div>
+                        <div className="ops-code">{row.displayNo}</div>
                         <div className="ops-strong">{row.applicantName}</div>
                       </td>
                       <td>
-                        <div className="ops-subline" style={{ marginTop: 0 }}>
+                        <div className="ops-subline">
                           Unit {row.unitCode || '—'} · {row.picName || 'PIC belum tercatat'}
                         </div>
                         <div className="ops-strong">{formatRupiah(row.requestedAmount)}</div>
@@ -256,19 +262,30 @@ export default function DireksiBerkasPage() {
                             isRejected ? 'is-danger' : row.stage === 8 ? 'is-amber' : 'is-teal'
                           }`}
                         >
-                          {isRejected ? 'Ditolak' : `T${row.stage}: ${row.stageMeta.name}`}
+                          {isRejected ? 'Ditolak' : `Tahap ${row.stage}, ${row.stageMeta.name}`}
                         </span>
                         <div className="ops-subline">
                           {row.stage === 8
-                            ? 'Menunggu keputusan Direksi'
+                            ? 'Menunggu keputusan direksi'
                             : isRejected
                             ? 'Diarsipkan'
                             : 'Berkas pencairan'}
                         </div>
                       </td>
                       <td>
-                        <div className="ops-strong" style={{ color: '#0f172a' }}>
-                          {row.disbursementNo || 'Belum diisi'}
+                        <div className="ops-strong">{row.disbursementNo || 'Belum diisi'}</div>
+                        <div
+                          className={`ops-sla${
+                            row.slaStatus === 'overdue'
+                              ? ' is-overdue'
+                              : row.slaStatus === 'warning'
+                                ? ' is-warning'
+                                : row.slaStatus === 'done'
+                                  ? ' is-done'
+                                  : ''
+                          }`}
+                        >
+                          {row.slaBadge}
                         </div>
                         <div className="ops-subline">{row.slaDetail}</div>
                       </td>
@@ -291,7 +308,7 @@ export default function DireksiBerkasPage() {
                               disabled={!canUploadDocs || saving}
                               onClick={() => handleUploadDocs(row)}
                             >
-                              Kirim ke T10
+                              Kirim ke tahap 10
                             </button>
                           ) : null}
                           <button
@@ -317,18 +334,30 @@ export default function DireksiBerkasPage() {
                 <div key={row.id} className="ops-mobile-card">
                   <div className="ops-mobile-top">
                     <div>
-                      <div className="ops-code is-teal">{row.displayNo}</div>
+                      <div className="ops-code">{row.displayNo}</div>
                       <div className="ops-strong">{row.applicantName}</div>
                     </div>
-                    <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-teal'}`}>
-                      {isRejected ? 'Ditolak' : `T${row.stage}`}
+                    <span className={`ops-pill ${isRejected ? 'is-danger' : 'is-slate'}`}>
+                      {isRejected ? 'Ditolak' : `Tahap ${row.stage}`}
                     </span>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>
-                      Unit {row.unitCode || '—'} • <strong>{formatRupiah(row.requestedAmount)}</strong>
+                      Unit {row.unitCode || '—'} · {formatRupiah(row.requestedAmount)}
                     </span>
-                    <span>{row.slaDetail}</span>
+                    <span
+                      className={`ops-sla${
+                        row.slaStatus === 'overdue'
+                          ? ' is-overdue'
+                          : row.slaStatus === 'warning'
+                            ? ' is-warning'
+                            : row.slaStatus === 'done'
+                              ? ' is-done'
+                              : ''
+                      }`}
+                    >
+                      {row.slaBadge || row.slaDetail}
+                    </span>
                   </div>
                   <div className="ops-mobile-actions">
                     {row.stage === 8 && !isRejected ? (
@@ -348,7 +377,7 @@ export default function DireksiBerkasPage() {
                         disabled={!canUploadDocs || saving}
                         onClick={() => handleUploadDocs(row)}
                       >
-                        Kirim ke T10
+                        Kirim ke tahap 10
                       </button>
                     ) : null}
                     <button
@@ -368,8 +397,8 @@ export default function DireksiBerkasPage() {
 
       {boardRow ? (
         <Modal
-          title={`Keputusan Direksi ${boardRow.displayNo}`}
-          eyebrow="Tahap 8 · Direksi"
+          title={`Keputusan direksi ${boardRow.displayNo}`}
+          eyebrow="Tahap 8, direksi"
           subtitle={
             <>
               {boardRow.applicantName} · Unit {boardRow.unitCode || '—'} · usulan{' '}
@@ -393,18 +422,18 @@ export default function DireksiBerkasPage() {
                 onClick={handleBoardDecision}
                 disabled={saving || !canDecide}
               >
-                {saving ? 'Menyimpan…' : 'Simpan Keputusan'}
+                {saving ? 'Menyimpan…' : 'Simpan keputusan'}
               </button>
             </>
           }
         >
           <label className="modal-field">
-            <span>Keputusan Direksi</span>
+            <span>Keputusan direksi</span>
             <select value={decision} onChange={(e) => setDecision(e.target.value)}>
-              <option value="APPROVED">APPROVED — Setujui &amp; lanjut Berkas Pencairan (T9)</option>
-              <option value="DEFERRED">DEFERRED — Tunda, tetap di Tahap 8</option>
-              <option value="RETURNED">RETURNED — Kembalikan ke Review Risiko (T7)</option>
-              <option value="REJECTED">REJECTED — Tolak pengajuan</option>
+              <option value="APPROVED">Setujui, lanjut berkas pencairan tahap 9</option>
+              <option value="DEFERRED">Tunda, tetap di tahap 8</option>
+              <option value="RETURNED">Kembalikan ke review risiko tahap 7</option>
+              <option value="REJECTED">Tolak pengajuan</option>
             </select>
           </label>
 
@@ -438,41 +467,38 @@ export default function DireksiBerkasPage() {
 
           <label className="modal-field">
             <span>
-              Catatan Direksi {decision === 'REJECTED' ? '(wajib)' : '(opsional)'}
+              Catatan direksi {decision === 'REJECTED' ? '(wajib)' : '(opsional)'}
             </span>
             <textarea
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Contoh: Disetujui sesuai rekomendasi Tim DBG."
+              placeholder="Contoh: disetujui sesuai rekomendasi tim DBG."
             />
           </label>
 
           <div className="modal-summary">
             <div className="modal-summary-item">
-              <dt>No. penyaluran</dt>
+              <dt>Nomor penyaluran</dt>
               <dd>{boardRow.disbursementNo || 'Belum diisi'}</dd>
             </div>
             <div className="modal-summary-item">
-              <dt>Jatuh tempo T8</dt>
+              <dt>Jatuh tempo tahap 8</dt>
               <dd>{boardRow.stageDueDate ? formatDate(boardRow.stageDueDate) : '—'}</dd>
             </div>
           </div>
 
           {validation ? (
             <div className="modal-alert is-danger">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{validation}</span>
             </div>
           ) : null}
 
           {!canDecide ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
-              <span>
-                Peran Anda tidak memiliki aksi keputusan Direksi. Masuk sebagai Direksi untuk
-                memutuskan.
-              </span>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hanya direksi yang dapat memutuskan pengajuan ini.</span>
             </div>
           ) : null}
         </Modal>
