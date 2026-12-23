@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Check, Download, FileText, X } from 'lucide-react';
+import { AlertTriangle, Check, Download, FileText, Upload, X } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { publicApi } from '../services/api';
@@ -621,16 +621,33 @@ export default function PortalPublikPage() {
           <form className="modal-form-grid" onSubmit={handleUploadSubmit}>
             <label className="modal-field">
               <span>Berkas</span>
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-              />
-              {uploadFile ? (
-                <span className="modal-field-hint">
-                  {uploadFile.name} • {(uploadFile.size / 1024).toFixed(0)} KB
+              <span
+                className="modal-dropzone"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) setUploadFile(file);
+                }}
+              >
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                />
+                <Upload size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span className="modal-dropzone-title">
+                  {uploadFile ? uploadFile.name : 'Letakkan berkas di sini'}
                 </span>
-              ) : null}
+                <span className="modal-dropzone-action">
+                  {uploadFile ? 'Ganti berkas' : 'Pilih berkas'}
+                </span>
+                <span className="modal-dropzone-sub">
+                  {uploadFile
+                    ? `${(uploadFile.size / 1024).toFixed(0)} KB`
+                    : 'PDF, JPG, atau PNG. Maksimal 15 MB.'}
+                </span>
+              </span>
             </label>
             {!linkUid ? (
               <div className="modal-alert is-warning">
