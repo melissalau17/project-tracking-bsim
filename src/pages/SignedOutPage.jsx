@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
 // import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, LogIn } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +25,7 @@ export default function SignedOutPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberSession, setRememberSession] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -42,7 +43,7 @@ export default function SignedOutPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(cleanedEmail, password, true);
+      await login(cleanedEmail, password, rememberSession);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err?.message || 'Gagal masuk. Periksa email dan password Anda.');
@@ -100,6 +101,13 @@ export default function SignedOutPage() {
               hingga review berkas dan status pencairan FSG.
             </span>
           </p>
+
+          <p className="hero-access">
+            <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
+            <span className="only-desktop">
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG dan Direksi)
+            </span>
+          </p>
         </div>
       </section>
 
@@ -116,7 +124,7 @@ export default function SignedOutPage() {
           <form className="login-form" onSubmit={handleSubmit} noValidate>
             <div className="field-group">
               <label htmlFor="signed-out-email" className="field-label">
-                Email Kantor
+                Email kantor
               </label>
               <input
                 id="signed-out-email"
@@ -130,14 +138,20 @@ export default function SignedOutPage() {
                 }}
                 placeholder="nama@bsimaslahat.or.id"
                 autoComplete="email"
+                autoFocus
                 disabled={busy}
               />
             </div>
 
             <div className="field-group">
-              <label htmlFor="signed-out-password" className="field-label">
-                Password
-              </label>
+              <div className="field-label-row">
+                <label htmlFor="signed-out-password" className="field-label">
+                  Password
+                </label>
+                <Link to="/reset-password" className="forgot-link">
+                  Lupa password
+                </Link>
+              </div>
               <div className="password-wrapper">
                 <input
                   id="signed-out-password"
@@ -165,30 +179,30 @@ export default function SignedOutPage() {
               </div>
             </div>
 
+            <label className="remember-row" htmlFor="signed-out-remember">
+              <input
+                id="signed-out-remember"
+                name="remember"
+                type="checkbox"
+                className="remember-checkbox-native"
+                checked={rememberSession}
+                onChange={(e) => setRememberSession(e.target.checked)}
+                disabled={busy}
+              />
+              <span className="remember-checkbox-box" aria-hidden="true">
+                {rememberSession ? <Check size={12} strokeWidth={1.5} /> : null}
+              </span>
+              <span className="remember-text">Ingat sesi login selama 8 jam di browser ini</span>
+            </label>
+
             <button type="submit" className="login-btn-primary" disabled={busy}>
               <span>{busy ? 'Memproses…' : 'Masuk kembali'}</span>
-              <ArrowRight size={16}  strokeWidth={1.5}/>
+              <ArrowRight size={16} strokeWidth={1.5} />
             </button>
 
             {error ? (
-              <div
-                role="alert"
-                className="form-feedback is-error"
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  marginTop: 12,
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  background: '#fef2f2',
-                  border: '1px solid #fecaca',
-                  color: '#b91c1c',
-                  fontSize: 13,
-                  lineHeight: 1.45
-                }}
-              >
-                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }}  strokeWidth={1.5}/>
+              <div role="alert" className="form-feedback is-error">
+                <AlertTriangle size={16} strokeWidth={1.5} />
                 <span>{error}</span>
               </div>
             ) : null}
