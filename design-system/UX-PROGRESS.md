@@ -28,7 +28,7 @@ Do not change locked brand colors.
 - [x] [HIGH] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`, `src/styles/unit-cag-crg.css` — ConfirmDialog on assign; PIC starts unselected; live queue had no T3/T4 rows.
 - [x] [MED] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css` — ConfirmDialog on export; unit starts unselected; live list showed 3 letters; export not confirmed live.
 - [x] [MED] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css` — ConfirmDialog on receive/reject; leave guard; live Tahap 1 letters stayed ACTIVE after cancel.
-- [ ] [MED] Login — `src/pages/LoginPage.jsx`, `src/styles/login.css`
+- [x] [MED] Login — `src/pages/LoginPage.jsx`, `src/styles/login.css` — Empty submit shows summary; live Super Admin session stayed signed in; login not submitted.
 - [ ] [MED] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css`
 - [ ] [MED] Signed out — `src/pages/SignedOutPage.jsx`
 - [ ] [MED] Laporan — `src/pages/LaporanPage.jsx`, `src/styles/laporan.css`

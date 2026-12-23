@@ -316,8 +316,10 @@ function AuthEnabledProvider({ children }) {
   // before deciding whether to render the login screen.
   const [booting, setBooting] = useState(true);
   const [authNotice, setAuthNotice] = useState(null);
+  const [prefillEmail, setPrefillEmail] = useState("");
   const [signedOut, setSignedOut] = useState(false);
   const idleTimer = useRef(null);
+  const updatePrefillEmail = useCallback((value) => setPrefillEmail(value || ""), []);
   const devRetry = useRef(0);
 
   const applySession = useCallback((nextUser, persist) => {
@@ -557,7 +559,9 @@ function AuthEnabledProvider({ children }) {
     loginWithSSO,
     logout,
     saveLocalDraft,
-    clearSession
+    clearSession,
+    prefillEmail,
+    updatePrefillEmail
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -133,6 +133,25 @@
 .login-form {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.login-required-legend {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.login-page .ui-input {
+  min-height: var(--control-h-login);
+  height: var(--control-h-login);
+}
+
+.login-password-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .field-group {
@@ -169,11 +188,16 @@
   transition: color var(--transition-fast);
 }
 
+.forgot-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
 .forgot-link:hover,
 .forgot-link:focus-visible {
   color: var(--color-primary-hover);
   text-decoration: underline;
-  outline: none;
 }
 
 .field-input {
@@ -205,16 +229,16 @@
 }
 
 .field-input-password {
-  padding-right: 44px;
+  padding-right: 52px;
 }
 
 .password-toggle {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 4px;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -230,15 +254,15 @@
 .password-toggle:focus-visible {
   color: var(--color-text-body);
   background-color: var(--color-bg-raised);
-  outline: none;
 }
 
 .remember-row {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 36px;
   margin-top: 0;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   cursor: pointer;
   user-select: none;
 }
@@ -282,29 +306,11 @@
   line-height: 20px;
 }
 
-.login-btn-primary {
+.login-page .login-btn-primary,
+.login-page .btn-sso {
   width: 100%;
+  min-height: 44px;
   height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: var(--color-primary);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 500;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.login-btn-primary:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.login-btn-primary:active {
-  transform: scale(0.98);
 }
 
 .sso-divider {
@@ -326,33 +332,8 @@
   background-color: var(--color-border-divider);
 }
 
-.btn-sso {
-  width: 100%;
-  height: 44px;
+.login-page .btn-sso {
   margin-top: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: #ffffff;
-  color: var(--color-text-heading);
-  font-size: 14px;
-  font-weight: 500;
-  border: 1px solid var(--color-border-card);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.btn-sso:hover {
-  background-color: var(--color-bg-raised);
-}
-
-.btn-sso:active {
-  transform: scale(0.98);
 }
 
 .public-card {
@@ -554,7 +535,23 @@
     display: flex;
   }
 
-  .btn-sso {
+  .login-page .btn-sso {
     margin-top: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .forgot-link,
+  .password-toggle,
+  .remember-row,
+  .login-page .ui-input,
+  .login-page .login-btn-primary,
+  .login-page .btn-sso {
+    min-height: 44px;
+  }
+
+  .password-toggle {
+    width: 44px;
+    height: 44px;
   }
 }

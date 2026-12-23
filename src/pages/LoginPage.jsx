@@ -1,10 +1,35 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
-import BrandLogo from '../components/BrandLogo';
-import { useAuth } from '../context/AuthContext';
-import { DEV_BYPASS_ACCOUNT, DEV_BYPASS_AUTH } from '../lib/devAuth';
-import '../styles/login.css';
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Check, Eye, EyeOff } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
+import Button from "../components/Button";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
+import InlineAlert from "../components/InlineAlert";
+import { useAuth } from "../context/AuthContext";
+import { DEV_BYPASS_ACCOUNT, DEV_BYPASS_AUTH } from "../lib/devAuth";
+import "../styles/login.css";
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function emailFormatError(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (!cleaned.includes("@") || !cleaned.split("@")[1]?.includes(".")) {
+    return "Masukkan alamat email kantor yang valid.";
+  }
+  return "";
+}
+
+function passwordFormatError(value) {
+  if (!value) return "";
+  if (value.length < 8) return "Password minimal 8 karakter.";
+  return "";
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -16,97 +41,134 @@ export default function LoginPage() {
     login,
     loginWithSSO,
     isAuthenticated,
-    signedOut
+    signedOut,
   } = useAuth();
 
   const [email, setEmail] = useState(
-    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.email : prefillEmail || ''
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.email : prefillEmail || "",
   );
   const [password, setPassword] = useState(
-    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.password : ''
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.password : "",
   );
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
-  const [invalidField, setInvalidField] = useState(null);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [formErrors, setFormErrors] = useState([]);
   const [feedback, setFeedback] = useState(authNotice);
+  const [submitting, setSubmitting] = useState(false);
+  const [ssoSubmitting, setSsoSubmitting] = useState(false);
 
   // QA bypass: never sit on the login form once a session exists. When the
   // user explicitly signed out, stay on the form so they can type credentials.
   // `isAuthenticated` stays true while auth is disabled (so data keeps cache),
   // so the `signedOut` check must come first.
   useEffect(() => {
-    if (!signedOut && isAuthenticated) navigate('/dashboard', { replace: true });
+    if (!signedOut && isAuthenticated) navigate("/dashboard", { replace: true });
   }, [isAuthenticated, signedOut, navigate]);
+
+  function clearNotice() {
+    if (feedback) {
+      setFeedback(null);
+      setAuthNotice(null);
+    }
+  }
 
   function handleEmailChange(e) {
     const val = e.target.value;
     setEmail(val);
-    updatePrefillEmail(val);
-    if (invalidField === 'email') setInvalidField(null);
-    if (feedback) {
-      setFeedback(null);
-      setAuthNotice(null);
-    }
+    updatePrefillEmail?.(val);
+    if (emailError) setEmailError("");
+    setFormErrors((prev) => prev.filter((item) => item.id !== "login-email"));
+    clearNotice();
   }
 
   function handlePasswordChange(e) {
     setPassword(e.target.value);
-    if (invalidField === 'password') setInvalidField(null);
-    if (feedback) {
-      setFeedback(null);
-      setAuthNotice(null);
-    }
+    if (passwordError) setPasswordError("");
+    setFormErrors((prev) => prev.filter((item) => item.id !== "login-password"));
+    clearNotice();
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const cleaned = email.trim();
+  function handleEmailBlur() {
+    setEmailError(emailFormatError(email));
+  }
 
-    if (!cleaned || !cleaned.includes('@') || !cleaned.split('@')[1]?.includes('.')) {
-      setInvalidField('email');
-      setFeedback({
-        variant: 'error',
-        text: 'Mohon masukkan alamat email kantor yang valid.'
-      });
-      return;
+  function handlePasswordBlur() {
+    setPasswordError(passwordFormatError(password));
+  }
+
+  async function handleSubmit() {
+    const nextEmailError = email.trim()
+      ? emailFormatError(email)
+      : "Email kantor wajib diisi.";
+    const nextPasswordError = password
+      ? passwordFormatError(password)
+      : "Password wajib diisi.";
+    const nextErrors = [];
+    if (nextEmailError) {
+      nextErrors.push({ id: "login-email", message: nextEmailError });
     }
-
-    if (!password || password.length < 8) {
-      setInvalidField('password');
-      setFeedback({
-        variant: 'error',
-        text: 'Password minimal 8 karakter.'
-      });
-      return;
+    if (nextPasswordError) {
+      nextErrors.push({ id: "login-password", message: nextPasswordError });
     }
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    setFormErrors(nextErrors);
+    if (nextErrors.length) return;
 
+    setSubmitting(true);
+    setFeedback(null);
     try {
-      await login(cleaned, password, rememberSession);
-      navigate('/dashboard');
+      await login(email.trim(), password, rememberSession);
+      navigate("/dashboard");
     } catch (err) {
       setFeedback({
-        variant: 'error',
-        text: err?.message || 'Email atau password tidak sesuai.'
+        variant: "error",
+        text: staffError(err, "Email atau password tidak sesuai."),
       });
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleSSO() {
     const params = new URLSearchParams(window.location.search);
-    const assertion = params.get('assertion');
-    const res = await loginWithSSO(assertion || null);
-    if (!res?.redirected) {
-      navigate('/dashboard');
+    const assertion = params.get("assertion");
+    setSsoSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await loginWithSSO(assertion || null);
+      if (!res?.redirected) {
+        navigate("/dashboard");
+      }
+    } catch (err) {
+      setFeedback({
+        variant: "error",
+        text: staffError(
+          err,
+          "Login Microsoft 365 SSO belum bisa dimulai. Coba lagi atau masuk dengan email kantor.",
+        ),
+      });
+    } finally {
+      setSsoSubmitting(false);
     }
   }
 
   function handleForgotClick() {
-    updatePrefillEmail(email);
+    updatePrefillEmail?.(email);
   }
+
+  const busy = submitting || ssoSubmitting;
+  const noticeTone =
+    feedback?.variant === "error"
+      ? "error"
+      : feedback?.variant === "success"
+        ? "success"
+        : "info";
 
   return (
     <main className="login-page auth-layout">
-      {/* Left / Top Hero Panel */}
       <section className="hero-panel" aria-label="Informasi Portal BSI Maslahat">
         <img
           src="/assets/hero-bg.jpg"
@@ -144,7 +206,6 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* Right / Bottom Login Form Panel */}
       <section className="form-panel" aria-label="Form Login Akun Staff BSIM">
         <div className="form-container">
           <header className="form-header">
@@ -163,31 +224,61 @@ export default function LoginPage() {
             </p>
           </header>
 
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
-            {/* Email Field */}
-            <div className="field-group">
-              <label htmlFor="email" className="field-label">
-                Email kantor
-              </label>
+          <Form
+            className="login-form"
+            errors={formErrors}
+            summaryTitle="Periksa isian login berikut"
+            submitting={busy}
+            onSubmit={handleSubmit}
+          >
+            {feedback ? (
+              <InlineAlert
+                tone={noticeTone}
+                title={
+                  noticeTone === "error"
+                    ? "Login belum berhasil"
+                    : "Informasi sesi"
+                }
+                recovery={
+                  noticeTone === "error"
+                    ? "Periksa email dan password, lalu coba lagi. Nilai yang sudah diisi tetap ada."
+                    : "Masuk kembali dengan email kantor atau Microsoft 365 SSO."
+                }
+              >
+                {feedback.text}
+              </InlineAlert>
+            ) : null}
+
+            <p className="login-required-legend">Kolom bertanda * wajib diisi.</p>
+
+            <FormField
+              id="login-email"
+              label="Email kantor"
+              required
+              helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
+              error={emailError}
+            >
               <input
-                id="email"
                 name="email"
                 type="email"
-                className={`field-input ${invalidField === 'email' ? 'is-invalid' : ''}`}
+                className="ui-input"
                 value={email}
                 onChange={handleEmailChange}
+                onBlur={handleEmailBlur}
                 placeholder="nama@bsimaslahat.or.id"
                 autoComplete="email"
                 autoFocus
-                required
               />
-            </div>
+            </FormField>
 
-            {/* Password Field */}
-            <div className="field-group">
+            <div className="login-password-block">
               <div className="field-label-row">
-                <label htmlFor="password" className="field-label">
+                <label className="ui-field-label" htmlFor="login-password">
                   Password
+                  <span className="ui-field-required" aria-hidden="true">
+                    {" "}
+                    *
+                  </span>
                 </label>
                 <Link
                   to="/reset-password"
@@ -199,31 +290,50 @@ export default function LoginPage() {
               </div>
               <div className="password-wrapper">
                 <input
-                  id="password"
+                  id="login-password"
                   name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  className={`field-input field-input-password ${
-                    invalidField === 'password' ? 'is-invalid' : ''
+                  type={showPassword ? "text" : "password"}
+                  className={`ui-input field-input-password${
+                    passwordError ? " is-invalid" : ""
                   }`}
                   value={password}
                   onChange={handlePasswordChange}
+                  onBlur={handlePasswordBlur}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
+                  aria-invalid={passwordError ? true : undefined}
+                  aria-describedby={
+                    passwordError
+                      ? "login-password-helper login-password-error"
+                      : "login-password-helper"
+                  }
+                  aria-required="true"
                   required
                 />
                 <button
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
+                  {showPassword ? (
+                    <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+                  )}
                 </button>
               </div>
+              <p className="ui-field-helper" id="login-password-helper">
+                Minimal 8 karakter. Password manager dan tempel diizinkan.
+              </p>
+              {passwordError ? (
+                <p className="ui-field-error" id="login-password-error" role="alert">
+                  {passwordError}
+                </p>
+              ) : null}
             </div>
 
-            {/* Remember Session Checkbox */}
             <label className="remember-row" htmlFor="remember-session">
               <input
                 id="remember-session"
@@ -244,19 +354,29 @@ export default function LoginPage() {
               </span>
             </label>
 
-            {/* Primary Login Button */}
-            <button type="submit" className="login-btn-primary">
-              <span>Login ke Dashboard</span>
-              <ArrowRight size={16} strokeWidth={1.5} />
-            </button>
+            <Button
+              variant="primary"
+              type="submit"
+              className="login-btn-primary"
+              loading={submitting}
+              pendingLabel="Memproses login"
+              disabled={ssoSubmitting}
+            >
+              Login ke Dashboard
+            </Button>
 
-            {/* Divider (Desktop Only) */}
             <div className="sso-divider" aria-hidden="true">
               <span>atau login dengan SSO kantor</span>
             </div>
 
-            {/* Microsoft 365 SSO Button */}
-            <button type="button" className="btn-sso" onClick={handleSSO}>
+            <Button
+              variant="secondary"
+              className="btn-sso"
+              loading={ssoSubmitting}
+              pendingLabel="Membuka SSO"
+              disabled={submitting}
+              onClick={handleSSO}
+            >
               <svg width="16" height="16" viewBox="0 0 21 21" fill="none" aria-hidden="true">
                 <rect x="1" y="1" width="9" height="9" fill="#F25022" />
                 <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
@@ -267,14 +387,8 @@ export default function LoginPage() {
                 <span className="only-mobile-tablet">Login Microsoft 365 SSO</span>
                 <span className="only-desktop">Login dengan Microsoft 365 SSO</span>
               </span>
-            </button>
-
-            {feedback ? (
-              <div className={`form-feedback is-${feedback.variant}`} role="status" aria-live="polite">
-                {feedback.text}
-              </div>
-            ) : null}
-          </form>
+            </Button>
+          </Form>
         </div>
       </section>
     </main>
