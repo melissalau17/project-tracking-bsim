@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, FileText, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import { CHANNELS, hasAnyRole } from '../lib/hcd';
@@ -90,6 +90,7 @@ export default function CatatSuratPage() {
   const [rejectCode, setRejectCode] = useState('SURAT_TIDAK_VALID');
   const [documentsComplete, setDocumentsComplete] = useState(Boolean(savedDraft?.documentsComplete));
   const [pendingFiles, setPendingFiles] = useState([]);
+  const [fileDragOver, setFileDragOver] = useState(false);
   const [savedDraftId, setSavedDraftId] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
@@ -476,29 +477,62 @@ export default function CatatSuratPage() {
           3. Unggah Dokumen (opsional)
         </h2>
 
-        <label className="catat-field">
-          <span className="catat-label">Berkas permohonan</span>
-          <input
-            type="file"
-            className="catat-input catat-file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            multiple
-            onChange={(e) => {
-              addPendingFiles(e.target.files);
-              e.target.value = '';
-            }}
-          />
-          <span className="catat-file-hint">
-            PDF/JPG/PNG, maksimal 15 MB per berkas. Boleh dikosongkan.
+        <div className="catat-field">
+          <span className="catat-label" id="catat-file-label">
+            Berkas permohonan
           </span>
-        </label>
+          <label
+            className={`catat-dropzone${fileDragOver ? ' is-dragover' : ''}`}
+            htmlFor="catat-file-input"
+            onDragEnter={(e) => {
+              e.preventDefault();
+              setFileDragOver(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setFileDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              if (!e.currentTarget.contains(e.relatedTarget)) setFileDragOver(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setFileDragOver(false);
+              addPendingFiles(e.dataTransfer.files);
+            }}
+          >
+            <input
+              id="catat-file-input"
+              type="file"
+              className="catat-file-input"
+              accept=".pdf,.jpg,.jpeg,.png"
+              multiple
+              aria-labelledby="catat-file-label"
+              onChange={(e) => {
+                addPendingFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <Upload size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span className="catat-dropzone-title">Letakkan berkas di sini</span>
+            <span className="catat-dropzone-action">Pilih berkas</span>
+            <span className="catat-dropzone-sub">
+              PDF, JPG, atau PNG. Maksimal 15 MB per berkas. Boleh dikosongkan.
+            </span>
+          </label>
+        </div>
 
         {pendingFiles.length ? (
           <ul className="catat-file-list">
             {pendingFiles.map((file, index) => (
               <li key={`${file.name}-${file.size}-${index}`}>
-                <span>
-                  {file.name} • {(file.size / 1024).toFixed(0)} KB
+                <span className="catat-file-meta">
+                  <FileText size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span className="catat-file-name">{file.name}</span>
+                  <span className="catat-file-size">
+                    {file.size < 1024 ? `${file.size} B` : `${(file.size / 1024).toFixed(0)} KB`}
+                  </span>
                 </span>
                 <button
                   type="button"
