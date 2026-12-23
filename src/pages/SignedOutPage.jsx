@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
-// import { AlertTriangle, ArrowRight, Check, Eye, EyeOff, LogIn } from 'lucide-react';
-import BrandLogo from '../components/BrandLogo';
-import { useAuth } from '../context/AuthContext';
-import '../styles/login.css';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Check, Eye, EyeOff } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
+import Button from "../components/Button";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
+import InlineAlert from "../components/InlineAlert";
+import { useAuth } from "../context/AuthContext";
+import "../styles/login.css";
 
 /**
  * Shown when "Logout" is clicked while authentication is switched off
@@ -17,60 +20,95 @@ import '../styles/login.css';
  *      protected screens read live data).
  *   2. "Masuk sebagai Staf HCD" — continue in the generic QA identity.
  */
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function emailFormatError(value) {
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (!cleaned.includes("@") || !cleaned.split("@")[1]?.includes(".")) {
+    return "Masukkan alamat email kantor yang valid.";
+  }
+  return "";
+}
+
+function passwordFormatError(value) {
+  if (!value) return "";
+  if (value.length < 8) return "Password minimal 8 karakter.";
+  return "";
+}
+
 export default function SignedOutPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
-  // const { login, loginWithSSO, continueAsGuest } = useAuth();
+  const { login, prefillEmail, updatePrefillEmail } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(prefillEmail || "");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [formErrors, setFormErrors] = useState([]);
+  const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const cleanedEmail = email.trim().toLowerCase();
-    if (!cleanedEmail || !cleanedEmail.includes('@')) {
-      setError('Masukkan alamat email yang valid.');
-      return;
+  function handleEmailChange(e) {
+    const val = e.target.value;
+    setEmail(val);
+    updatePrefillEmail?.(val);
+    if (emailError) setEmailError("");
+    setFormErrors((prev) => prev.filter((item) => item.id !== "signed-out-email"));
+    if (feedback) setFeedback(null);
+  }
+
+  function handlePasswordChange(e) {
+    setPassword(e.target.value);
+    if (passwordError) setPasswordError("");
+    setFormErrors((prev) => prev.filter((item) => item.id !== "signed-out-password"));
+    if (feedback) setFeedback(null);
+  }
+
+  async function handleSubmit() {
+    const nextEmailError = email.trim()
+      ? emailFormatError(email)
+      : "Email kantor wajib diisi.";
+    const nextPasswordError = password
+      ? passwordFormatError(password)
+      : "Password wajib diisi.";
+    const nextErrors = [];
+    if (nextEmailError) {
+      nextErrors.push({ id: "signed-out-email", message: nextEmailError });
     }
-    if (!password) {
-      setError('Masukkan password Anda.');
-      return;
+    if (nextPasswordError) {
+      nextErrors.push({ id: "signed-out-password", message: nextPasswordError });
     }
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    setFormErrors(nextErrors);
+    if (nextErrors.length) return;
+
     setBusy(true);
-    setError(null);
+    setFeedback(null);
     try {
-      await login(cleanedEmail, password, rememberSession);
-      navigate('/dashboard', { replace: true });
+      await login(email.trim().toLowerCase(), password, rememberSession);
+      navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err?.message || 'Gagal masuk. Periksa email dan password Anda.');
+      setFeedback({
+        tone: "error",
+        text: staffError(err, "Email atau password tidak sesuai."),
+      });
     } finally {
       setBusy(false);
     }
   }
 
-  // async function handleSSO() {
-  //   setBusy(true);
-  //   setError(null);
-  //   try {
-  //     const res = await loginWithSSO();
-  //     if (!res) {
-  //       setError('Microsoft 365 SSO tidak tersedia saat autentikasi dinonaktifkan.');
-  //     }
-  //   } catch (err) {
-  //     setError(err?.message || 'Gagal memulai Microsoft 365 SSO.');
-  //   } finally {
-  //     setBusy(false);
-  //   }
-  // }
-
-  // function handleGuest() {
-  //   continueAsGuest();
-  //   navigate('/dashboard', { replace: true });
-  // }
+  function handleForgotClick() {
+    updatePrefillEmail?.(email);
+  }
 
   return (
     <main className="login-page auth-layout">
@@ -121,34 +159,59 @@ export default function SignedOutPage() {
             </p>
           </header>
 
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
-            <div className="field-group">
-              <label htmlFor="signed-out-email" className="field-label">
-                Email kantor
-              </label>
+          <Form
+            className="login-form"
+            errors={formErrors}
+            summaryTitle="Periksa isian masuk kembali berikut"
+            submitting={busy}
+            onSubmit={handleSubmit}
+          >
+            {feedback ? (
+              <InlineAlert
+                tone={feedback.tone}
+                title="Masuk kembali belum berhasil"
+                recovery="Periksa email dan password, lalu coba lagi. Nilai yang sudah diisi tetap ada."
+              >
+                {feedback.text}
+              </InlineAlert>
+            ) : null}
+
+            <p className="login-required-legend">Kolom bertanda * wajib diisi.</p>
+
+            <FormField
+              id="signed-out-email"
+              label="Email kantor"
+              required
+              helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
+              error={emailError}
+            >
               <input
-                id="signed-out-email"
                 name="email"
                 type="email"
-                className="field-input"
+                className="ui-input"
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (error) setError(null);
-                }}
+                onChange={handleEmailChange}
+                onBlur={() => setEmailError(emailFormatError(email))}
                 placeholder="nama@bsimaslahat.or.id"
                 autoComplete="email"
                 autoFocus
-                disabled={busy}
               />
-            </div>
+            </FormField>
 
-            <div className="field-group">
+            <div className="login-password-block">
               <div className="field-label-row">
-                <label htmlFor="signed-out-password" className="field-label">
+                <label className="ui-field-label" htmlFor="signed-out-password">
                   Password
+                  <span className="ui-field-required" aria-hidden="true">
+                    {" "}
+                    *
+                  </span>
                 </label>
-                <Link to="/reset-password" className="forgot-link">
+                <Link
+                  to="/reset-password"
+                  className="forgot-link"
+                  onClick={handleForgotClick}
+                >
                   Lupa password
                 </Link>
               </div>
@@ -156,27 +219,50 @@ export default function SignedOutPage() {
                 <input
                   id="signed-out-password"
                   name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  className="field-input field-input-password"
+                  type={showPassword ? "text" : "password"}
+                  className={`ui-input field-input-password${
+                    passwordError ? " is-invalid" : ""
+                  }`}
                   value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (error) setError(null);
-                  }}
+                  onChange={handlePasswordChange}
+                  onBlur={() => setPasswordError(passwordFormatError(password))}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
-                  disabled={busy}
+                  aria-invalid={passwordError ? true : undefined}
+                  aria-describedby={
+                    passwordError
+                      ? "signed-out-password-helper signed-out-password-error"
+                      : "signed-out-password-helper"
+                  }
+                  aria-required="true"
+                  required
                 />
                 <button
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOff size={16}  strokeWidth={1.5}/> : <Eye size={16}  strokeWidth={1.5}/>}
+                  {showPassword ? (
+                    <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+                  )}
                 </button>
               </div>
+              <p className="ui-field-helper" id="signed-out-password-helper">
+                Minimal 8 karakter. Password manager dan tempel diizinkan.
+              </p>
+              {passwordError ? (
+                <p
+                  className="ui-field-error"
+                  id="signed-out-password-error"
+                  role="alert"
+                >
+                  {passwordError}
+                </p>
+              ) : null}
             </div>
 
             <label className="remember-row" htmlFor="signed-out-remember">
@@ -187,51 +273,28 @@ export default function SignedOutPage() {
                 className="remember-checkbox-native"
                 checked={rememberSession}
                 onChange={(e) => setRememberSession(e.target.checked)}
-                disabled={busy}
               />
               <span className="remember-checkbox-box" aria-hidden="true">
                 {rememberSession ? <Check size={12} strokeWidth={1.5} /> : null}
               </span>
-              <span className="remember-text">Ingat sesi login selama 8 jam di browser ini</span>
+              <span className="remember-text">
+                <span className="only-mobile">Ingat sesi login 8 jam di browser ini</span>
+                <span className="only-tablet-desktop">
+                  Ingat sesi login selama 8 jam di browser ini
+                </span>
+              </span>
             </label>
 
-            <button type="submit" className="login-btn-primary" disabled={busy}>
-              <span>{busy ? 'Memproses…' : 'Masuk kembali'}</span>
-              <ArrowRight size={16} strokeWidth={1.5} />
-            </button>
-
-            {error ? (
-              <div role="alert" className="form-feedback is-error">
-                <AlertTriangle size={16} strokeWidth={1.5} />
-                <span>{error}</span>
-              </div>
-            ) : null}
-
-            {/* Hidden for now: SSO and QA guest entry stay in the file.
-            <div className="sso-divider" aria-hidden="true">
-              <span>atau</span>
-            </div>
-
-            <button type="button" className="btn-sso" onClick={handleSSO} disabled={busy}>
-              <svg width="18" height="18" viewBox="0 0 21 21" fill="none" aria-hidden="true">
-                <rect x="1" y="1" width="9" height="9" fill="#F25022" />
-                <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
-                <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
-                <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
-              </svg>
-              <span>Login dengan Microsoft 365 SSO</span>
-            </button>
-
-            <div className="sso-divider" aria-hidden="true">
-              <span>mode QA (autentikasi dinonaktifkan)</span>
-            </div>
-
-            <button type="button" className="btn-sso" onClick={handleGuest} disabled={busy}>
-              <LogIn size={16}  strokeWidth={1.5}/>
-              <span>Masuk sebagai Staf HCD</span>
-            </button>
-            */}
-          </form>
+            <Button
+              variant="primary"
+              type="submit"
+              className="login-btn-primary"
+              loading={busy}
+              pendingLabel="Memproses masuk"
+            >
+              Masuk kembali
+            </Button>
+          </Form>
         </div>
       </section>
     </main>
