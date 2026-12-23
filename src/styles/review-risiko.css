@@ -1,0 +1,49 @@
+.risiko-review-page .risiko-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.risiko-required-legend,
+.risiko-decision-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.risiko-review-page .ops-actions-cell,
+.risiko-review-page .ops-mobile-actions,
+.risiko-review-page .ops-editor-buttons {
+  gap: 8px;
+}
+
+.risiko-review-page .ui-btn-primary,
+.risiko-review-page .ui-btn-secondary,
+.risiko-review-page .ui-btn-danger {
+  min-height: 36px;
+}
+
+@media (max-width: 767px) {
+  .risiko-review-page .ui-btn-primary,
+  .risiko-review-page .ui-btn-secondary,
+  .risiko-review-page .ui-btn-danger,
+  .risiko-review-page .placeholder-select-trigger,
+  .risiko-review-page .ui-input,
+  .risiko-review-page .ui-textarea {
+    min-height: 44px;
+  }
+
+  .risiko-review-page .ui-btn-primary,
+  .risiko-review-page .ui-btn-secondary,
+  .risiko-review-page .ui-btn-danger,
+  .risiko-review-page .placeholder-select-trigger,
+  .risiko-review-page .ui-input {
+    height: 44px;
+  }
+
+  .risiko-review-page .risiko-ellipsis {
+    max-width: 200px;
+  }
+}
