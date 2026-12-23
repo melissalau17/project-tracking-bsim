@@ -100,10 +100,10 @@ export default function NotificationDeliveryPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/sla-email')}>
-          <ArrowLeft size={14} /> Kembali ke Template
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Template
         </button>
         <button type="button" className="ops-btn-outline" onClick={load} disabled={loading}>
-          <RefreshCw size={13} /> Muat ulang
+          <RefreshCw size={16}  strokeWidth={1.5}/> Muat ulang
         </button>
       </div>
 
@@ -117,7 +117,7 @@ export default function NotificationDeliveryPage() {
 
       {toast ? (
         <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}

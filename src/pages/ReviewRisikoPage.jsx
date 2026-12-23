@@ -149,7 +149,7 @@ export default function ReviewRisikoPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard Penyaluran
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard Penyaluran
         </button>
         <span className="ops-access-pill">Akses: Tim DBG (Tahap 7)</span>
       </div>
@@ -168,14 +168,14 @@ export default function ReviewRisikoPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={15} className="ops-search-icon" />
+          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
           <input
             type="text"
             className="ops-search-input"
@@ -292,7 +292,7 @@ export default function ReviewRisikoPage() {
                                 : row.slaStatus === 'warning'
                                 ? '#d97706'
                                 : row.slaStatus === 'done'
-                                ? '#15803d'
+                                ? '#0f766e'
                                 : '#0f172a'
                           }}
                         >
@@ -526,13 +526,13 @@ export default function ReviewRisikoPage() {
           </label>
 
           <div className="modal-alert is-info">
-            <CheckCircle2 size={15} />
+            <CheckCircle2 size={16}  strokeWidth={1.5}/>
             <span>{DECISION_COPY[decision]?.hint}</span>
           </div>
 
           {!canReview ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>
                 Peran Anda tidak memiliki aksi <code>REVIEW_RISK</code>. Masuk sebagai Tim DBG untuk
                 memutuskan review risiko.
@@ -542,7 +542,7 @@ export default function ReviewRisikoPage() {
 
           {reviewTarget.stage !== 7 ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>
                 Surat ini sudah berada di Tahap {reviewTarget.stage}
                 {reviewTarget.riskReviewStatus ? ` dengan hasil ${reviewTarget.riskReviewStatus}` : ''}.

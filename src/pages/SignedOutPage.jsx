@@ -160,14 +160,14 @@ export default function SignedOutPage() {
                   aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showPassword ? <EyeOff size={16}  strokeWidth={1.5}/> : <Eye size={16}  strokeWidth={1.5}/>}
                 </button>
               </div>
             </div>
 
             <button type="submit" className="login-btn-primary" disabled={busy}>
               <span>{busy ? 'Memproses…' : 'Masuk kembali'}</span>
-              <ArrowRight size={17} />
+              <ArrowRight size={16}  strokeWidth={1.5}/>
             </button>
 
             {error ? (
@@ -188,7 +188,7 @@ export default function SignedOutPage() {
                   lineHeight: 1.45
                 }}
               >
-                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }}  strokeWidth={1.5}/>
                 <span>{error}</span>
               </div>
             ) : null}
@@ -213,7 +213,7 @@ export default function SignedOutPage() {
             </div>
 
             <button type="button" className="btn-sso" onClick={handleGuest} disabled={busy}>
-              <LogIn size={17} />
+              <LogIn size={16}  strokeWidth={1.5}/>
               <span>Masuk sebagai Staf HCD</span>
             </button>
             */}

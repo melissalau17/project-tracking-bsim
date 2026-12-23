@@ -102,10 +102,10 @@ export default function ProfilPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <button type="button" className="ops-btn-danger-outline" onClick={handleLogout}>
-          <LogOut size={13} /> Logout
+          <LogOut size={16}  strokeWidth={1.5}/> Logout
         </button>
       </div>
 
@@ -119,14 +119,14 @@ export default function ProfilPage() {
 
       {toast ? (
         <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={14} />
+          <AlertTriangle size={16}  strokeWidth={1.5}/>
           <span>{actionError}</span>
         </div>
       ) : null}
@@ -162,7 +162,7 @@ export default function ProfilPage() {
             <div className="prof-meta-row">
               <span>Autentikasi</span>
               <strong className="is-teal">
-                <ShieldCheck size={12} /> Bearer token + refresh cookie
+                <ShieldCheck size={16}  strokeWidth={1.5}/> Bearer token + refresh cookie
               </strong>
             </div>
           </div>

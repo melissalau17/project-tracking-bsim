@@ -68,7 +68,7 @@
 
 .publik-brand-sub {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
@@ -81,7 +81,7 @@
   border: none;
   background: transparent;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-body);
   cursor: pointer;
 }
@@ -89,7 +89,7 @@
 .publik-nav-link.is-active,
 .publik-nav-link:hover {
   color: var(--color-primary);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .publik-ext-btn {
@@ -100,7 +100,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -143,7 +143,7 @@
 
 .publik-hero-title {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.015em;
   color: #ffffff;
@@ -171,12 +171,12 @@
   border: none;
   background-color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .publik-verify-input:focus {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid #d97706;
 }
 
 .publik-verify-btn {
@@ -185,10 +185,10 @@
   padding: 0 18px;
   border: none;
   border-radius: 8px;
-  background-color: #f59e0b;
+  background-color: #d97706;
   color: #111827;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -217,9 +217,9 @@
   border-radius: 8px;
   background-color: #ecfdf5;
   border: 1px solid #a7f3d0;
-  color: #065f46;
+  color: #0f766e;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .publik-card {
@@ -241,7 +241,7 @@
 
 .publik-mob-id {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
@@ -251,13 +251,13 @@
   background-color: #fef3c7;
   color: #92400e;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .publik-mob-applicant {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -277,7 +277,7 @@
 
 .publik-mob-card-title {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -312,7 +312,7 @@
 
 .publik-mob-step-date {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
   white-space: nowrap;
 }
@@ -320,13 +320,13 @@
 .publik-mob-step5-box {
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #f59e0b;
+  border: 1px solid #e2e8f0;
   background-color: #fffbeb;
 }
 
 .publik-mob-step5-title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: #92400e;
 }
 
@@ -345,14 +345,14 @@
 
 .publik-reg-meta {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
   margin-bottom: 3px;
 }
 
 .publik-card-title {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -360,7 +360,7 @@
   padding: 12px 14px;
   border-radius: 10px;
   background-color: #ecfdf5;
-  color: #065f46;
+  color: #0f766e;
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -383,7 +383,7 @@
 }
 
 .publik-step-box.is-done {
-  border-color: #0d9488;
+  border-color: #e2e8f0;
 }
 
 .publik-step-box.is-done-light {
@@ -391,7 +391,7 @@
 }
 
 .publik-step-box.is-active {
-  border-color: #f59e0b;
+  border-color: #e2e8f0;
   background-color: #fffbeb;
 }
 
@@ -405,14 +405,14 @@
   align-items: center;
   gap: 4px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-primary);
   margin-bottom: 4px;
 }
 
 .publik-step-kicker {
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-primary);
   margin-bottom: 3px;
 }
@@ -423,7 +423,7 @@
 
 .publik-step-name {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -440,10 +440,10 @@
 .publik-tablet-step5 {
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #f59e0b;
+  border: 1px solid #e2e8f0;
   background-color: #fffbeb;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: #92400e;
 }
 
@@ -465,7 +465,7 @@
 
 .publik-subcard-title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -483,7 +483,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -500,7 +500,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -513,8 +513,8 @@
 .publik-wbs-card {
   padding: 16px;
   border-radius: 12px;
-  border: 1px solid #f59e0b;
-  background-color: #fffdf5;
+  border: 1px solid #e2e8f0;
+  background-color: #fffbeb;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -527,8 +527,8 @@
   background-color: #fee2e2;
   color: #b91c1c;
   font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: 500;
+  
 }
 
 .publik-wbs-text {
@@ -545,7 +545,7 @@
   background-color: #b91c1c;
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -735,7 +735,7 @@
 
 .publik-doc-body strong {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: #111827;
   overflow-wrap: anywhere;
 }

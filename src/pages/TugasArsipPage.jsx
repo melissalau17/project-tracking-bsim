@@ -434,9 +434,9 @@ export default function TugasArsipPage() {
           role="status"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={14} />
+            <AlertTriangle size={16}  strokeWidth={1.5}/>
           ) : (
-            <CheckCircle2 size={14} />
+            <CheckCircle2 size={16}  strokeWidth={1.5}/>
           )}
           <span>{toast.message}</span>
         </div>
@@ -444,13 +444,13 @@ export default function TugasArsipPage() {
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={14} />
+          <AlertTriangle size={16}  strokeWidth={1.5}/>
           <span>{actionError}</span>
         </div>
       ) : null}
 
       <div className="tugas-search-wrap">
-        <Search size={15} className="tugas-search-icon" />
+        <Search size={16} className="tugas-search-icon"  strokeWidth={1.5}/>
         <input
           type="search"
           className="tugas-search-input"
@@ -505,7 +505,7 @@ export default function TugasArsipPage() {
                 </div>
               ) : visible.length === 0 ? (
                 <div className="tugas-empty-card">
-                  <Inbox size={16} /> Tidak ada tugas pada filter ini.
+                  <Inbox size={16}  strokeWidth={1.5}/> Tidak ada tugas pada filter ini.
                 </div>
               ) : (
                 visible.map((row) => {
@@ -646,7 +646,7 @@ export default function TugasArsipPage() {
                     className="archive-btn"
                     onClick={() => openDetail(row)}
                   >
-                    <ExternalLink size={12} /> Lihat rincian
+                    <ExternalLink size={16}  strokeWidth={1.5}/> Lihat rincian
                   </button>
                 </article>
               ))
@@ -703,7 +703,7 @@ export default function TugasArsipPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -748,7 +748,7 @@ export default function TugasArsipPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}

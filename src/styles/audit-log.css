@@ -57,7 +57,7 @@
   background-color: #ffffff;
   color: var(--color-primary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -75,7 +75,7 @@
 
 .audit-title {
   font-size: 21px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--color-text-heading);
 }
@@ -95,7 +95,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -127,14 +127,14 @@
 
 .audit-kpi-label {
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  
   color: #64748b;
 }
 
 .audit-kpi-val {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
   margin: 4px 0 2px;
 }
@@ -195,7 +195,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -209,7 +209,7 @@
 .audit-pill.is-mint-pill {
   background-color: #ecfdf5;
   border-color: #6ee7b7;
-  color: #065f46;
+  color: #0f766e;
 }
 
 .audit-pill.is-mint-pill.is-active {
@@ -251,8 +251,8 @@
 .audit-table th {
   padding: 11px 14px;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  
   color: #64748b;
   background-color: #f8fafc;
   border-bottom: 1px solid var(--color-border-card);
@@ -277,7 +277,7 @@
 
 .audit-time-cell.is-red {
   color: #dc2626;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .audit-actor-cell {
@@ -290,10 +290,10 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #006b61, #0d9488);
+  background: #006b61;
   color: #ffffff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -301,7 +301,7 @@
 }
 
 .audit-actor-name {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
   white-space: nowrap;
 }
@@ -311,23 +311,23 @@
   padding: 3px 9px;
   border-radius: 6px;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .audit-mod-pill.is-blue {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: #f1f5f9;
+  color: #52606d;
 }
 
 .audit-mod-pill.is-mint {
-  background-color: #dcfce7;
-  color: #047857;
+  background-color: #e6f4f1;
+  color: #0f766e;
 }
 
 .audit-mod-pill.is-sky {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: #f1f5f9;
+  color: #52606d;
 }
 
 .audit-mod-pill.is-amber {
@@ -355,7 +355,7 @@
   background: transparent;
   padding: 0;
   font-size: inherit;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
   cursor: pointer;
 }
@@ -366,7 +366,7 @@
 
 .audit-result-cell {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
   white-space: nowrap;
 }
@@ -396,13 +396,13 @@
   border: none;
   background: transparent;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-body);
   cursor: pointer;
 }
 
 .audit-page-num.is-active {
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
@@ -450,12 +450,12 @@
 
 .audit-card-title {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .audit-card-item.is-mint .audit-card-title {
-  color: #065f46;
+  color: #0f766e;
 }
 
 .audit-card-item.is-red .audit-card-title {
@@ -470,16 +470,16 @@
 
 .audit-mob-actor {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
 .audit-mob-actor.is-mint {
-  color: #065f46;
+  color: #0f766e;
 }
 
 .audit-mob-actor.is-sky {
-  color: #1d4ed8;
+  color: #52606d;
 }
 
 .audit-mob-actor.is-red {

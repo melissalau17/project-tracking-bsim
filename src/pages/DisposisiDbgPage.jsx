@@ -163,7 +163,7 @@ export default function DisposisiDbgPage() {
           className="ops-back-pill"
           onClick={() => navigate("/dashboard")}
         >
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <span className="ops-access-pill">Akses: Tim DBG (Tahap 2)</span>
       </div>
@@ -185,9 +185,9 @@ export default function DisposisiDbgPage() {
           aria-live="polite"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={14} />
+            <AlertTriangle size={16}  strokeWidth={1.5}/>
           ) : (
-            <CheckCircle2 size={14} />
+            <CheckCircle2 size={16}  strokeWidth={1.5}/>
           )}
           <span>{toast.message}</span>
         </div>
@@ -195,7 +195,7 @@ export default function DisposisiDbgPage() {
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={15} className="ops-search-icon" />
+          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
           <input
             type="text"
             className="ops-search-input"
@@ -326,7 +326,7 @@ export default function DisposisiDbgPage() {
                                 : row.slaStatus === "warning"
                                   ? "#d97706"
                                   : row.slaStatus === "done"
-                                    ? "#0d9488"
+                                    ? "#006b61"
                                     : "#0f172a",
                           }}
                         >
@@ -566,7 +566,7 @@ export default function DisposisiDbgPage() {
 
           {!canDispatch ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>
                 Peran Anda tidak memiliki aksi disposisi unit. Masuk sebagai Tim
                 DBG untuk mendisposisikan surat.
@@ -574,7 +574,7 @@ export default function DisposisiDbgPage() {
             </div>
           ) : (
             <div className="modal-alert is-info">
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={16}  strokeWidth={1.5}/>
               <span>
                 Disposisi mengirim aksi disposisi unit dan memindahkan surat ke
                 Tahap 3 (Terima unit).
@@ -855,14 +855,14 @@ function EditLetterModal({ row, units, canEdit, saving, onClose, onSave }) {
 
         {validation ? (
           <div className="modal-alert is-danger">
-            <AlertTriangle size={15} />
+            <AlertTriangle size={16}  strokeWidth={1.5}/>
             <span>{validation}</span>
           </div>
         ) : null}
 
         {!canEdit ? (
           <div className="modal-alert is-warning">
-            <AlertTriangle size={15} />
+            <AlertTriangle size={16}  strokeWidth={1.5}/>
             <span>
               Hanya Admin BSIM (atau Super Admin) yang dapat mengoreksi data
               intake. Hubungi Admin BSIM untuk perubahan ini.

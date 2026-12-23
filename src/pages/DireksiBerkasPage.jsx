@@ -136,7 +136,7 @@ export default function DireksiBerkasPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <span className="ops-access-pill">Akses: Direksi (T8) &amp; PIC (T9)</span>
       </div>
@@ -154,14 +154,14 @@ export default function DireksiBerkasPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={15} className="ops-search-icon" />
+          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
           <input
             type="text"
             className="ops-search-input"
@@ -461,14 +461,14 @@ export default function DireksiBerkasPage() {
 
           {validation ? (
             <div className="modal-alert is-danger">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>{validation}</span>
             </div>
           ) : null}
 
           {!canDecide ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>
                 Peran Anda tidak memiliki aksi keputusan Direksi. Masuk sebagai Direksi untuk
                 memutuskan.

@@ -228,7 +228,7 @@ export default function LaporanPage() {
           className="ops-back-pill"
           onClick={() => navigate("/dashboard")}
         >
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <button
           type="button"
@@ -236,7 +236,7 @@ export default function LaporanPage() {
           onClick={handleExport}
           disabled={exporting || !canExport}
         >
-          <Download size={13} />{" "}
+          <Download size={16}  strokeWidth={1.5}/>{" "}
           {exporting ? "Menyiapkan…" : `Unduh ${format.toUpperCase()}`}
         </button>
       </div>
@@ -255,9 +255,9 @@ export default function LaporanPage() {
           role="status"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={14} />
+            <AlertTriangle size={16}  strokeWidth={1.5}/>
           ) : (
-            <CheckCircle2 size={14} />
+            <CheckCircle2 size={16}  strokeWidth={1.5}/>
           )}
           <span>{toast.message}</span>
         </div>
@@ -265,7 +265,7 @@ export default function LaporanPage() {
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={14} />
+          <AlertTriangle size={16}  strokeWidth={1.5}/>
           <span>{actionError}</span>
         </div>
       ) : null}
@@ -512,7 +512,7 @@ export default function LaporanPage() {
                 flexWrap: "wrap",
               }}
             >
-              <FileSpreadsheet size={15} />
+              <FileSpreadsheet size={16}  strokeWidth={1.5}/>
               <span className="ops-subtitle" style={{ margin: 0 }}>
                 Laporan resmi memakai filter di atas. Server mengirim
                 CSV/XLS/PDF sesuai format yang dipilih.

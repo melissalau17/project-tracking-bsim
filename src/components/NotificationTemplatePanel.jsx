@@ -147,7 +147,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
     return (
       <section className="sla-card" aria-label="Template email notifikasi">
         <h2 className="sla-card-title">
-          <Mail size={14} /> Template Email Notifikasi
+          <Mail size={16}  strokeWidth={1.5}/> Template Email Notifikasi
         </h2>
         <p className="sla-subtitle">
           Hanya Super Admin yang dapat melihat dan mengubah template email serta Microsoft Teams.
@@ -159,7 +159,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
   return (
     <section className="sla-card" aria-label="Template email notifikasi">
       <h2 className="sla-card-title">
-        <Mail size={14} /> Template Email &amp; Microsoft Teams
+        <Mail size={16}  strokeWidth={1.5}/> Template Email &amp; Microsoft Teams
       </h2>
       <p className="sla-subtitle">
         Setiap event memakai teks yang sama untuk email dan Microsoft Teams. Uji kirim hanya ke
@@ -224,7 +224,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
                           handleTestSend(row.eventCode);
                         }}
                       >
-                        <Send size={12} /> Uji kirim
+                        <Send size={16}  strokeWidth={1.5}/> Uji kirim
                       </button>
                     </div>
                   </td>
@@ -260,7 +260,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
 
           {!template.isActive ? (
             <div className="modal-alert is-info" role="status">
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={16}  strokeWidth={1.5}/>
               <span>
                 Template Nonaktif: pengiriman email dilewati. Notifikasi bel staf tetap dibuat.
               </span>
@@ -363,7 +363,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
               className={`modal-alert ${templateTone === 'error' ? 'is-danger' : 'is-info'}`}
               role={templateTone === 'error' ? 'alert' : 'status'}
             >
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={16}  strokeWidth={1.5}/>
               <span>{templateMessage}</span>
             </div>
           ) : null}
@@ -375,7 +375,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
               disabled={templateSaving || testSending || templateLoading}
               onClick={() => handleTestSend(eventCode)}
             >
-              <Send size={13} /> {testSending ? 'Mengirim…' : 'Kirim uji'}
+              <Send size={16}  strokeWidth={1.5}/> {testSending ? 'Mengirim…' : 'Kirim uji'}
             </button>
             <button
               type="submit"

@@ -88,7 +88,7 @@ export default function NotifikasiPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <button
           type="button"
@@ -96,7 +96,7 @@ export default function NotifikasiPage() {
           onClick={handleMarkAll}
           disabled={counts.unread === 0}
         >
-          <CheckCheck size={13} /> Tandai Semua Dibaca ({counts.unread})
+          <CheckCheck size={16}  strokeWidth={1.5}/> Tandai Semua Dibaca ({counts.unread})
         </button>
       </div>
 
@@ -259,7 +259,7 @@ export default function NotifikasiPage() {
           </p>
 
           <Link to="/sla-email" className="ops-btn-outline notif-sla-link" style={{ marginTop: 10 }}>
-            <Bell size={13} /> Atur SLA &amp; Template Email
+            <Bell size={16}  strokeWidth={1.5}/> Atur SLA &amp; Template Email
           </Link>
           {isSuperAdmin(user) ? (
             <Link

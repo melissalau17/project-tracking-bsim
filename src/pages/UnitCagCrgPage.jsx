@@ -101,7 +101,7 @@ export default function UnitCagCrgPage() {
 
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
         </button>
         <button
           type="button"
@@ -130,7 +130,7 @@ export default function UnitCagCrgPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
@@ -138,7 +138,7 @@ export default function UnitCagCrgPage() {
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={15} className="ops-search-icon" />
+          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
           <input
             type="text"
             className="ops-search-input"
@@ -247,7 +247,7 @@ export default function UnitCagCrgPage() {
                       </div>
                     </td>
                     <td>
-                      <span className="ops-strong" style={{ color: '#15803d', fontSize: 12.5 }}>
+                      <span className="ops-strong" style={{ color: '#0f766e', fontSize: 12.5 }}>
                         {row.stage === 3
                           ? `T3 Diterima · ${formatDate(row.stageEnteredAt)}`
                           : `T4 PIC Ditunjuk · ${formatDate(row.stageEnteredAt)}`}
@@ -427,7 +427,7 @@ export default function UnitCagCrgPage() {
 
           {candidatesForTarget.length === 0 ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>
                 Belum ada pengguna berperan PIC Asesmen. Tambahkan PIC melalui menu Manajemen User
                 sebelum menunjuk PIC.
@@ -461,7 +461,7 @@ export default function UnitCagCrgPage() {
           )}
 
           <div className="modal-alert is-info">
-            <CheckCircle2 size={15} />
+            <CheckCircle2 size={16}  strokeWidth={1.5}/>
             <span>
               Penugasan mengirim aksi penunjukan PIC dan memindahkan surat ke Tahap 4.
               Manager unit menerima notifikasi otomatis.

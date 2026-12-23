@@ -324,7 +324,7 @@ export default function CatatSuratPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={15} className="catat-select-chevron" />
+              <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
             </div>
             {unitsError ? (
               <span
@@ -351,7 +351,7 @@ export default function CatatSuratPage() {
                     borderRadius: 6,
                     padding: '2px 8px',
                     fontSize: 11,
-                    fontWeight: 700,
+                    fontWeight: 500,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap'
                   }}
@@ -422,7 +422,7 @@ export default function CatatSuratPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={15} className="catat-select-chevron" />
+              <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
             </div>
           </label>
 
@@ -547,7 +547,7 @@ export default function CatatSuratPage() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={15} className="catat-select-chevron" />
+                <ChevronDown size={16} className="catat-select-chevron"  strokeWidth={1.5}/>
               </div>
             </label>
             <label className="catat-field">

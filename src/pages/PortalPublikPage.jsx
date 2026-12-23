@@ -351,14 +351,14 @@ export default function PortalPublikPage() {
         <div className="publik-container">
           {toast ? (
             <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-              {toast.tone === 'error' ? <AlertTriangle size={14} /> : <Check size={14} />}
+              {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <Check size={16}  strokeWidth={1.5}/>}
               <span>{toast.message}</span>
             </div>
           ) : null}
 
           {lookupError ? (
             <div className="ops-toast is-error" role="alert">
-              <AlertTriangle size={14} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>{lookupError}</span>
             </div>
           ) : null}
@@ -424,7 +424,7 @@ export default function PortalPublikPage() {
                       }`}
                     >
                       <div className="publik-step-check">
-                        {step.state === 'done' ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+                        {step.state === 'done' ? <Check size={16} strokeWidth={1.5} /> : index + 1}
                       </div>
                       <div
                         className={`publik-step-kicker ${
@@ -452,7 +452,7 @@ export default function PortalPublikPage() {
                       }`}
                     >
                       <div className="publik-step-inline-kicker">
-                        {step.state === 'done' ? <Check size={13} strokeWidth={2.5} /> : null}
+                        {step.state === 'done' ? <Check size={16} strokeWidth={1.5} /> : null}
                         <span>
                           {index + 1}.{' '}
                           {step.state === 'done'
@@ -480,7 +480,7 @@ export default function PortalPublikPage() {
                       <div className="publik-doc-list">
                         {documents.map((document) => (
                           <div key={document.id} className="publik-doc-row">
-                            <FileText size={14} />
+                            <FileText size={16}  strokeWidth={1.5}/>
                             <div className="publik-doc-body">
                               <strong>{document.filename}</strong>
                               <span>{document.category || 'BERKAS'}</span>
@@ -490,7 +490,7 @@ export default function PortalPublikPage() {
                               className="publik-btn-outline"
                               onClick={() => handleOpenDocument(document)}
                             >
-                              <Download size={12} /> Lihat
+                              <Download size={16}  strokeWidth={1.5}/> Lihat
                             </button>
                           </div>
                         ))}
@@ -534,7 +534,7 @@ export default function PortalPublikPage() {
                   {steps.map((step, index) => (
                     <div key={step.code} className="publik-mob-step-row">
                       <div className="publik-mob-step-left">
-                        {step.state === 'done' ? <Check size={14} className="publik-mob-check" /> : null}
+                        {step.state === 'done' ? <Check size={16} className="publik-mob-check"  strokeWidth={1.5}/> : null}
                         <span>
                           <strong>
                             {index + 1}. {step.name}
@@ -560,7 +560,7 @@ export default function PortalPublikPage() {
                     className="publik-btn-outline publik-btn-full"
                     onClick={() => handleOpenDocument(document)}
                   >
-                    <FileText size={13} /> {document.filename}
+                    <FileText size={16}  strokeWidth={1.5}/> {document.filename}
                   </button>
                 ))}
                 <button
@@ -634,7 +634,7 @@ export default function PortalPublikPage() {
             </label>
             {!linkUid ? (
               <div className="modal-alert is-warning">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>
                   Halaman ini tidak dibuka dari tautan pelacakan, sehingga unggahan tidak dapat
                   dikirim. Buka tautan dari email resmi kami.
@@ -643,7 +643,7 @@ export default function PortalPublikPage() {
             ) : null}
             {uploadMessage ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{uploadMessage}</span>
               </div>
             ) : null}
@@ -676,7 +676,7 @@ export default function PortalPublikPage() {
           onClose={() => setSupportOpen(false)}
         >
           <div className="modal-alert is-info">
-            <Check size={15} />
+            <Check size={16}  strokeWidth={1.5}/>
             <span>
               {contactUrl
                 ? 'Tekan tombol di bawah untuk membuka halaman kontak resmi.'
@@ -748,7 +748,7 @@ export default function PortalPublikPage() {
             </label>
             {wbsMessage ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{wbsMessage}</span>
               </div>
             ) : null}

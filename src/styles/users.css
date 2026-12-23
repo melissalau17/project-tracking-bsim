@@ -53,7 +53,7 @@
   background-color: #ffffff;
   color: var(--color-primary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -71,7 +71,7 @@
 
 .users-title {
   font-size: 21px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--color-text-heading);
 }
@@ -91,7 +91,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -118,7 +118,7 @@
 
 .users-mob-intro-title {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-primary);
   margin-bottom: 4px;
 }
@@ -149,14 +149,14 @@
 
 .users-kpi-label {
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  
   color: #64748b;
 }
 
 .users-kpi-val {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
   margin: 4px 0 2px;
 }
@@ -195,7 +195,7 @@
 
 .users-card-title {
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -252,7 +252,7 @@
 }
 
 .user-row-card.is-leave {
-  border-color: #f59e0b;
+  border-color: #e2e8f0;
   background-color: #fffbeb;
 }
 
@@ -272,10 +272,10 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #006b61, #0d9488);
+  background: #006b61;
   color: #ffffff;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -288,7 +288,7 @@
 
 .user-row-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -300,13 +300,13 @@
 
 .user-row-tablet-text {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .user-row-mob-sub {
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-primary);
   margin-top: 2px;
 }
@@ -320,14 +320,14 @@
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .user-status-pill.is-normal,
 .user-status-pill.is-dbg {
-  background-color: #dcfce7;
-  color: #065f46;
+  background-color: #e6f4f1;
+  color: #0f766e;
 }
 
 .user-status-pill.is-warning,
@@ -359,7 +359,7 @@
   background-color: #e6f4f1;
   color: var(--color-primary);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .users-table-scroll {
@@ -377,7 +377,7 @@
   padding: 10px 8px;
   border-bottom: 1px solid var(--color-border-card);
   color: #64748b;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .users-rbac-table th:first-child,
@@ -396,12 +396,12 @@
 }
 
 .rbac-module-cell {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .users-rbac-table td.is-yes {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
@@ -422,7 +422,7 @@
 
 .users-rbac-foot-title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -441,7 +441,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -466,7 +466,7 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .tablet-rbac-row.is-highlighted {
@@ -563,7 +563,7 @@
     grid-template-columns: 1fr 50px 50px;
     gap: 6px;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 500;
     color: #64748b;
     padding-bottom: 5px;
     border-bottom: 1px solid var(--color-border-card);
@@ -579,7 +579,7 @@
 
   .sla-cfg-name {
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-text-heading);
   }
 
@@ -590,7 +590,7 @@
     border: 1px solid var(--color-border-input);
     text-align: center;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .sla-cfg-foot {
@@ -630,7 +630,7 @@
     border: 1px solid var(--color-border-input);
     background-color: #ffffff;
     font-size: 11.5px;
-    font-weight: 700;
+    font-weight: 500;
     cursor: pointer;
   }
 
@@ -654,10 +654,10 @@
   .holiday-note {
     padding: 10px 12px;
     border-radius: 8px;
-    background-color: #f0fdfa;
-    border: 1px solid #99f6e4;
+    background-color: #e6f4f1;
+    border: 1px solid #e2e8f0;
     font-size: 11px;
-    color: #065f46;
+    color: #0f766e;
     line-height: 1.45;
   }
 }
@@ -726,7 +726,7 @@
     border-radius: 6px;
     border: 1px solid var(--color-border-input);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 500;
     text-align: center;
   }
 }
@@ -739,7 +739,7 @@
   border: 1px solid #fecaca;
   color: #991b1b;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .users-rbac-email {
@@ -790,7 +790,7 @@
 
 .users-created-box code {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .users-unit-hint {

@@ -120,7 +120,7 @@ export default function ResetPasswordPage() {
             aria-label="Kembali ke Login"
             onClick={() => updatePrefillEmail(email)}
           >
-            <ArrowLeft size={15} />
+            <ArrowLeft size={16}  strokeWidth={1.5}/>
             <span>Login</span>
           </Link>
 
@@ -139,7 +139,7 @@ export default function ResetPasswordPage() {
             className="back-btn back-btn-wide only-tablet-desktop-flex"
             onClick={() => updatePrefillEmail(email)}
           >
-            <ArrowLeft size={15} />
+            <ArrowLeft size={16}  strokeWidth={1.5}/>
             <span>Kembali ke Login</span>
           </Link>
         </div>
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
               <p className="eyebrow-tablet only-tablet-block">KEAMANAN AKUN STAFF BSIM</p>
 
               <div className="eyebrow-pill only-desktop-flex">
-                <Lock size={12} />
+                <Lock size={16}  strokeWidth={1.5}/>
                 <span>KEAMANAN AKUN STAFF BSIM</span>
               </div>
 
@@ -232,7 +232,7 @@ export default function ResetPasswordPage() {
                         ? 'Simpan Password Baru'
                         : 'Kirim Token Reset Password'}
                   </span>
-                  <ArrowRight size={16} />
+                  <ArrowRight size={16}  strokeWidth={1.5}/>
                 </button>
 
                 <button
@@ -241,9 +241,9 @@ export default function ResetPasswordPage() {
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: '#0d9488',
+                    color: '#006b61',
                     fontSize: '12px',
-                    fontWeight: 600,
+                    fontWeight: 500,
                     cursor: 'pointer',
                     alignSelf: 'flex-start',
                     padding: 0
@@ -262,9 +262,9 @@ export default function ResetPasswordPage() {
                   >
                     <span className="status-icon" aria-hidden="true">
                       {status.variant === 'error' ? (
-                        <AlertCircle size={12} />
+                        <AlertCircle size={16}  strokeWidth={1.5}/>
                       ) : (
-                        <Check size={12} strokeWidth={2.5} />
+                        <Check size={12} strokeWidth={1.5} />
                       )}
                     </span>
                     <span className="status-text">{status.customText}</span>
@@ -334,7 +334,7 @@ export default function ResetPasswordPage() {
                 onClick={handleRelogin}
               >
                 <span>Login Ulang</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={16}  strokeWidth={1.5}/>
               </button>
             </div>
           </section>

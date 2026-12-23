@@ -282,7 +282,7 @@ export default function ReviewFsgPage() {
       >
         <div className="fsg-search-row">
           <div className="fsg-search-wrap">
-            <Search size={15} className="fsg-search-icon" />
+            <Search size={16} className="fsg-search-icon"  strokeWidth={1.5}/>
             <input
               type="search"
               className="fsg-search-input"
@@ -303,7 +303,7 @@ export default function ReviewFsgPage() {
               <option value="CAG">Unit: CAG</option>
               <option value="CRG">Unit: CRG</option>
             </select>
-            <ChevronDown size={14} className="fsg-sel-chevron" />
+            <ChevronDown size={16} className="fsg-sel-chevron"  strokeWidth={1.5}/>
           </div>
 
           <div className="fsg-select-wrap">
@@ -316,7 +316,7 @@ export default function ReviewFsgPage() {
               <option value="OVERDUE">SLA Overdue</option>
               <option value="STOPPED">SLA Berhenti (FSG)</option>
             </select>
-            <ChevronDown size={14} className="fsg-sel-chevron" />
+            <ChevronDown size={16} className="fsg-sel-chevron"  strokeWidth={1.5}/>
           </div>
         </div>
 
@@ -706,7 +706,7 @@ export default function ReviewFsgPage() {
             </div>
           ) : (
             <div className="modal-alert is-info">
-              <Search size={15} />
+              <Search size={16}  strokeWidth={1.5}/>
               <span>
                 Pratinjau tidak mengubah surat. Hanya baris berstatus UPDATED
                 yang diterapkan saat commit.

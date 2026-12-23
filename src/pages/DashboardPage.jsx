@@ -311,7 +311,7 @@ export default function DashboardPage() {
               className="export-btn only-mobile-inline-flex"
               onClick={() => setExportOpen(true)}
             >
-              <Download size={14} />
+              <Download size={16}  strokeWidth={1.5}/>
               <span>Excel</span>
             </button>
           ) : null}
@@ -329,7 +329,7 @@ export default function DashboardPage() {
               <option value="CAG">Unit: CAG</option>
               <option value="CRG">Unit: CRG</option>
             </select>
-            <ChevronDown size={14} className="select-chevron" />
+            <ChevronDown size={16} className="select-chevron"  strokeWidth={1.5}/>
           </div>
 
           <div className="select-wrap">
@@ -347,7 +347,7 @@ export default function DashboardPage() {
               <option value="7-8">Tahap: 7-8 (Risiko &amp; Direksi)</option>
               <option value="9-10">Tahap: 9-10 (Berkas &amp; FSG)</option>
             </select>
-            <ChevronDown size={14} className="select-chevron" />
+            <ChevronDown size={16} className="select-chevron"  strokeWidth={1.5}/>
           </div>
 
           <button
@@ -391,7 +391,7 @@ export default function DashboardPage() {
               className="export-btn"
               onClick={() => setExportOpen(true)}
             >
-              <Download size={14} />
+              <Download size={16}  strokeWidth={1.5}/>
               <span>Export Excel (.xlsx)</span>
             </button>
           ) : null}
@@ -616,7 +616,7 @@ export default function DashboardPage() {
                 {isFsgProcessing ? (
                   <p
                     className="sub-card-stage"
-                    style={{ color: "#15803d", fontWeight: 700 }}
+                    style={{ color: "#0f766e", fontWeight: 500 }}
                   >
                     Status Keuangan FSG:{" "}
                     {financeStatusLabel(item.financeStatus)}
@@ -783,7 +783,7 @@ export default function DashboardPage() {
                 onClick={() => setWbsModalOpen(false)}
                 aria-label="Tutup WBS"
               >
-                <X size={18} />
+                <X size={16}  strokeWidth={1.5}/>
               </button>
             </div>
             <div className="modal-form-grid">

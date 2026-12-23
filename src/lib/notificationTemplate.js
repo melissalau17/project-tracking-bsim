@@ -55,15 +55,15 @@ function escapeHtml(value) {
 export function renderEmailPreviewHtml(subject, body) {
   const safeSubject = escapeHtml(subject);
   const safeBody = escapeHtml(body).replaceAll('\n', '<br>');
-  return `<!DOCTYPE html><html lang="id"><body style="margin:0;background:#f4f7f8;padding:16px;font-family:Arial,Helvetica,sans-serif;">
+  return `<!DOCTYPE html><html lang="id"><body style="margin:0;background:#f8fafc;padding:16px;font-family:Arial,Helvetica,sans-serif;">
     <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
       <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;">
-        <span style="font-size:22px;font-weight:800;color:#009488;">BSI</span>
-        <span style="font-size:12px;font-weight:700;color:#f2ae24;margin-left:4px;">MASLAHAT</span>
-        <div style="margin-top:4px;font-size:11px;font-weight:600;color:#009488;">Amil Zakat &amp; Nazhir Wakaf Nasional</div>
+        <span style="font-size:22px;font-weight:600;color:#006b61;">BSI</span>
+        <span style="font-size:12px;font-weight:600;color:#f2ae24;margin-left:4px;">MASLAHAT</span>
+        <div style="margin-top:4px;font-size:11px;font-weight:400;color:#006b61;">Amil Zakat &amp; Nazhir Wakaf Nasional</div>
       </div>
       <div style="padding:18px 20px 20px;">
-        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf8;color:#0f766e;font-size:11px;font-weight:700;">NOTIFIKASI PORTAL HCD</div>
+        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e6f4f1;color:#0f766e;font-size:11px;font-weight:500;">Notifikasi portal HCD</div>
         <h1 style="margin:10px 0 8px;font-size:18px;color:#0f172a;">${safeSubject || '—'}</h1>
         <p style="margin:0;line-height:1.55;color:#334155;font-size:13px;">${safeBody || '—'}</p>
       </div>

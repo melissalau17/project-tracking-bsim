@@ -25,7 +25,7 @@
 
 .fsg-title {
   font-size: 21px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--color-text-heading);
 }
@@ -84,7 +84,7 @@
   border: 1px solid var(--color-border-input);
   background-color: #ffffff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-body);
   cursor: pointer;
 }
@@ -107,7 +107,7 @@
 
 .fsg-pills-label {
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: #64748b;
   margin-right: 4px;
 }
@@ -120,7 +120,7 @@
   background-color: #ffffff;
   color: var(--color-text-body);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -153,8 +153,8 @@
 .fsg-table th {
   padding: 11px 16px;
   font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  
   color: #64748b;
   background-color: #f8fafc;
   border-bottom: 1px solid var(--color-border-card);
@@ -171,7 +171,7 @@
   background: transparent;
   padding: 0;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
   cursor: pointer;
 }
@@ -182,7 +182,7 @@
 
 .fsg-applicant-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
   margin-top: 2px;
 }
@@ -194,7 +194,7 @@
 
 .fsg-amount {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
   margin-top: 2px;
 }
@@ -204,13 +204,13 @@
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .fsg-status-pill.is-green {
-  background-color: #dcfce7;
-  color: #065f46;
+  background-color: #e6f4f1;
+  color: #0f766e;
 }
 
 .fsg-status-pill.is-amber {
@@ -219,8 +219,8 @@
 }
 
 .fsg-status-pill.is-sky {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: #f1f5f9;
+  color: #52606d;
 }
 
 .fsg-status-pill.is-gray {
@@ -236,12 +236,12 @@
 
 .fsg-sub-note.is-red-text {
   color: #dc2626;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .fsg-sub-note.is-green-text {
-  color: #059669;
-  font-weight: 600;
+  color: #0f766e;
+  font-weight: 500;
 }
 
 .fsg-action-group {
@@ -258,7 +258,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -275,7 +275,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -283,12 +283,12 @@
 .fsg-btn-teal-outline-sm {
   height: 32px;
   padding: 0 11px;
-  border: 1px solid #0d9488;
+  border: 1px solid #e2e8f0;
   border-radius: 7px;
   background-color: #ffffff;
   color: var(--color-primary);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -301,7 +301,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -356,7 +356,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primary);
 }
 
@@ -365,13 +365,13 @@
 }
 
 .fsg-mc-meta {
-  color: #0d9488;
+  color: #006b61;
 }
 
 .fsg-mc-title {
   margin: 0;
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -399,7 +399,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
 }
 

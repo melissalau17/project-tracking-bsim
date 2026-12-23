@@ -874,7 +874,7 @@ export default function SubmissionDetailPage() {
       <div className="detail-breadcrumb-row only-desktop-flex">
         <div className="breadcrumb-left">
           <Link to="/dashboard" className="breadcrumb-back-link">
-            <ArrowLeft size={14} />
+            <ArrowLeft size={16}  strokeWidth={1.5}/>
             <span>Kembali ke Daftar Pengajuan</span>
           </Link>
           <span className="breadcrumb-sep">/</span>
@@ -886,7 +886,7 @@ export default function SubmissionDetailPage() {
           onClick={() => refresh()}
           disabled={refreshing}
         >
-          <RefreshCw size={13} />
+          <RefreshCw size={16}  strokeWidth={1.5}/>
           <span>{refreshing ? "Menyegarkan…" : "Segarkan"}</span>
         </button>
       </div>
@@ -1025,7 +1025,7 @@ export default function SubmissionDetailPage() {
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={15} />
+          <AlertTriangle size={16}  strokeWidth={1.5}/>
           <span>{actionError}</span>
         </div>
       ) : null}
@@ -1049,7 +1049,7 @@ export default function SubmissionDetailPage() {
 
             {item.isRejected ? (
               <div className="modal-alert is-danger">
-                <ShieldAlert size={15} />
+                <ShieldAlert size={16}  strokeWidth={1.5}/>
                 <span>
                   Surat ini berstatus REJECTED pada tahap {item.stage}.
                   Satu-satunya jalan maju adalah buka kembali (kembali ke Tahap
@@ -1058,7 +1058,7 @@ export default function SubmissionDetailPage() {
               </div>
             ) : item.isDraft ? (
               <div className="modal-alert is-warning">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>
                   Masih DRAFT: belum ada nomor registrasi. Lengkapi telepon,
                   nomor surat, tanggal terima, kanal, perihal, nominal, dan unit
@@ -1067,7 +1067,7 @@ export default function SubmissionDetailPage() {
               </div>
             ) : !canActThisStage ? (
               <div className="modal-alert is-info">
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={16}  strokeWidth={1.5}/>
                 <span>
                   Tahap ini ditangani <strong>{stageMeta.roleLabel}</strong>.
                   Anda masuk sebagai <strong>{roleLabelOf(user)}</strong>,
@@ -1232,7 +1232,7 @@ export default function SubmissionDetailPage() {
 
                 {item.stage === 6 && item.riskReviewStatus === "PASSED" ? (
                   <div className="modal-alert is-info">
-                    <CheckCircle2 size={15} />
+                    <CheckCircle2 size={16}  strokeWidth={1.5}/>
                     <span>
                       Review risiko sudah PASSED dan nomor penyaluran tersimpan.
                       Langkah berikutnya adalah meneruskan surat ke Direksi.
@@ -1583,7 +1583,7 @@ export default function SubmissionDetailPage() {
                       bankState.status === "revealed"
                     }
                   >
-                    <Eye size={12} />
+                    <Eye size={16}  strokeWidth={1.5}/>
                     <span>
                       {bankState.status === "revealed" ? "Terbuka" : "Lihat"}
                     </span>
@@ -1601,7 +1601,7 @@ export default function SubmissionDetailPage() {
             <div className="detail-card-head">
               <h2 className="detail-card-title">Berkas Lampiran</h2>
               <label className="detail-mini-btn" style={{ cursor: "pointer" }}>
-                <Upload size={12} />
+                <Upload size={16}  strokeWidth={1.5}/>
                 <span>{uploadingDoc ? "Mengunggah…" : "Unggah"}</span>
                 <input
                   type="file"
@@ -1623,7 +1623,7 @@ export default function SubmissionDetailPage() {
               <div className="detail-doc-list">
                 {documents.map((doc) => (
                   <div key={doc.id} className="detail-doc-item">
-                    <FileText size={14} />
+                    <FileText size={16}  strokeWidth={1.5}/>
                     <div className="detail-doc-body">
                       <strong>{doc.filename}</strong>
                       <span>
@@ -1635,7 +1635,7 @@ export default function SubmissionDetailPage() {
                       className="detail-mini-btn"
                       onClick={() => handleDownloadDoc(doc.id, doc.filename)}
                     >
-                      <Download size={12} />
+                      <Download size={16}  strokeWidth={1.5}/>
                       <span>Unduh</span>
                     </button>
                   </div>
@@ -1710,7 +1710,7 @@ export default function SubmissionDetailPage() {
               <h2 className="detail-card-title">Jejak Audit Terkait</h2>
               <Link to="/audit-log" className="detail-footer-link">
                 <span>Semua log</span>
-                <ExternalLink size={11} />
+                <ExternalLink size={16}  strokeWidth={1.5}/>
               </Link>
             </div>
             {relatedAudit.length === 0 ? (
@@ -1789,7 +1789,7 @@ export default function SubmissionDetailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -1835,7 +1835,7 @@ export default function SubmissionDetailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -2053,7 +2053,7 @@ export default function SubmissionDetailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -2117,7 +2117,7 @@ export default function SubmissionDetailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -2162,7 +2162,7 @@ export default function SubmissionDetailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}

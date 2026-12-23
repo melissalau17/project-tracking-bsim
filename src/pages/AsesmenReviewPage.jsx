@@ -197,7 +197,7 @@ export default function AsesmenReviewPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={14} /> Kembali ke Dashboard Penyaluran
+          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard Penyaluran
         </button>
         <span className="ops-access-pill">Akses: PIC (T4–T5) &amp; Asmen Unit (T6)</span>
       </div>
@@ -216,14 +216,14 @@ export default function AsesmenReviewPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={15} className="ops-search-icon" />
+          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
           <input
             type="text"
             className="ops-search-input"
@@ -538,7 +538,7 @@ export default function AsesmenReviewPage() {
           {actionRow.stage === 4 ? (
             <>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={16}  strokeWidth={1.5}/>
                 <span>
                   Mengirim hasil asesmen <strong>tanpa skor</strong>. Ini adalah
                   konfirmasi PIC menerima penugasan; surat berpindah ke Tahap 5 (Asesmen) dan skor
@@ -591,7 +591,7 @@ export default function AsesmenReviewPage() {
                 />
               </label>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={16}  strokeWidth={1.5}/>
                 <span>
                   Mengirim hasil asesmen dengan skor. Surat berpindah ke Tahap 6
                   (Review Asmen).
@@ -601,7 +601,7 @@ export default function AsesmenReviewPage() {
           ) : actionRow.riskReviewStatus === 'PASSED' ? (
             <>
               <div className="modal-alert is-info">
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={16}  strokeWidth={1.5}/>
                 <span>
                   Review risiko sudah <strong>PASSED</strong> dan nomor penyaluran tersimpan.
                   Meneruskan ke Direksi membuka Tahap 8 (Keputusan Direksi).
@@ -667,7 +667,7 @@ export default function AsesmenReviewPage() {
               </label>
 
               <div className="modal-alert is-info">
-                <CheckCircle2 size={15} />
+                <CheckCircle2 size={16}  strokeWidth={1.5}/>
                 <span>
                   {decision === 'APPROVED'
                     ? 'Menyetujui hasil asesmen beserta nomor penyaluran. Surat masuk Review Risiko DBG (T7).'
@@ -681,26 +681,26 @@ export default function AsesmenReviewPage() {
 
           {validation ? (
             <div className="modal-alert is-danger">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>{validation}</span>
             </div>
           ) : null}
 
           {actionRow.stage === 4 && !canAssess ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>Hanya PIC Asesmen yang ditugaskan dapat menerima penugasan ini.</span>
             </div>
           ) : null}
           {actionRow.stage === 5 && !canAssess ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>Hanya PIC Asesmen yang ditugaskan dapat mengirim hasil asesmen.</span>
             </div>
           ) : null}
           {actionRow.stage === 6 && !canReview ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={15} />
+              <AlertTriangle size={16}  strokeWidth={1.5}/>
               <span>Hanya Asmen Unit yang dapat menyetujui hasil asesmen.</span>
             </div>
           ) : null}

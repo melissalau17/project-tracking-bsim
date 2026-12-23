@@ -49,7 +49,7 @@
   background-color: #ecfdf5;
   color: #0f766e;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -66,7 +66,7 @@
 .ops-title {
   margin: 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 500;
   line-height: 1.25;
   color: var(--color-text-heading);
   letter-spacing: -0.02em;
@@ -90,7 +90,7 @@
   background-color: #ecfdf5;
   color: #0f766e;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -158,7 +158,7 @@
   background-color: #f8fafc;
   color: var(--color-text-secondary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -189,7 +189,7 @@
 
 .ops-chip.is-warning.is-active {
   background-color: #d97706;
-  border-color: #d97706;
+  border-color: #e2e8f0;
   color: #ffffff;
 }
 
@@ -218,10 +218,10 @@
   background-color: #f1f5f9;
   border-bottom: 1px solid var(--color-border-subtle);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
+  
 }
 
 .ops-table td {
@@ -258,7 +258,7 @@
 .ops-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -274,22 +274,22 @@
 
 .ops-subline.is-warn {
   color: #b45309;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ops-subline.is-danger {
   color: #dc2626;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ops-subline.is-teal {
-  color: #0d9488;
-  font-weight: 600;
+  color: #006b61;
+  font-weight: 500;
 }
 
 .ops-strong {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -299,13 +299,13 @@
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .ops-pill.is-teal {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: #e6f4f1;
+  color: #0f766e;
 }
 
 .ops-pill.is-amber {
@@ -342,7 +342,7 @@
   background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -364,7 +364,7 @@
   background-color: #ffffff;
   color: var(--color-text-heading);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -386,14 +386,14 @@
   background-color: #ffffff;
   color: var(--color-primary);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .ops-btn-teal-outline:hover {
-  background-color: #f0fdfa;
+  background-color: #e6f4f1;
 }
 
 .ops-btn-danger-outline {
@@ -408,7 +408,7 @@
   background-color: #fff5f5;
   color: #dc2626;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -434,11 +434,11 @@
 
 .ops-mobile-card.is-selected {
   border-color: var(--color-primary);
-  background-color: #f0fdfa;
+  background-color: #e6f4f1;
 }
 
 .ops-mobile-card.is-amber {
-  border-color: #f59e0b;
+  border-color: #e2e8f0;
 }
 
 .ops-mobile-card.is-done-bg {
@@ -447,7 +447,7 @@
 }
 
 .ops-mobile-card.is-teal-border {
-  border-color: #0d9488;
+  border-color: #e2e8f0;
 }
 
 .ops-mobile-top {
@@ -497,7 +497,7 @@
 .ops-editor-title {
   margin: 0;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -515,7 +515,7 @@
 
 .ops-field-label {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
@@ -577,21 +577,21 @@
 
 .rep-kpi-label {
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  text-transform: none;
+  
 }
 
 .rep-kpi-value {
   margin-top: 6px;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .rep-kpi-value.is-teal {
-  color: #0d9488;
+  color: #006b61;
 }
 
 .rep-kpi-value.is-amber {
@@ -624,7 +624,7 @@
 .rep-panel-title {
   margin: 0;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -639,7 +639,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -665,7 +665,7 @@
   border: 1px solid var(--color-border-subtle);
   background-color: #f8fafc;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rep-stage-row.is-highlight {
@@ -674,8 +674,8 @@
 }
 
 .rep-total-row {
-  background-color: #dcfce7 !important;
-  font-weight: 700;
+  background-color: #e6f4f1 !important;
+  font-weight: 500;
 }
 
 /* Notification Center */
@@ -725,7 +725,7 @@
 }
 
 .notif-dot.is-teal {
-  background-color: #0d9488;
+  background-color: #006b61;
 }
 
 .notif-time {
@@ -736,7 +736,7 @@
 .notif-title {
   margin: 0;
   font-size: 14.5px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -754,7 +754,7 @@
   gap: 12px;
   padding: 8px 0;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
@@ -763,13 +763,13 @@
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .notif-pref-toggle.is-on {
-  background-color: #dcfce7;
-  color: #15803d;
+  background-color: #e6f4f1;
+  color: #0f766e;
 }
 
 .notif-pref-toggle.is-off {
@@ -933,10 +933,10 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  background: #006b61;
   color: #ffffff;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -946,15 +946,15 @@
 .prof-name {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .prof-role {
   margin-top: 2px;
   font-size: 13px;
-  font-weight: 600;
-  color: #0d9488;
+  font-weight: 500;
+  color: #006b61;
 }
 
 .prof-email {
@@ -989,7 +989,7 @@
 }
 
 .prof-meta-row strong.is-teal {
-  color: #0d9488;
+  color: #006b61;
 }
 
 .prof-btn-row {
@@ -1073,7 +1073,7 @@
 .ui-showcase-title {
   margin: 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--color-text-heading);
   letter-spacing: -0.02em;
 }

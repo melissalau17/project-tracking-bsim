@@ -122,7 +122,7 @@ export default function AuditLogPage() {
       {/* Desktop & Tablet Back Pill */}
       <div className="audit-top-back only-tablet-desktop-block">
         <Link to="/dashboard" className="audit-back-pill">
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16}  strokeWidth={1.5}/>
           <span>Kembali ke Dashboard</span>
         </Link>
       </div>
@@ -143,7 +143,7 @@ export default function AuditLogPage() {
           className="audit-export-btn only-tablet-desktop-inline-flex"
           onClick={handleExportCsv}
         >
-          <Download size={14} />
+          <Download size={16}  strokeWidth={1.5}/>
           <span className="only-desktop-inline">Export Audit Log (.csv)</span>
           <span className="only-tablet-inline">Export (.csv)</span>
         </button>
@@ -182,7 +182,7 @@ export default function AuditLogPage() {
       {/* Filter & Search Toolbar */}
       <section className="audit-toolbar" aria-label="Filter Audit Log">
         <div className="audit-search-wrap">
-          <Search size={15} className="audit-search-icon" />
+          <Search size={16} className="audit-search-icon"  strokeWidth={1.5}/>
           <input
             type="search"
             className="audit-search-input"
@@ -488,7 +488,7 @@ export default function AuditLogPage() {
           className="audit-export-btn audit-export-mobile only-mobile-inline-flex"
           onClick={handleExportCsv}
         >
-          <Download size={15} />
+          <Download size={16}  strokeWidth={1.5}/>
           <span>Export Audit Log (.csv)</span>
         </button>
       </section>

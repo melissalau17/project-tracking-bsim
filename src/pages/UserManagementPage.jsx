@@ -361,7 +361,7 @@ export default function UserManagementPage() {
     <main className="users-page">
       <div className="users-top-back only-tablet-desktop-block">
         <Link to="/dashboard" className="users-back-pill">
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16}  strokeWidth={1.5}/>
           <span>Kembali ke Dashboard</span>
         </Link>
       </div>
@@ -391,7 +391,7 @@ export default function UserManagementPage() {
           className="users-add-btn only-tablet-desktop-inline-flex"
           onClick={openCreateModal}
         >
-          <Plus size={15} />
+          <Plus size={16}  strokeWidth={1.5}/>
           <span className="only-desktop-inline">Tambah User Baru</span>
           <span className="only-tablet-inline">Tambah User</span>
         </button>
@@ -480,7 +480,7 @@ export default function UserManagementPage() {
           </div>
 
           <div className="users-search-wrap">
-            <Search size={15} className="users-search-icon" />
+            <Search size={16} className="users-search-icon"  strokeWidth={1.5}/>
             <input
               type="search"
               className="users-search-input"
@@ -739,7 +739,7 @@ export default function UserManagementPage() {
                       background: "transparent",
                       color: "#dc2626",
                       fontSize: 11,
-                      fontWeight: 700,
+                      fontWeight: 500,
                       cursor: "pointer",
                     }}
                     title="Hapus hari libur"
@@ -773,7 +773,7 @@ export default function UserManagementPage() {
                 onClick={() => setHolidayModalOpen(false)}
                 aria-label="Tutup"
               >
-                <X size={18} />
+                <X size={16}  strokeWidth={1.5}/>
               </button>
             </div>
             <form
@@ -841,7 +841,7 @@ export default function UserManagementPage() {
         className="users-add-btn users-btn-full only-mobile-inline-flex"
         onClick={openCreateModal}
       >
-        <Plus size={16} />
+        <Plus size={16}  strokeWidth={1.5}/>
         <span>Tambah User &amp; Atur Role (RBAC)</span>
       </button>
 
@@ -871,7 +871,7 @@ export default function UserManagementPage() {
                 onClick={() => setAddModalOpen(false)}
                 aria-label="Tutup"
               >
-                <X size={18} />
+                <X size={16}  strokeWidth={1.5}/>
               </button>
             </div>
             {createdAccount ? (
@@ -1027,7 +1027,7 @@ export default function UserManagementPage() {
                 onClick={() => setEditingUser(null)}
                 aria-label="Tutup"
               >
-                <X size={18} />
+                <X size={16}  strokeWidth={1.5}/>
               </button>
             </div>
             <p className="modal-desc">

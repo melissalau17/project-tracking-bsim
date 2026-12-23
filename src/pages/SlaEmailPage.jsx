@@ -192,21 +192,21 @@ export default function SlaEmailPage() {
 
       {toast ? (
         <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-          {toast.tone === 'error' ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={14} />
+          <AlertTriangle size={16}  strokeWidth={1.5}/>
           <span>{actionError}</span>
         </div>
       ) : null}
 
       {!canManageSla ? (
         <div className="modal-alert is-info">
-          <CheckCircle2 size={15} />
+          <CheckCircle2 size={16}  strokeWidth={1.5}/>
           <span>
             Hanya Super Admin yang dapat mengubah SLA, pengaturan sistem, dan template email. Nilai
             di bawah ditampilkan sebagai referensi.
@@ -288,7 +288,7 @@ export default function SlaEmailPage() {
         <section className="sla-card" aria-label="Hari libur nasional">
           <div className="sla-card-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>
-              <CalendarDays size={14} /> Hari Libur (Dikecualikan dari SLA)
+              <CalendarDays size={16}  strokeWidth={1.5}/> Hari Libur (Dikecualikan dari SLA)
             </span>
             <button
               type="button"
@@ -299,7 +299,7 @@ export default function SlaEmailPage() {
                 setHolidayOpen(true);
               }}
             >
-              <Plus size={13} /> Tambah
+              <Plus size={16}  strokeWidth={1.5}/> Tambah
             </button>
           </div>
 
@@ -321,7 +321,7 @@ export default function SlaEmailPage() {
                     disabled={!canManageHoliday || holidayBusy}
                     onClick={() => handleDeleteHoliday(holiday.holidayDate)}
                   >
-                    <Trash2 size={12} /> Hapus
+                    <Trash2 size={16}  strokeWidth={1.5}/> Hapus
                   </button>
                 </div>
               ))}
@@ -458,7 +458,7 @@ export default function SlaEmailPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={15} />
+                <AlertTriangle size={16}  strokeWidth={1.5}/>
                 <span>{actionError}</span>
               </div>
             ) : null}

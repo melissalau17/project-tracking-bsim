@@ -17,7 +17,7 @@ export default function ErrorPagesPage() {
     <main className="error-pages-page">
       <div className="error-pages-back-row">
         <Link to="/dashboard" className="error-pages-back-link">
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16}  strokeWidth={1.5}/>
           <span>Kembali ke Dashboard</span>
         </Link>
       </div>
