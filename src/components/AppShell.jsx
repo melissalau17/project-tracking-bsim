@@ -25,6 +25,7 @@ import { useAuth } from "../context/AuthContext";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
 import { fromSubmissionSlug, toSubmissionSlug } from "../lib/hcd";
+import { staffUnitLabel } from "../lib/staffAccount";
 import "../styles/dashboard.css";
 
 export default function AppShell() {
@@ -224,7 +225,7 @@ export default function AppShell() {
 
               {notifOpen ? (
                 <div
-                  className="topbar-popover notif-popover"
+                  className="topbar-popover"
                   role="dialog"
                   aria-label="Notifikasi"
                 >
@@ -332,6 +333,9 @@ export default function AppShell() {
                     </div>
                     <div className="user-popover-email">
                       {user?.email || "—"}
+                    </div>
+                    <div className="user-popover-unit">
+                      {staffUnitLabel(user?.unit, user?.roleCodes)}
                     </div>
                   </div>
                   <button

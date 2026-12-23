@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import { adminApi } from '../services/api';
 import { ROLE_LABELS, formatDate, hasAnyRole, roleLabelOf } from '../lib/hcd';
+import { rolesNeedHomeUnit } from '../lib/staffAccount';
 import '../styles/ops-pages.css';
 
 export default function ProfilPage() {
@@ -41,8 +42,8 @@ export default function ProfilPage() {
       return unitsById.get(record.unitId).name;
     }
     if (user?.unit) return user.unit.name || user.unit.code || '—';
-    return '—';
-  }, [record?.unitId, unitsById, user?.unit]);
+    return rolesNeedHomeUnit(user?.roleCodes) ? 'Unit belum diatur' : 'Lintas unit';
+  }, [record?.unitId, unitsById, user?.unit, user?.roleCodes]);
 
   const roleText = useMemo(() => {
     const codes = user?.roleCodes || [];

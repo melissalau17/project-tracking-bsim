@@ -742,6 +742,13 @@
   color: var(--color-text-subtle);
 }
 
+.user-popover-unit {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #006b61;
+}
+
 .popover-menu-btn {
   width: 100%;
   padding: 8px 10px;
