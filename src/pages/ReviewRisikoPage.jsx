@@ -10,16 +10,16 @@ import '../styles/ops-pages.css';
 
 const DECISION_COPY = {
   PASSED: {
-    label: 'Lolos Risiko (Kembalikan ke Asmen)',
-    badge: 'Lolos · Kembali ke Asmen (T6)',
+    label: 'Lolos risiko, kembalikan ke asmen',
+    badge: 'Lolos, kembali ke asmen tahap 6',
     tone: 'is-teal',
-    hint: 'Surat kembali ke Tahap 6 dengan riskReviewStatus PASSED. Asmen dapat meneruskan ke Direksi (FORWARD_TO_BOARD).'
+    hint: 'Surat kembali ke tahap 6 dengan hasil lolos. Asmen dapat meneruskan ke direksi.'
   },
   RETURNED: {
-    label: 'Minta Revisi ke Unit (RETURNED)',
-    badge: 'Revisi ke Unit (RETURNED)',
+    label: 'Minta revisi ke unit',
+    badge: 'Revisi ke unit',
     tone: 'is-amber',
-    hint: 'Surat kembali ke Tahap 6 dengan riskReviewStatus RETURNED dan menahan langkah FORWARD_TO_BOARD.'
+    hint: 'Surat kembali ke tahap 6 dengan hasil revisi. Pengajuan ke direksi ditahan.'
   }
 };
 
@@ -35,22 +35,22 @@ function riskStateOf(row) {
   if (row.riskReviewStatus === 'PASSED') {
     return {
       key: 'passed',
-      label: 'Lolos · Kembali ke Asmen (T6)',
-      sub: 'Siap diajukan ke Direksi (T8)',
+      label: 'Lolos, kembali ke asmen tahap 6',
+      sub: 'Siap diajukan ke direksi, tahap 8',
       tone: 'is-teal'
     };
   }
   if (row.riskReviewStatus === 'RETURNED') {
     return {
       key: 'returned',
-      label: 'Revisi ke Unit (RETURNED)',
-      sub: 'Menahan pengajuan ke Direksi',
+      label: 'Revisi ke unit',
+      sub: 'Menahan pengajuan ke direksi',
       tone: 'is-amber'
     };
   }
   return {
     key: 'other',
-    label: `Tahap ${row.stage}: ${row.stageMeta.name}`,
+    label: `Tahap ${row.stage}, ${row.stageMeta.name}`,
     sub: 'Belum masuk review risiko',
     tone: 'is-slate'
   };
@@ -95,7 +95,7 @@ export default function ReviewRisikoPage() {
       if (chipFilter === 'passed' && state.key !== 'passed') return false;
       if (chipFilter === 'returned' && state.key !== 'returned') return false;
       if (!q) return true;
-      const hay = `${row.displayNo} ${row.applicantName} ${row.unitCode || ''} ${row.picName || ''}`;
+      const hay = `${row.displayNo} ${row.disbursementNo || ''} ${row.applicantName} ${row.unitCode || ''} ${row.picName || ''}`;
       return hay.toLowerCase().includes(q);
     });
   }, [rows, search, chipFilter]);
@@ -127,11 +127,13 @@ export default function ReviewRisikoPage() {
       if (noteText && noteText.trim()) {
         await addNote(
           targetRow.id,
-          `Catatan review risiko DBG (${nextDecision}): ${noteText.trim()}`
+          `Catatan review risiko DBG, ${nextDecision === 'PASSED' ? 'lolos' : 'revisi'}: ${noteText.trim()}`
         );
       }
       showToast(
-        `${targetRow.displayNo} disimpan sebagai ${nextDecision} dan dikembalikan ke Asmen Unit (Tahap 6).`
+        nextDecision === 'PASSED'
+          ? `${targetRow.displayNo} lolos risiko dan dikembalikan ke asmen unit, tahap 6.`
+          : `${targetRow.displayNo} dikembalikan ke unit untuk revisi, tahap 6.`
       );
       setReviewTarget(null);
       setNote('');
@@ -149,17 +151,18 @@ export default function ReviewRisikoPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard Penyaluran
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <span className="ops-access-pill">Akses: Tim DBG (Tahap 7)</span>
+        <span className="ops-access-pill">Tim DBG, tahap 7</span>
       </div>
 
       <div className="ops-title-block">
-        <h1 className="ops-title">Review Risiko Tim DBG (Tahap 7)</h1>
+        <h1 className="ops-title">Antrean review risiko</h1>
         <p className="ops-subtitle">
-          Kajian risiko pengajuan oleh Tim DBG. Hasil <strong>PASSED</strong> mengembalikan surat ke
-          Asmen Unit (Tahap 6) dengan jam SLA T6 dihitung ulang.
+          Tim DBG meninjau risiko pengajuan. Hasil lolos kembali ke asmen unit di tahap 6, lalu jam
+          SLA tahap 6 dihitung ulang.
         </p>
+        <p className="ops-access-pill ops-only-mobile">Tim DBG, tahap 7</p>
       </div>
 
       {toast ? (
@@ -168,18 +171,22 @@ export default function ReviewRisikoPage() {
           role="status"
           aria-live="polite"
         >
-          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
+          {toast.tone === 'error' ? (
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
+          )}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       <div className="ops-filter-bar">
         <div className="ops-search-box">
-          <Search size={16} className="ops-search-icon"  strokeWidth={1.5}/>
+          <Search size={16} className="ops-search-icon" strokeWidth={1.5} aria-hidden="true" />
           <input
             type="text"
             className="ops-search-input"
-            placeholder="Cari No. Penyaluran, lembaga pemohon, atau unit..."
+            placeholder="Cari nomor penyaluran, pemohon, atau unit"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -198,7 +205,7 @@ export default function ReviewRisikoPage() {
             className={`ops-chip ${chipFilter === 'pending' ? 'is-active' : ''}`}
             onClick={() => setChipFilter('pending')}
           >
-            Menunggu Review DBG ({pendingCount})
+            Menunggu review DBG ({pendingCount})
           </button>
           <button
             type="button"
@@ -227,7 +234,7 @@ export default function ReviewRisikoPage() {
         <ErrorStateCard
           title="Antrean review risiko gagal dimuat"
           description={error}
-          actionLabel="Coba Lagi"
+          actionLabel="Coba lagi"
           onRetry={refresh}
         />
       ) : filtered.length === 0 ? (
@@ -235,9 +242,10 @@ export default function ReviewRisikoPage() {
           title={rows.length === 0 ? 'Belum ada surat pada review risiko' : 'Tidak ada surat yang cocok'}
           description={
             rows.length === 0
-              ? 'Surat masuk ke tahap ini setelah Asmen Unit menyetujui asesmen setelah disetujui Asmen Unit pada Tahap 6.'
+              ? 'Surat masuk ke tahap ini setelah asmen unit menyetujui asesmen di tahap 6.'
               : 'Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua surat.'
           }
+          actionLabel="Reset filter"
           onReset={() => {
             setSearch('');
             setChipFilter('all');
@@ -249,11 +257,11 @@ export default function ReviewRisikoPage() {
             <table className="ops-table">
               <thead>
                 <tr>
-                  <th>NO. PENYALURAN &amp; PEMOHON</th>
-                  <th>UNIT &amp; NOMINAL</th>
-                  <th>HASIL REVIEW DBG (T7)</th>
-                  <th>SLA TAHAP 7 (WIB)</th>
-                  <th>AKSI</th>
+                  <th>Nomor penyaluran dan pemohon</th>
+                  <th>Unit dan nominal</th>
+                  <th>Hasil review DBG</th>
+                  <th>SLA tahap 7</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,13 +275,13 @@ export default function ReviewRisikoPage() {
                       onClick={() => setSelectedId(row.id)}
                     >
                       <td>
-                        <div className="ops-code is-teal">
+                        <div className="ops-code">
                           {row.displayNo} {isSel ? '· Terpilih' : ''}
                         </div>
                         <div className="ops-strong">{row.applicantName}</div>
                       </td>
                       <td>
-                        <div className="ops-subline" style={{ marginTop: 0 }}>
+                        <div className="ops-subline">
                           Unit {row.unitCode || '—'} · {row.picName || 'PIC belum tercatat'}
                         </div>
                         <div className="ops-strong">{formatRupiah(row.requestedAmount)}</div>
@@ -284,17 +292,15 @@ export default function ReviewRisikoPage() {
                       </td>
                       <td>
                         <div
-                          className="ops-strong"
-                          style={{
-                            color:
-                              row.slaStatus === 'overdue'
-                                ? '#dc2626'
-                                : row.slaStatus === 'warning'
-                                ? '#d97706'
+                          className={`ops-sla${
+                            row.slaStatus === 'overdue'
+                              ? ' is-overdue'
+                              : row.slaStatus === 'warning'
+                                ? ' is-warning'
                                 : row.slaStatus === 'done'
-                                ? '#0f766e'
-                                : '#0f172a'
-                          }}
+                                  ? ' is-done'
+                                  : ''
+                          }`}
                         >
                           {row.slaBadge}
                         </div>
@@ -322,7 +328,7 @@ export default function ReviewRisikoPage() {
                               className="ops-btn-outline"
                               onClick={() => openReview(row)}
                             >
-                              Lihat Hasil
+                              Lihat hasil
                             </button>
                           )}
                           <button
@@ -352,17 +358,27 @@ export default function ReviewRisikoPage() {
                 >
                   <div className="ops-mobile-top">
                     <div>
-                      <div className="ops-code is-teal">{row.displayNo}</div>
+                      <div className="ops-code">{row.displayNo}</div>
                       <div className="ops-strong">{row.applicantName}</div>
                     </div>
                     <span className={`ops-pill ${state.tone}`}>{state.label}</span>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>
-                      Unit {row.unitCode || '—'} • <strong>{formatRupiah(row.requestedAmount)}</strong>
+                      Unit {row.unitCode || '—'} · {formatRupiah(row.requestedAmount)}
                     </span>
-                    <span>
-                      {row.slaBadge} ({row.slaDetail})
+                    <span
+                      className={`ops-sla${
+                        row.slaStatus === 'overdue'
+                          ? ' is-overdue'
+                          : row.slaStatus === 'warning'
+                            ? ' is-warning'
+                            : row.slaStatus === 'done'
+                              ? ' is-done'
+                              : ''
+                      }`}
+                    >
+                      {row.slaBadge}
                     </span>
                   </div>
                   <div className="ops-mobile-actions" onClick={(e) => e.stopPropagation()}>
@@ -372,7 +388,7 @@ export default function ReviewRisikoPage() {
                       disabled={state.key === 'pending' && !canReview}
                       onClick={() => openReview(row)}
                     >
-                      {state.key === 'pending' ? 'Tinjau' : 'Lihat Hasil'}
+                      {state.key === 'pending' ? 'Tinjau' : 'Lihat hasil'}
                     </button>
                     <button
                       type="button"
@@ -392,31 +408,31 @@ export default function ReviewRisikoPage() {
       {selectedRow ? (
         <section className="ops-editor-card">
           <h2 className="ops-editor-title">
-            Keputusan Review Risiko DBG: {selectedRow.displayNo} ({selectedRow.applicantName})
+            Keputusan review risiko {selectedRow.displayNo}, {selectedRow.applicantName}
           </h2>
 
           <div className="ops-editor-grid is-two-col">
             <div className="ops-field">
-              <label className="ops-field-label">Keputusan Review Risiko (Tahap 7)</label>
+              <label className="ops-field-label">Keputusan review risiko, tahap 7</label>
               <select
                 className="ops-field-select"
                 value={decision}
                 onChange={(e) => setDecision(e.target.value)}
                 disabled={selectedRow.stage !== 7 || !canReview}
               >
-                <option value="PASSED">Lolos Risiko (Kembalikan ke Asmen)</option>
-                <option value="RETURNED">Minta Revisi ke Unit CAG/CRG</option>
+                <option value="PASSED">Lolos risiko, kembalikan ke asmen</option>
+                <option value="RETURNED">Minta revisi ke unit CAG / CRG</option>
               </select>
             </div>
 
             <div className="ops-field">
-              <label className="ops-field-label">Catatan Kajian Tim DBG</label>
+              <label className="ops-field-label">Catatan kajian tim DBG</label>
               <input
                 type="text"
                 className="ops-field-input"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Contoh: Layak dilanjutkan ke persetujuan Direksi."
+                placeholder="Contoh: layak dilanjutkan ke persetujuan direksi."
                 disabled={selectedRow.stage !== 7 || !canReview}
               />
             </div>
@@ -426,9 +442,13 @@ export default function ReviewRisikoPage() {
             <span className="ops-editor-note">
               {selectedRow.stage === 7
                 ? DECISION_COPY[decision]?.hint
-                : `Surat saat ini berada di Tahap ${selectedRow.stage}${
-                    selectedRow.riskReviewStatus ? ` · risiko ${selectedRow.riskReviewStatus}` : ''
-                  }. Hanya surat Tahap 7 yang dapat diputuskan di layar ini.`}
+                : `Surat saat ini berada di tahap ${selectedRow.stage}${
+                    selectedRow.riskReviewStatus === 'PASSED'
+                      ? ', risiko lolos'
+                      : selectedRow.riskReviewStatus === 'RETURNED'
+                        ? ', risiko dikembalikan'
+                        : ''
+                  }. Hanya surat tahap 7 yang dapat diputuskan di layar ini.`}
             </span>
             <div className="ops-editor-buttons">
               <button
@@ -437,7 +457,7 @@ export default function ReviewRisikoPage() {
                 onClick={() => openReview(selectedRow)}
                 disabled={selectedRow.stage !== 7 || !canReview}
               >
-                Buka Form Tinjau
+                Buka form tinjau
               </button>
               <button
                 type="button"
@@ -445,7 +465,7 @@ export default function ReviewRisikoPage() {
                 onClick={() => submitDecision(selectedRow, decision, note)}
                 disabled={selectedRow.stage !== 7 || !canReview || saving}
               >
-                {saving ? 'Menyimpan…' : 'Simpan & Kembalikan ke Asmen (T6)'}
+                {saving ? 'Menyimpan…' : 'Simpan dan kembalikan ke asmen'}
               </button>
             </div>
           </div>
@@ -454,8 +474,8 @@ export default function ReviewRisikoPage() {
 
       {reviewTarget ? (
         <Modal
-          title={`Review Risiko ${reviewTarget.displayNo}`}
-          eyebrow="Tahap 7 · Tim DBG"
+          title={`Review risiko ${reviewTarget.displayNo}`}
+          eyebrow="Tahap 7, tim DBG"
           subtitle={
             <>
               {reviewTarget.applicantName} · Unit {reviewTarget.unitCode || '—'}
@@ -489,7 +509,7 @@ export default function ReviewRisikoPage() {
               <dd>{formatRupiah(reviewTarget.requestedAmount)}</dd>
             </div>
             <div className="modal-summary-item">
-              <dt>No. penyaluran</dt>
+              <dt>Nomor penyaluran</dt>
               <dd>{reviewTarget.disbursementNo || 'Belum diisi'}</dd>
             </div>
             <div className="modal-summary-item">
@@ -497,7 +517,7 @@ export default function ReviewRisikoPage() {
               <dd>{reviewTarget.picName || '—'}</dd>
             </div>
             <div className="modal-summary-item">
-              <dt>Jatuh tempo T7</dt>
+              <dt>Jatuh tempo tahap 7</dt>
               <dd>{reviewTarget.stageDueDate ? formatDate(reviewTarget.stageDueDate) : '—'}</dd>
             </div>
           </div>
@@ -509,8 +529,8 @@ export default function ReviewRisikoPage() {
               onChange={(e) => setDecision(e.target.value)}
               disabled={!canReview || reviewTarget.stage !== 7}
             >
-              <option value="PASSED">PASSED — Lolos, kembalikan ke Asmen (T6)</option>
-              <option value="RETURNED">RETURNED — Minta revisi unit CAG/CRG</option>
+              <option value="PASSED">Lolos, kembalikan ke asmen tahap 6</option>
+              <option value="RETURNED">Minta revisi unit CAG / CRG</option>
             </select>
           </label>
 
@@ -521,32 +541,33 @@ export default function ReviewRisikoPage() {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               disabled={!canReview || reviewTarget.stage !== 7}
-              placeholder="Contoh: Legalitas dan RAB sudah sesuai, layak dilanjutkan ke Direksi."
+              placeholder="Contoh: legalitas dan RAB sudah sesuai, layak dilanjutkan ke direksi."
             />
           </label>
 
           <div className="modal-alert is-info">
-            <CheckCircle2 size={16}  strokeWidth={1.5}/>
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
             <span>{DECISION_COPY[decision]?.hint}</span>
           </div>
 
           {!canReview ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
-              <span>
-                Peran Anda tidak memiliki aksi <code>REVIEW_RISK</code>. Masuk sebagai Tim DBG untuk
-                memutuskan review risiko.
-              </span>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Hanya tim DBG yang dapat memutuskan review risiko.</span>
             </div>
           ) : null}
 
           {reviewTarget.stage !== 7 ? (
             <div className="modal-alert is-warning">
-              <AlertTriangle size={16}  strokeWidth={1.5}/>
+              <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>
-                Surat ini sudah berada di Tahap {reviewTarget.stage}
-                {reviewTarget.riskReviewStatus ? ` dengan hasil ${reviewTarget.riskReviewStatus}` : ''}.
-                Keputusan hanya dapat diubah dari Tahap 7.
+                Surat ini sudah berada di tahap {reviewTarget.stage}
+                {reviewTarget.riskReviewStatus === 'PASSED'
+                  ? ' dengan hasil lolos'
+                  : reviewTarget.riskReviewStatus === 'RETURNED'
+                    ? ' dengan hasil revisi'
+                    : ''}
+                . Keputusan hanya dapat diubah dari tahap 7.
               </span>
             </div>
           ) : null}
