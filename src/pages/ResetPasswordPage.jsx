@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Lock, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Clock } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../services/api';
@@ -103,51 +103,36 @@ export default function ResetPasswordPage() {
   function handleRelogin() {
     updatePrefillEmail(email);
     logout('timeout');
-    // Auth enabled -> the real /login form. Auth disabled -> the signed-out
-    // screen (the provider flag already switched ProtectedShell to it).
     if (authEnabled) navigate('/login');
     else navigate('/dashboard');
   }
 
   return (
     <div className="reset-page">
-      {/* Top Navigation Bar */}
-      <header className="topbar">
-        <div className="topbar-inner">
+      <header className="reset-topbar">
+        <div className="reset-topbar-inner">
           <Link
             to="/login"
-            className="back-btn back-btn-mobile only-mobile-flex"
-            aria-label="Kembali ke Login"
+            className="reset-back"
+            aria-label="Kembali ke login"
             onClick={() => updatePrefillEmail(email)}
           >
-            <ArrowLeft size={16}  strokeWidth={1.5}/>
-            <span>Login</span>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kembali ke login</span>
           </Link>
-
-          <span className="topbar-mobile-title only-mobile-inline">Reset Password</span>
 
           <Link
             to="/login"
-            className="topbar-logo-link"
+            className="reset-logo-link"
             onClick={() => updatePrefillEmail(email)}
           >
             <BrandLogo variant="compact" />
           </Link>
-
-          <Link
-            to="/login"
-            className="back-btn back-btn-wide only-tablet-desktop-flex"
-            onClick={() => updatePrefillEmail(email)}
-          >
-            <ArrowLeft size={16}  strokeWidth={1.5}/>
-            <span>Kembali ke Login</span>
-          </Link>
         </div>
       </header>
 
-      <main className="page-main">
-        <div className="page-container">
-          {/* Reset Password Card */}
+      <main className="reset-main">
+        <div className="reset-container">
           <section className="reset-card" aria-labelledby="reset-heading">
             <div className="reset-media">
               <img
@@ -158,33 +143,26 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="reset-body">
-              <p className="eyebrow-tablet only-tablet-block">KEAMANAN AKUN STAFF BSIM</p>
-
-              <div className="eyebrow-pill only-desktop-flex">
-                <Lock size={16}  strokeWidth={1.5}/>
-                <span>KEAMANAN AKUN STAFF BSIM</span>
-              </div>
+              <p className="reset-eyebrow">Keamanan akun staf</p>
 
               <h1 id="reset-heading" className="reset-title">
-                Reset Password via Email
+                Reset password
               </h1>
 
               <p className="reset-description">
-                <span className="only-mobile-inline">
-                  Token reset sekali pakai berlaku 15 menit dan dikirim ke email akun staf Anda.
-                </span>
-                <span className="only-tablet-inline">
-                  Masukkan email akun staf. Token reset berlaku sekali pakai selama 15 menit.
-                </span>
-                <span className="only-desktop-inline">
-                  Masukkan email akun staf untuk menerima token reset password (berlaku 15 menit).
-                </span>
+                {resetMode
+                  ? 'Masukkan token dari email, lalu buat password baru. Token berlaku 15 menit.'
+                  : 'Masukkan email akun staf. Token reset sekali pakai dikirim ke email itu dan berlaku 15 menit.'}
               </p>
 
               <form className="reset-form" onSubmit={handleSubmit} noValidate>
                 {resetMode ? (
                   <>
+                    <label htmlFor="reset-token" className="reset-label">
+                      Token reset
+                    </label>
                     <input
+                      id="reset-token"
                       type="text"
                       className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
                       value={resetToken}
@@ -192,9 +170,17 @@ export default function ResetPasswordPage() {
                         setResetToken(e.target.value);
                         if (isInvalid) setIsInvalid(false);
                       }}
-                      placeholder="Token reset password (20-200 karakter)"
+                      placeholder="Token dari email"
+                      autoComplete="one-time-code"
+                      aria-invalid={isInvalid || undefined}
                     />
+                    <p className="reset-helper">20 sampai 200 karakter</p>
+
+                    <label htmlFor="reset-new-password" className="reset-label">
+                      Password baru
+                    </label>
                     <input
+                      id="reset-new-password"
                       type="password"
                       className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
                       value={newPassword}
@@ -202,12 +188,14 @@ export default function ResetPasswordPage() {
                         setNewPassword(e.target.value);
                         if (isInvalid) setIsInvalid(false);
                       }}
-                      placeholder="Password baru (min. 8 karakter)"
+                      placeholder="Minimal 8 karakter"
+                      autoComplete="new-password"
+                      aria-invalid={isInvalid || undefined}
                     />
                   </>
                 ) : (
                   <>
-                    <label htmlFor="reset-email" className="sr-only">
+                    <label htmlFor="reset-email" className="reset-label">
                       Email akun staf
                     </label>
                     <input
@@ -217,124 +205,86 @@ export default function ResetPasswordPage() {
                       className={`reset-input ${isInvalid ? 'is-invalid' : ''}`}
                       value={email}
                       onChange={handleEmailChange}
-                      placeholder="nama@email.com"
+                      placeholder="Email kantor"
                       autoComplete="email"
                       required
+                      aria-invalid={isInvalid || undefined}
                     />
                   </>
                 )}
 
                 <button type="submit" className="reset-btn-primary" disabled={busy}>
-                  <span>
-                    {busy
-                      ? 'Memproses…'
-                      : resetMode
-                        ? 'Simpan Password Baru'
-                        : 'Kirim Token Reset Password'}
-                  </span>
-                  <ArrowRight size={16}  strokeWidth={1.5}/>
+                  {busy
+                    ? 'Memproses…'
+                    : resetMode
+                      ? 'Simpan password baru'
+                      : 'Kirim token reset'}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setResetMode((prev) => !prev)}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#006b61',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    alignSelf: 'flex-start',
-                    padding: 0
+                  className="reset-mode-toggle"
+                  onClick={() => {
+                    setResetMode((prev) => !prev);
+                    setIsInvalid(false);
+                    setStatus({ variant: 'success', customText: null });
                   }}
                 >
                   {resetMode
-                    ? 'Kembali ke kirim token reset via email'
-                    : 'Sudah punya token reset? Atur password baru'}
+                    ? 'Kembali ke kirim token lewat email'
+                    : 'Sudah punya token? Atur password baru'}
                 </button>
 
                 {status.customText ? (
                   <div
-                    className={`status-alert is-${status.variant}`}
+                    className={`reset-status is-${status.variant}`}
                     role="status"
                     aria-live="polite"
                   >
-                    <span className="status-icon" aria-hidden="true">
+                    <span className="reset-status-icon" aria-hidden="true">
                       {status.variant === 'error' ? (
-                        <AlertCircle size={16}  strokeWidth={1.5}/>
+                        <AlertCircle size={16} strokeWidth={1.5} />
                       ) : (
-                        <Check size={12} strokeWidth={1.5} />
+                        <Check size={16} strokeWidth={1.5} />
                       )}
                     </span>
-                    <span className="status-text">{status.customText}</span>
+                    <span>{status.customText}</span>
                   </div>
                 ) : null}
               </form>
             </div>
           </section>
 
-          {/* Session Timeout Banner Card */}
-          <section className="timeout-card" aria-labelledby="timeout-heading">
-            <div className="timeout-main">
-              <div className="timeout-badge-icon only-tablet-desktop-flex" aria-hidden="true">
-                <span className="timeout-dot-icon">!</span>
-              </div>
-
-              <div className="timeout-copy">
-                <div className="timeout-eyebrow-row">
-                  <span className="timeout-dot-icon only-mobile-inline-flex" aria-hidden="true">
-                    !
-                  </span>
-                  <p className="timeout-eyebrow">
-                    <span className="only-mobile-inline">SESSION TIMEOUT (IDLE 30 MENIT)</span>
-                    <span className="only-tablet-inline">
-                      SESSION TIMEOUT OTOMATIS (IDLE 30 MENIT)
-                    </span>
-                    <span className="only-desktop-inline">
-                      MODAL SESSION TIMEOUT OTOMATIS (IDLE 30 MENIT)
-                    </span>
-                  </p>
-                </div>
-
-                <h2 id="timeout-heading" className="timeout-title">
-                  Sesi Login Anda Telah Berakhir
+          <section className="reset-timeout" aria-labelledby="timeout-heading">
+            <div className="reset-timeout-main">
+              <span className="reset-timeout-icon" aria-hidden="true">
+                <Clock size={16} strokeWidth={1.5} />
+              </span>
+              <div>
+                <p className="reset-timeout-eyebrow">Sesi berakhir setelah 30 menit tidak aktif</p>
+                <h2 id="timeout-heading" className="reset-timeout-title">
+                  Sesi login telah berakhir
                 </h2>
-
-                <p className="timeout-description">
-                  <span className="only-mobile-inline">
-                    Portal logout otomatis demi privasi rekening pemohon. Draft terakhir aman di
-                    browser.
-                  </span>
-                  <span className="only-tablet-inline">
-                    Portal logout otomatis demi melindungi data rekening pemohon. Draft terakhir aman
-                    di browser.
-                  </span>
-                  <span className="only-desktop-inline">
-                    Sesi berakhir otomatis setelah 30 menit tidak aktif.
-                  </span>
+                <p className="reset-timeout-copy">
+                  Portal keluar otomatis untuk melindungi data rekening pemohon. Draft terakhir tetap di browser.
                 </p>
               </div>
             </div>
 
-            <div className="timeout-actions">
+            <div className="reset-timeout-actions">
               <button
                 type="button"
-                className={`btn-secondary only-desktop-inline-flex ${
-                  draftSaved ? 'is-saved' : ''
-                }`}
+                className={`reset-btn-secondary ${draftSaved ? 'is-saved' : ''}`}
                 onClick={handleSaveDraft}
               >
-                {draftSaved ? 'Draft Tersimpan' : 'Simpan Draft Lokal'}
+                {draftSaved ? 'Draft tersimpan' : 'Simpan draft lokal'}
               </button>
-
               <button
                 type="button"
-                className="reset-btn-primary btn-relogin"
+                className="reset-btn-secondary"
                 onClick={handleRelogin}
               >
-                <span>Login Ulang</span>
-                <ArrowRight size={16}  strokeWidth={1.5}/>
+                Login ulang
               </button>
             </div>
           </section>
