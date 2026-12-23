@@ -31,7 +31,7 @@ import "../styles/dashboard.css";
 export default function AppShell() {
   const { user, logout } = useAuth();
   const { ready, canOpen } = useAccess();
-  const { notifications, markNotificationRead } = useHcd();
+  const { notifications, markNotificationRead, markAllNotificationsRead } = useHcd();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -110,6 +110,8 @@ export default function AppShell() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notifBusyId, setNotifBusyId] = useState(null);
+  const [notifError, setNotifError] = useState(null);
 
   useEffect(() => {
     if (!isDashboardRoute) {
@@ -211,10 +213,11 @@ export default function AppShell() {
               <button
                 type="button"
                 className="icon-square-btn"
-                aria-label={`Notifikasi SLA (${unreadCount} belum dibaca)`}
+                aria-label={`Notifikasi staf (${unreadCount} belum dibaca)`}
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
                   setUserMenuOpen(false);
+                  setNotifError(null);
                 }}
               >
                 <Bell size={17} />
@@ -225,7 +228,7 @@ export default function AppShell() {
 
               {notifOpen ? (
                 <div
-                  className="topbar-popover"
+                  className="topbar-popover notif-popover"
                   role="dialog"
                   aria-label="Notifikasi"
                 >
@@ -240,32 +243,85 @@ export default function AppShell() {
                       <X size={14} />
                     </button>
                   </div>
-                  <ul className="notif-list">
-                    {notifications.slice(0, 3).map((item) => (
-                      <li
-                        key={item.id}
-                        className="notif-item"
-                        style={{ cursor: "pointer" }}
-                        onClick={() => {
-                          setNotifOpen(false);
-                          if (item.unread) {
-                            markNotificationRead(item.id).catch(() => null);
-                          }
-                          navigate(
-                            item.submissionId
-                              ? `/pengajuan/${toSubmissionSlug(item.submissionId)}`
-                              : "/notifikasi",
-                          );
-                        }}
-                      >
-                        <span className={`notif-dot is-${item.tone}`} />
-                        <div>
-                          <div className="notif-title">{item.title}</div>
-                          <div className="notif-meta">{item.time}</div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  {unreadCount > 0 ? (
+                    <button
+                      type="button"
+                      className="popover-menu-btn notif-mark-all"
+                      onClick={async () => {
+                        setNotifError(null);
+                        try {
+                          await markAllNotificationsRead();
+                        } catch (err) {
+                          setNotifError(err?.message || "Gagal menandai semua dibaca.");
+                        }
+                      }}
+                    >
+                      Tandai semua dibaca
+                    </button>
+                  ) : null}
+                  {notifError ? (
+                    <p className="notif-error" role="alert">
+                      {notifError}
+                    </p>
+                  ) : null}
+                  {notifications.length === 0 ? (
+                    <p className="notif-empty">Belum ada notifikasi.</p>
+                  ) : (
+                    <ul className="notif-list">
+                      {notifications.slice(0, 8).map((item) => (
+                        <li
+                          key={item.id}
+                          className={`notif-item ${item.unread ? "is-unread" : "is-read"}`}
+                        >
+                          <span className={`notif-dot is-${item.tone}`} />
+                          <button
+                            type="button"
+                            className="notif-item-main"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              if (item.unread) {
+                                markNotificationRead(item.id).catch((err) => {
+                                  setNotifError(err?.message || "Gagal menandai dibaca.");
+                                });
+                              }
+                              navigate(
+                                item.submissionId
+                                  ? `/pengajuan/${toSubmissionSlug(item.submissionId)}`
+                                  : "/notifikasi",
+                              );
+                            }}
+                          >
+                            <div className="notif-title">{item.title}</div>
+                            <div className="notif-meta">{item.detail}</div>
+                            <div className="notif-meta">
+                              {item.unread ? "Belum dibaca" : "Sudah dibaca"} · {item.time}
+                            </div>
+                          </button>
+                          {item.unread ? (
+                            <button
+                              type="button"
+                              className="notif-read-btn"
+                              disabled={notifBusyId === item.id}
+                              onClick={async (event) => {
+                                event.stopPropagation();
+                                setNotifBusyId(item.id);
+                                setNotifError(null);
+                                try {
+                                  await markNotificationRead(item.id);
+                                } catch (err) {
+                                  setNotifError(err?.message || "Gagal menandai dibaca.");
+                                } finally {
+                                  setNotifBusyId(null);
+                                }
+                              }}
+                            >
+                              {notifBusyId === item.id ? "…" : "Tandai dibaca"}
+                            </button>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <button
                     type="button"
                     className="popover-menu-btn"

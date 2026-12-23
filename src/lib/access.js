@@ -89,6 +89,7 @@ export function canOpenPath(user, grants, pathname) {
   if (path === '/sla-email') {
     return hasGrant(grants, 'SLA', 'canView') || hasGrant(grants, 'SETTINGS', 'canView');
   }
+  if (path === '/pengiriman-notifikasi') return false;
   return true;
 }
 

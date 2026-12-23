@@ -251,6 +251,10 @@
   background-color: #ecfdf5;
 }
 
+.ops-table tbody tr.is-failed-row {
+  background-color: #fef2f2;
+}
+
 .ops-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12.5px;

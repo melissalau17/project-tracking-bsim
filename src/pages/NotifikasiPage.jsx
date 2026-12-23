@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bell, CheckCheck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
+import { isSuperAdmin } from '../lib/hcd';
 import { toSubmissionSlug } from '../lib/hcd';
 import { EmptyStateCard } from '../components/UiStateCards';
 import '../styles/ops-pages.css';
 
 export default function NotifikasiPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const {
     notifications,
     markNotificationRead,
@@ -20,6 +23,7 @@ export default function NotifikasiPage() {
 
   const [filter, setFilter] = useState('all');
   const [busyId, setBusyId] = useState(null);
+  const [markError, setMarkError] = useState(null);
 
   const counts = useMemo(() => {
     const unread = notifications.filter((n) => n.unread).length;
@@ -44,10 +48,11 @@ export default function NotifikasiPage() {
   async function openNotification(item) {
     if (item.unread) {
       setBusyId(item.id);
+      setMarkError(null);
       try {
         await markNotificationRead(item.id);
-      } catch {
-        /* reading the badge is best effort; navigation still happens */
+      } catch (err) {
+        setMarkError(err?.message || 'Gagal menandai notifikasi dibaca.');
       } finally {
         setBusyId(null);
       }
@@ -60,10 +65,22 @@ export default function NotifikasiPage() {
   async function handleMarkRead(event, item) {
     event.stopPropagation();
     setBusyId(item.id);
+    setMarkError(null);
     try {
       await markNotificationRead(item.id);
+    } catch (err) {
+      setMarkError(err?.message || 'Gagal menandai notifikasi dibaca.');
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleMarkAll() {
+    setMarkError(null);
+    try {
+      await markAllNotificationsRead();
+    } catch (err) {
+      setMarkError(err?.message || 'Gagal menandai semua notifikasi dibaca.');
     }
   }
 
@@ -76,7 +93,7 @@ export default function NotifikasiPage() {
         <button
           type="button"
           className="ops-btn-outline"
-          onClick={markAllNotificationsRead}
+          onClick={handleMarkAll}
           disabled={counts.unread === 0}
         >
           <CheckCheck size={13} /> Tandai Semua Dibaca ({counts.unread})
@@ -90,6 +107,13 @@ export default function NotifikasiPage() {
           status FSG, atau peringatan SLA untuk peran Anda.
         </p>
       </div>
+
+      {markError ? (
+        <div className="ui-state-card is-error" role="alert">
+          <div className="ui-state-title is-red">Gagal memperbarui status baca</div>
+          <p className="ui-state-desc">{markError}</p>
+        </div>
+      ) : null}
 
       <div className="ops-chip-row">
         <button
@@ -237,6 +261,15 @@ export default function NotifikasiPage() {
           <Link to="/sla-email" className="ops-btn-outline notif-sla-link" style={{ marginTop: 10 }}>
             <Bell size={13} /> Atur SLA &amp; Template Email
           </Link>
+          {isSuperAdmin(user) ? (
+            <Link
+              to="/pengiriman-notifikasi"
+              className="ops-btn-outline notif-sla-link"
+              style={{ marginTop: 10 }}
+            >
+              Log Pengiriman
+            </Link>
+          ) : null}
         </aside>
       </div>
     </div>

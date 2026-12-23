@@ -55,6 +55,18 @@ const NOTIFICATION_CATEGORY = {
   REOPEN: "Perubahan Tahap",
   SLA_OVERDUE: "SLA Overdue",
   SLA_WARNING: "SLA Overdue",
+  APPLICATION_SUBMITTED: "Perubahan Tahap",
+  UNIT_ROUTED: "Disposisi Unit",
+  PIC_ASSIGNED: "Disposisi Unit",
+  ASSESSMENT_SUBMITTED: "Perubahan Tahap",
+  ASSESSMENT_REVISED: "Perubahan Tahap",
+  ASSESSMENT_APPROVED: "Perubahan Tahap",
+  RISK_PASSED: "Perubahan Tahap",
+  BOARD_DECIDED: "Perubahan Tahap",
+  DOCS_REQUESTED: "Update FSG",
+  HANDED_OFF: "Update FSG",
+  FUNDS_DISBURSED: "Update FSG",
+  APPLICATION_REJECTED: "Penolakan",
 };
 
 function mapNotification(row) {
@@ -352,6 +364,20 @@ export function HcdProvider({ children }) {
     refresh();
   }, [isAuthenticated, user?.id, user?.isGuest, hasToken, refresh]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const timer = window.setInterval(() => {
+      if (!getAccessToken()) return;
+      notificationsApi
+        .list()
+        .then((list) => {
+          setNotifications(Array.isArray(list) ? list.map(mapNotification) : []);
+        })
+        .catch(() => null);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated, hasToken]);
+
   const loadUnits = useCallback(async () => {
     const unitList = await applicationsApi.listUnits();
     const normalized = Array.isArray(unitList) ? unitList : [];
@@ -606,18 +632,41 @@ export function HcdProvider({ children }) {
   // ---- Notifications ----
 
   const markNotificationRead = useCallback(async (notificationId) => {
-    await notificationsApi.markRead(notificationId);
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notificationId ? { ...n, unread: false } : n)),
-    );
+    let snapshot = [];
+    setNotifications((prev) => {
+      snapshot = prev;
+      return prev.map((n) =>
+        n.id === notificationId
+          ? { ...n, unread: false, readAt: n.readAt || new Date().toISOString() }
+          : n,
+      );
+    });
+    try {
+      await notificationsApi.markRead(notificationId);
+    } catch (err) {
+      setNotifications(snapshot);
+      throw err;
+    }
   }, []);
 
   const markAllNotificationsRead = useCallback(async () => {
     const unread = notifications.filter((n) => n.unread);
-    await Promise.all(
-      unread.map((n) => notificationsApi.markRead(n.id).catch(() => null)),
+    if (unread.length === 0) return;
+    const snapshot = notifications;
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, unread: false, readAt: n.readAt || new Date().toISOString() })),
     );
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    try {
+      await Promise.all(unread.map((n) => notificationsApi.markRead(n.id)));
+    } catch (err) {
+      try {
+        const list = await notificationsApi.list();
+        setNotifications(Array.isArray(list) ? list.map(mapNotification) : snapshot);
+      } catch {
+        setNotifications(snapshot);
+      }
+      throw err;
+    }
   }, [notifications]);
 
   // ---- Admin: holidays, SLA, settings ----

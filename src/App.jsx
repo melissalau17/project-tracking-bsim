@@ -12,6 +12,7 @@ import TugasArsipPage from "./pages/TugasArsipPage";
 import CatatSuratPage from "./pages/CatatSuratPage";
 import ReviewFsgPage from "./pages/ReviewFsgPage";
 import SlaEmailPage from "./pages/SlaEmailPage";
+import NotificationDeliveryPage from "./pages/NotificationDeliveryPage";
 import PortalPublikPage from "./pages/PortalPublikPage";
 import UserManagementPage from "./pages/UserManagementPage";
 import AuditLogPage from "./pages/AuditLogPage";
@@ -94,6 +95,10 @@ export default function App() {
                 <Route path="/users" element={<UserManagementPage />} />
                 <Route path="/audit-log" element={<AuditLogPage />} />
                 <Route path="/sla-email" element={<SlaEmailPage />} />
+                <Route
+                  path="/pengiriman-notifikasi"
+                  element={<NotificationDeliveryPage />}
+                />
                 <Route path="/error-pages" element={<ErrorPagesPage />} />
                 <Route path="/403" element={<ErrorPagesPage />} />
                 <Route path="/404" element={<ErrorPagesPage />} />

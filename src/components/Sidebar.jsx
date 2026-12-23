@@ -13,6 +13,7 @@ import {
   Users,
   Clock,
   Bell,
+  Mail,
   LogOut,
   X,
 } from "lucide-react";
@@ -42,6 +43,8 @@ const DESKTOP_SECTIONS = [
       { to: "/laporan", label: "Laporan", icon: BarChart3 },
       { to: "/users", label: "Manajemen User", icon: Users },
       { to: "/audit-log", label: "Audit Log", icon: Clock },
+      { to: "/sla-email", label: "SLA & Template Email", icon: Clock },
+      { to: "/pengiriman-notifikasi", label: "Log Pengiriman", icon: Mail },
     ],
   },
 ];
@@ -236,6 +239,19 @@ export default function Sidebar({ isOpen, onClose }) {
                 >
                   <Clock size={15} />
                   <span>SLA &amp; Template Email</span>
+                </NavLink>
+              ) : null}
+
+              {canOpen("/pengiriman-notifikasi") ? (
+                <NavLink
+                  to="/pengiriman-notifikasi"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `drawer-item-btn ${isActive ? "is-active" : ""}`
+                  }
+                >
+                  <Mail size={15} />
+                  <span>Log Pengiriman</span>
                 </NavLink>
               ) : null}
 

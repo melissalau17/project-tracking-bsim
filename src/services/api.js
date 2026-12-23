@@ -1,5 +1,5 @@
 // BSI Maslahat — HCD Tracking API Client (v1)
-// Integrated per API-USAGE.md.pdf (excluding Notification endpoints for now)
+// Integrated per API-USAGE.md.pdf, including notification bell, templates, and delivery log.
 
 const RAW_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'https://hcd-dev.hearme-foundation.org/';
@@ -536,7 +536,7 @@ export const auditApi = {
 };
 
 // ============================================================================
-// 8. Notifikasi (bell + templates)
+// 8. Notifikasi (bell + templates + delivery log)
 // ============================================================================
 export const notificationsApi = {
   list: () => apiRequest('/notifications'),
@@ -544,6 +544,7 @@ export const notificationsApi = {
     apiRequest(`/notifications/${notificationId}/read`, {
       method: 'POST'
     }),
+  listTemplates: () => apiRequest('/notification-templates'),
   getTemplate: (eventCode) =>
     apiRequest(`/notification-templates/${encodeURIComponent(eventCode)}`),
   saveTemplate: (eventCode, payload) =>
@@ -553,6 +554,11 @@ export const notificationsApi = {
     }),
   testSend: (eventCode) =>
     apiRequest(`/notification-templates/${encodeURIComponent(eventCode)}/test-send`, {
+      method: 'POST'
+    }),
+  listDeliveries: () => apiRequest('/notification-deliveries'),
+  retry: (notificationId) =>
+    apiRequest(`/notifications/${notificationId}/retry`, {
       method: 'POST'
     })
 };

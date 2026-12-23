@@ -1,28 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, CalendarDays, CheckCircle2, Mail, Plus, Send, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CalendarDays, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
-import { notificationsApi } from '../services/api';
 import Modal from '../components/Modal';
+import NotificationTemplatePanel from '../components/NotificationTemplatePanel';
 import { formatDate, hasAnyRole, isSuperAdmin } from '../lib/hcd';
 import '../styles/sla-email.css';
 
-const EVENT_CODES = [
-  { value: 'APPLICATION_SUBMITTED', label: 'APPLICATION_SUBMITTED — surat diajukan' },
-  { value: 'APPLICATION_TRANSITION', label: 'APPLICATION_TRANSITION — perpindahan tahap' },
-  { value: 'ASSIGN_PIC', label: 'ASSIGN_PIC — penugasan PIC' },
-  { value: 'REVIEW_RISK', label: 'REVIEW_RISK — hasil review risiko' },
-  { value: 'BOARD_DECIDE', label: 'BOARD_DECIDE — keputusan Direksi' },
-  { value: 'HAND_OFF_FSG', label: 'HAND_OFF_FSG — serah terima FSG' },
-  { value: 'MARK_DISBURSED', label: 'MARK_DISBURSED — dana cair' },
-  { value: 'SLA_OVERDUE', label: 'SLA_OVERDUE — pengingat SLA' }
-];
-
-const EMPTY_TEMPLATE = { subject: '', body: '', isActive: true };
-
 export default function SlaEmailPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const {
     slaConfigs,
@@ -54,13 +40,6 @@ export default function SlaEmailPage() {
   const [holidayForm, setHolidayForm] = useState({ holidayDate: '', description: '' });
   const [holidayBusy, setHolidayBusy] = useState(false);
 
-  const [eventCode, setEventCode] = useState(EVENT_CODES[0].value);
-  const [template, setTemplate] = useState(EMPTY_TEMPLATE);
-  const [templateMeta, setTemplateMeta] = useState({ audience: null, exists: false });
-  const [templateLoading, setTemplateLoading] = useState(false);
-  const [templateSaving, setTemplateSaving] = useState(false);
-  const [templateMessage, setTemplateMessage] = useState(null);
-
   const [toast, setToast] = useState(null);
   const [actionError, setActionError] = useState(null);
 
@@ -91,38 +70,6 @@ export default function SlaEmailPage() {
       publicLookupLimit: Number(settings.publicLookupLimit) || 5
     });
   }, [settings]);
-
-  const loadTemplate = useCallback(async (code) => {
-    setTemplateLoading(true);
-    setTemplateMessage(null);
-    try {
-      const res = await notificationsApi.getTemplate(code);
-      setTemplate({
-        subject: res?.subject || '',
-        body: res?.body || '',
-        isActive: res?.isActive !== false
-      });
-      setTemplateMeta({ audience: res?.audience || null, exists: true });
-    } catch (err) {
-      if (/tidak ditemukan|not found|404/i.test(err?.message || '')) {
-        setTemplate(EMPTY_TEMPLATE);
-        setTemplateMeta({ audience: null, exists: false });
-        setTemplateMessage(
-          'Template untuk event ini belum ada di server. Isi lalu simpan untuk membuatnya.'
-        );
-      } else {
-        setTemplate(EMPTY_TEMPLATE);
-        setTemplateMeta({ audience: null, exists: false });
-        setTemplateMessage(err?.message || 'Gagal memuat template.');
-      }
-    } finally {
-      setTemplateLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadTemplate(eventCode);
-  }, [eventCode, loadTemplate]);
 
   const totalTarget = useMemo(
     () =>
@@ -220,42 +167,6 @@ export default function SlaEmailPage() {
       setActionError(err?.message || 'Gagal menghapus hari libur.');
     } finally {
       setHolidayBusy(false);
-    }
-  }
-
-  async function handleSaveTemplate(event) {
-    event.preventDefault();
-    if (!template.subject.trim() || !template.body.trim()) {
-      setTemplateMessage('Subjek dan isi email wajib diisi.');
-      return;
-    }
-    setTemplateSaving(true);
-    setTemplateMessage(null);
-    try {
-      await notificationsApi.saveTemplate(eventCode, {
-        subject: template.subject.trim(),
-        body: template.body.trim(),
-        isActive: Boolean(template.isActive)
-      });
-      await loadTemplate(eventCode);
-      showToast(`Template ${eventCode} tersimpan.`);
-    } catch (err) {
-      setTemplateMessage(err?.message || 'Gagal menyimpan template.');
-    } finally {
-      setTemplateSaving(false);
-    }
-  }
-
-  async function handleTestSend() {
-    setTemplateSaving(true);
-    setTemplateMessage(null);
-    try {
-      const res = await notificationsApi.testSend(eventCode);
-      setTemplateMessage(`Email uji dikirim ke ${res?.to || user?.email || 'akun Anda'}.`);
-    } catch (err) {
-      setTemplateMessage(err?.message || 'Gagal mengirim email uji.');
-    } finally {
-      setTemplateSaving(false);
     }
   }
 
@@ -485,101 +396,25 @@ export default function SlaEmailPage() {
         </section>
       </div>
 
-      {/* Email template */}
-      <section className="sla-card" aria-label="Template email notifikasi">
-        <h2 className="sla-card-title">
-          <Mail size={14} /> Template Email Notifikasi
-        </h2>
+      <NotificationTemplatePanel
+        canManage={canManageSla}
+        userEmail={user?.email}
+        onToast={showToast}
+      />
+
+      {canManageSla ? (
         <p className="sla-subtitle">
-          Template disimpan per kode event. Email hanya dikirim ke akun yang sedang masuk saat uji
-          kirim.
-        </p>
-
-        <form className="modal-form-grid" onSubmit={handleSaveTemplate}>
-          <div className="modal-grid-2">
-            <label className="modal-field">
-              <span>Kode event</span>
-              <select value={eventCode} onChange={(e) => setEventCode(e.target.value)}>
-                {EVENT_CODES.map((event) => (
-                  <option key={event.value} value={event.value}>
-                    {event.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="modal-field">
-              <span>Status</span>
-              <select
-                value={template.isActive ? 'AKTIF' : 'NONAKTIF'}
-                onChange={(e) =>
-                  setTemplate((prev) => ({ ...prev, isActive: e.target.value === 'AKTIF' }))
-                }
-                disabled={!canManageSla}
-              >
-                <option value="AKTIF">Aktif — email dikirim</option>
-                <option value="NONAKTIF">Nonaktif — tidak dikirim</option>
-              </select>
-            </label>
-          </div>
-
-          <label className="modal-field">
-            <span>Subjek (1–200 karakter)</span>
-            <input
-              type="text"
-              maxLength={200}
-              value={template.subject}
-              onChange={(e) => setTemplate((prev) => ({ ...prev, subject: e.target.value }))}
-              placeholder="Surat diperbarui"
-              disabled={!canManageSla || templateLoading}
-            />
-          </label>
-
-          <label className="modal-field">
-            <span>Isi email</span>
-            <textarea
-              rows={5}
-              value={template.body}
-              onChange={(e) => setTemplate((prev) => ({ ...prev, body: e.target.value }))}
-              placeholder="Pengajuan {{registrationNo}} telah diperbarui."
-              disabled={!canManageSla || templateLoading}
-            />
-            <span className="modal-field-hint">
-              Template milik server. {templateMeta.exists ? 'Template ditemukan.' : 'Belum ada template tersimpan.'}
-              {templateMeta.audience ? ` Audiens: ${templateMeta.audience}.` : ''}
-            </span>
-          </label>
-
-          {templateMessage ? (
-            <div className="modal-alert is-info">
-              <CheckCircle2 size={15} />
-              <span>{templateMessage}</span>
-            </div>
-          ) : null}
-
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="modal-btn-secondary"
-              disabled={!canManageSla || templateSaving}
-              onClick={handleTestSend}
-            >
-              <Send size={13} /> Kirim uji
-            </button>
-            <button type="submit" className="modal-btn-primary" disabled={!canManageSla || templateSaving}>
-              {templateSaving ? 'Menyimpan…' : 'Simpan template'}
-            </button>
-          </div>
-        </form>
-
-        <p className="sla-subtitle" style={{ marginTop: 10 }}>
-          Riwayat pengiriman email tidak diekspos oleh API. Notifikasi dalam aplikasi dapat dilihat
-          di{' '}
+          Riwayat pengiriman Email dan Microsoft Teams ada di{' '}
+          <Link to="/pengiriman-notifikasi" className="sla-inline-link">
+            Log Pengiriman Notifikasi
+          </Link>
+          . Notifikasi dalam aplikasi dapat dilihat di{' '}
           <Link to="/notifikasi" className="sla-inline-link">
             Pusat Notifikasi
           </Link>
           .
         </p>
-      </section>
+      ) : null}
 
       <footer className="dash-footer only-desktop-flex">
         <div>Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat</div>
