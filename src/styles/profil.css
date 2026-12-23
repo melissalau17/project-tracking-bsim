@@ -1,0 +1,46 @@
+.prof-required-legend {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.prof-form .ui-form-summary {
+  margin-bottom: 4px;
+}
+
+.prof-meta-row .ui-status {
+  justify-content: flex-end;
+}
+
+.prof-actions-footer .ui-btn-primary {
+  flex: 1;
+  min-width: 220px;
+}
+
+@media (max-width: 767px) {
+  .ops-page .ui-btn-primary,
+  .ops-page .ui-btn-secondary,
+  .ops-page .ui-btn-danger,
+  .ops-page .ui-input,
+  .ops-page .ui-select,
+  .ops-page .ops-back-pill,
+  .ops-page .ui-state-btn {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .prof-actions-footer {
+    flex-direction: column;
+  }
+
+  .prof-actions-footer .ui-btn-primary,
+  .prof-actions-footer .ui-btn-secondary {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ops-header-actions .ui-btn-danger {
+    width: 100%;
+  }
+}
