@@ -5,6 +5,7 @@ import { formatDateTime } from '../lib/hcd';
 import {
   eventLabel,
   KNOWN_VARIABLES,
+  renderEmailPreviewHtml,
   renderPreview,
   unknownVariables
 } from '../lib/notificationTemplate';
@@ -75,6 +76,10 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
 
   const previewSubject = useMemo(() => renderPreview(template.subject), [template.subject]);
   const previewBody = useMemo(() => renderPreview(template.body), [template.body]);
+  const previewHtml = useMemo(
+    () => renderEmailPreviewHtml(previewSubject, previewBody),
+    [previewSubject, previewBody]
+  );
   const unknown = useMemo(
     () => unknownVariables(template.subject, template.body),
     [template.subject, template.body]
@@ -321,7 +326,7 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
               aria-label="Isi email"
             />
             <span className="modal-field-hint">
-              Server mengirim teks biasa, bukan HTML.
+              Isi disimpan sebagai teks. Server membungkusnya menjadi email HTML dengan logo BSI Maslahat.
               {templateMeta.audience ? ` Audiens: ${templateMeta.audience}.` : ''}
               {templateMeta.updatedAt ? ` Diperbarui ${formatDateTime(templateMeta.updatedAt)}.` : ''}
             </span>
@@ -340,6 +345,17 @@ export default function NotificationTemplatePanel({ canManage, userEmail, onToas
                 {previewBody || '—'}
               </pre>
             </div>
+          </div>
+
+          <div>
+            <div className="sla-card-title">Pratinjau email HTML</div>
+            <iframe
+              title="Pratinjau email HTML"
+              className="sla-preview-html"
+              data-testid="template-preview-html"
+              sandbox=""
+              srcDoc={previewHtml}
+            />
           </div>
 
           {templateMessage ? (
