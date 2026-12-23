@@ -9,21 +9,47 @@ import {
   renderPreview,
   unknownVariables,
 } from "../lib/notificationTemplate";
+import Button from "./Button";
+import ConfirmDialog from "./ConfirmDialog";
+import Form from "./Form";
+import FormField from "./FormField";
 import InlineAlert from "./InlineAlert";
+import StatusBadge from "./StatusBadge";
 import { EmptyStateCard, LoadingStateCard } from "./UiStateCards";
 
 const EMPTY_TEMPLATE = { subject: "", body: "", isActive: true };
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function templateFieldErrors(template) {
+  const errors = {};
+  if (!template.subject.trim()) {
+    errors["sla-template-subject"] = "Subjek email wajib diisi.";
+  } else if (template.subject.trim().length > 200) {
+    errors["sla-template-subject"] = "Subjek maksimal 200 karakter.";
+  }
+  if (!template.body.trim()) {
+    errors["sla-template-body"] = "Isi email wajib diisi.";
+  }
+  return errors;
+}
 
 export default function NotificationTemplatePanel({
   canManage,
   userEmail,
   onToast,
+  onDirtyChange,
 }) {
   const [rows, setRows] = useState([]);
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState(null);
   const [eventCode, setEventCode] = useState("");
   const [template, setTemplate] = useState(EMPTY_TEMPLATE);
+  const [baseline, setBaseline] = useState(EMPTY_TEMPLATE);
   const [templateMeta, setTemplateMeta] = useState({
     audience: null,
     updatedAt: null,
@@ -31,10 +57,30 @@ export default function NotificationTemplatePanel({
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateSaving, setTemplateSaving] = useState(false);
   const [testSending, setTestSending] = useState(false);
-  const [templateMessage, setTemplateMessage] = useState(null);
-  const [templateTone, setTemplateTone] = useState("info");
+  const [templateError, setTemplateError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [summary, setSummary] = useState([]);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmTest, setConfirmTest] = useState(null);
+  const [pendingEvent, setPendingEvent] = useState(null);
   const lastField = useRef("body");
   const testLock = useRef(false);
+
+  const dirty =
+    template.subject !== baseline.subject ||
+    template.body !== baseline.body ||
+    template.isActive !== baseline.isActive;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    setSummary(
+      Object.entries(fieldErrors).map(([id, message]) => ({ id, message })),
+    );
+  }, [fieldErrors]);
 
   const loadList = useCallback(async () => {
     if (!canManage) return;
@@ -47,7 +93,7 @@ export default function NotificationTemplatePanel({
       setEventCode((current) => current || next[0]?.eventCode || "");
     } catch (err) {
       setRows([]);
-      setListError(err?.message || "Gagal memuat daftar template.");
+      setListError(staffError(err, "Daftar template belum bisa diambil."));
     } finally {
       setListLoading(false);
     }
@@ -56,23 +102,27 @@ export default function NotificationTemplatePanel({
   const loadTemplate = useCallback(async (code) => {
     if (!code) return;
     setTemplateLoading(true);
-    setTemplateMessage(null);
+    setTemplateError(null);
     try {
       const res = await notificationsApi.getTemplate(code);
-      setTemplate({
+      const next = {
         subject: res?.subject || "",
         body: res?.body || "",
         isActive: res?.isActive !== false,
-      });
+      };
+      setTemplate(next);
+      setBaseline(next);
+      setFieldErrors({});
+      setSummary([]);
       setTemplateMeta({
         audience: res?.audience || null,
         updatedAt: res?.updatedAt || null,
       });
     } catch (err) {
       setTemplate(EMPTY_TEMPLATE);
+      setBaseline(EMPTY_TEMPLATE);
       setTemplateMeta({ audience: null, updatedAt: null });
-      setTemplateTone("error");
-      setTemplateMessage(err?.message || "Gagal memuat template.");
+      setTemplateError(staffError(err, "Template event ini belum bisa diambil."));
     } finally {
       setTemplateLoading(false);
     }
@@ -109,20 +159,29 @@ export default function NotificationTemplatePanel({
     setTemplate((prev) => ({ ...prev, [field]: `${prev[field] || ""}${token}` }));
   }
 
-  async function handleSaveTemplate(event) {
-    event.preventDefault();
-    if (!template.subject.trim() || !template.body.trim()) {
-      setTemplateTone("error");
-      setTemplateMessage("Subjek dan isi email wajib diisi.");
+  function requestEventChange(nextCode) {
+    if (!nextCode || nextCode === eventCode) return;
+    if (dirty) {
+      setPendingEvent(nextCode);
       return;
     }
-    if (template.subject.trim().length > 200) {
-      setTemplateTone("error");
-      setTemplateMessage("Subjek maksimal 200 karakter.");
-      return;
-    }
+    setEventCode(nextCode);
+  }
+
+  function requestSaveTemplate() {
+    const nextErrors = templateFieldErrors(template);
+    setFieldErrors(nextErrors);
+    setSummary(
+      Object.entries(nextErrors).map(([id, message]) => ({ id, message })),
+    );
+    if (Object.keys(nextErrors).length > 0) return;
+    setTemplateError(null);
+    setConfirmSave(true);
+  }
+
+  async function handleSaveTemplate() {
     setTemplateSaving(true);
-    setTemplateMessage(null);
+    setTemplateError(null);
     try {
       await notificationsApi.saveTemplate(eventCode, {
         subject: template.subject.trim(),
@@ -130,31 +189,37 @@ export default function NotificationTemplatePanel({
         isActive: Boolean(template.isActive),
       });
       await Promise.all([loadTemplate(eventCode), loadList()]);
-      setTemplateTone("success");
-      setTemplateMessage(`Template ${eventCode} tersimpan.`);
+      setConfirmSave(false);
       onToast?.(`Template ${eventCode} tersimpan.`);
     } catch (err) {
-      setTemplateTone("error");
-      setTemplateMessage(err?.message || "Gagal menyimpan template.");
+      setConfirmSave(false);
+      setTemplateError(
+        staffError(err, "Gagal menyimpan template. Subjek dan isi tetap ada."),
+      );
     } finally {
       setTemplateSaving(false);
     }
   }
 
-  async function handleTestSend(code = eventCode) {
+  function requestTestSend(code = eventCode) {
+    if (!code || testLock.current) return;
+    setConfirmTest(code);
+  }
+
+  async function handleTestSend() {
+    const code = confirmTest;
     if (!code || testLock.current) return;
     testLock.current = true;
     setTestSending(true);
-    setTemplateMessage(null);
+    setTemplateError(null);
     try {
       const res = await notificationsApi.testSend(code);
       const to = res?.to || userEmail || "akun Anda";
-      setTemplateTone("success");
-      setTemplateMessage(`Email uji dikirim ke ${to}.`);
+      setConfirmTest(null);
       onToast?.(`Email uji dikirim ke ${to}.`);
     } catch (err) {
-      setTemplateTone("error");
-      setTemplateMessage(err?.message || "Gagal mengirim email uji.");
+      setConfirmTest(null);
+      setTemplateError(staffError(err, "Gagal mengirim email uji."));
     } finally {
       testLock.current = false;
       setTestSending(false);
@@ -216,29 +281,26 @@ export default function NotificationTemplatePanel({
                 <h3 className="sla-stage-name">{eventLabel(row.eventCode)}</h3>
                 <p className="sla-td-muted">{row.eventCode}</p>
                 <p className="sla-td-muted">
-                  Email, Microsoft Teams. {row.isActive ? "Aktif" : "Nonaktif"}.
-                  Diperbarui {formatDateTime(row.updatedAt)}.
+                  Email, Microsoft Teams. Diperbarui {formatDateTime(row.updatedAt)}.
                 </p>
+                <StatusBadge tone={row.isActive ? "done" : "neutral"}>
+                  {row.isActive ? "Aktif" : "Nonaktif"}
+                </StatusBadge>
                 <div className="sla-row-actions">
-                  <button
-                    type="button"
-                    className="sla-outline-btn"
-                    onClick={() => setEventCode(row.eventCode)}
+                  <Button
+                    variant="secondary"
+                    onClick={() => requestEventChange(row.eventCode)}
                   >
                     Ubah
-                  </button>
-                  <button
-                    type="button"
-                    className="sla-outline-btn"
+                  </Button>
+                  <Button
+                    variant="secondary"
                     disabled={testSending}
-                    onClick={() => {
-                      setEventCode(row.eventCode);
-                      handleTestSend(row.eventCode);
-                    }}
+                    onClick={() => requestTestSend(row.eventCode)}
                   >
                     <Send size={16} strokeWidth={1.5} aria-hidden="true" />
                     Uji kirim
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}
@@ -269,38 +331,29 @@ export default function NotificationTemplatePanel({
                     </td>
                     <td className="sla-td-muted">Email, Microsoft Teams</td>
                     <td>
-                      <span
-                        className={`sla-status-text ${
-                          row.isActive ? "is-active" : "is-inactive"
-                        }`}
-                      >
+                      <StatusBadge tone={row.isActive ? "done" : "neutral"}>
                         {row.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
+                      </StatusBadge>
                     </td>
                     <td className="sla-td-muted">
                       {formatDateTime(row.updatedAt)}
                     </td>
                     <td>
                       <div className="sla-row-actions">
-                        <button
-                          type="button"
-                          className="sla-outline-btn"
-                          onClick={() => setEventCode(row.eventCode)}
+                        <Button
+                          variant="secondary"
+                          onClick={() => requestEventChange(row.eventCode)}
                         >
                           Ubah
-                        </button>
-                        <button
-                          type="button"
-                          className="sla-outline-btn"
+                        </Button>
+                        <Button
+                          variant="secondary"
                           disabled={testSending}
-                          onClick={() => {
-                            setEventCode(row.eventCode);
-                            handleTestSend(row.eventCode);
-                          }}
+                          onClick={() => requestTestSend(row.eventCode)}
                         >
                           <Send size={16} strokeWidth={1.5} aria-hidden="true" />
                           Uji kirim
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -312,22 +365,29 @@ export default function NotificationTemplatePanel({
       )}
 
       {eventCode ? (
-        <form
-          className="modal-form-grid sla-template-editor"
-          onSubmit={handleSaveTemplate}
+        <Form
+          className="sla-template-editor"
+          errors={summary}
+          summaryTitle="Periksa template berikut"
+          submitting={templateSaving}
+          onSubmit={requestSaveTemplate}
         >
           <div className="modal-grid-2">
-            <label className="modal-field">
-              <span>Event terpilih</span>
+            <FormField id="sla-template-event" label="Event terpilih">
               <input
                 type="text"
+                className="ui-input"
                 value={`${eventLabel(eventCode)} (${eventCode})`}
                 readOnly
               />
-            </label>
-            <label className="modal-field">
-              <span>Status template</span>
+            </FormField>
+            <FormField
+              id="sla-template-status"
+              label="Status template"
+              helper="Nonaktif melewati email. Notifikasi bel staf tetap dibuat."
+            >
               <select
+                className="ui-select"
                 value={template.isActive ? "AKTIF" : "NONAKTIF"}
                 onChange={(e) =>
                   setTemplate((prev) => ({
@@ -336,12 +396,11 @@ export default function NotificationTemplatePanel({
                   }))
                 }
                 disabled={templateLoading}
-                aria-label="Status template"
               >
                 <option value="AKTIF">Aktif, email dan Teams dikirim</option>
                 <option value="NONAKTIF">Nonaktif, email dilewati</option>
               </select>
-            </label>
+            </FormField>
           </div>
 
           {!template.isActive ? (
@@ -386,48 +445,76 @@ export default function NotificationTemplatePanel({
             )}
           </div>
 
-          <label className="modal-field">
-            <span>Subjek, 1 sampai 200 karakter</span>
+          <FormField
+            id="sla-template-subject"
+            label="Subjek"
+            required
+            helper="1 sampai 200 karakter."
+            error={fieldErrors["sla-template-subject"]}
+          >
             <input
               type="text"
               maxLength={200}
+              className="ui-input"
               value={template.subject}
               onFocus={() => {
                 lastField.current = "subject";
               }}
-              onChange={(e) =>
-                setTemplate((prev) => ({ ...prev, subject: e.target.value }))
-              }
+              onChange={(e) => {
+                setTemplate((prev) => ({ ...prev, subject: e.target.value }));
+                setFieldErrors((prev) => {
+                  if (!prev["sla-template-subject"]) return prev;
+                  const next = { ...prev };
+                  delete next["sla-template-subject"];
+                  return next;
+                });
+              }}
+              onBlur={() => {
+                if (!template.subject.trim()) return;
+                const nextErrors = templateFieldErrors(template);
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  ...(nextErrors["sla-template-subject"]
+                    ? { "sla-template-subject": nextErrors["sla-template-subject"] }
+                    : {}),
+                }));
+              }}
               disabled={templateLoading}
-              aria-label="Subjek email"
             />
-          </label>
+          </FormField>
 
-          <label className="modal-field">
-            <span>Isi teks biasa</span>
+          <FormField
+            id="sla-template-body"
+            label="Isi teks biasa"
+            required
+            helper="Isi disimpan sebagai teks. Server membungkusnya menjadi email HTML dengan logo BSI Maslahat."
+            error={fieldErrors["sla-template-body"]}
+          >
             <textarea
               rows={6}
+              className="ui-textarea"
               value={template.body}
               onFocus={() => {
                 lastField.current = "body";
               }}
-              onChange={(e) =>
-                setTemplate((prev) => ({ ...prev, body: e.target.value }))
-              }
+              onChange={(e) => {
+                setTemplate((prev) => ({ ...prev, body: e.target.value }));
+                setFieldErrors((prev) => {
+                  if (!prev["sla-template-body"]) return prev;
+                  const next = { ...prev };
+                  delete next["sla-template-body"];
+                  return next;
+                });
+              }}
               disabled={templateLoading}
-              aria-label="Isi email"
             />
-            <span className="modal-field-hint">
-              Isi disimpan sebagai teks. Server membungkusnya menjadi email HTML
-              dengan logo BSI Maslahat.
-              {templateMeta.audience
-                ? ` Audiens ${templateMeta.audience}.`
-                : ""}
-              {templateMeta.updatedAt
-                ? ` Diperbarui ${formatDateTime(templateMeta.updatedAt)}.`
-                : ""}
-            </span>
-          </label>
+          </FormField>
+          <p className="sla-subtitle">
+            {templateMeta.audience ? `Audiens ${templateMeta.audience}. ` : ""}
+            {templateMeta.updatedAt
+              ? `Diperbarui ${formatDateTime(templateMeta.updatedAt)}.`
+              : ""}
+          </p>
 
           <div className="sla-preview-grid">
             <div>
@@ -461,44 +548,84 @@ export default function NotificationTemplatePanel({
             />
           </div>
 
-          {templateMessage ? (
+          {templateError ? (
             <InlineAlert
-              tone={templateTone === "error" ? "error" : "success"}
-              title={
-                templateTone === "error"
-                  ? "Template belum tersimpan"
-                  : "Template diperbarui"
-              }
-              recovery={
-                templateTone === "error"
-                  ? "Periksa subjek dan isi, lalu coba lagi."
-                  : "Teks baru dipakai pada pengiriman berikutnya."
-              }
+              tone="error"
+              title="Template belum tersimpan"
+              recovery="Periksa subjek dan isi, lalu coba lagi. Teks yang sudah diisi tetap ada."
             >
-              {templateMessage}
+              {templateError}
             </InlineAlert>
           ) : null}
 
           <div className="modal-actions">
-            <button
-              type="button"
-              className="modal-btn-secondary"
-              disabled={templateSaving || testSending || templateLoading}
-              onClick={() => handleTestSend(eventCode)}
+            <Button
+              variant="secondary"
+              disabled={templateSaving || templateLoading}
+              loading={testSending}
+              pendingLabel="Mengirim uji"
+              onClick={() => requestTestSend(eventCode)}
             >
               <Send size={16} strokeWidth={1.5} aria-hidden="true" />
-              {testSending ? "Mengirim" : "Kirim uji"}
-            </button>
-            <button
+              Kirim uji
+            </Button>
+            <Button
               type="submit"
-              className="modal-btn-primary"
-              disabled={templateSaving || testSending || templateLoading}
+              variant="primary"
+              disabled={testSending || templateLoading}
+              loading={templateSaving}
+              pendingLabel="Menyimpan template"
             >
-              {templateSaving ? "Menyimpan" : "Simpan template"}
-            </button>
+              Simpan template
+            </Button>
           </div>
-        </form>
+        </Form>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmSave}
+        title="Simpan template?"
+        impact={`Template ${eventLabel(eventCode)} (${eventCode}) akan disimpan sebagai ${
+          template.isActive ? "aktif" : "nonaktif"
+        }. Teks baru dipakai pada pengiriman berikutnya.`}
+        confirmLabel="Simpan template"
+        tone="primary"
+        busy={templateSaving}
+        onCancel={() => {
+          if (!templateSaving) setConfirmSave(false);
+        }}
+        onConfirm={handleSaveTemplate}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmTest)}
+        title="Kirim email uji?"
+        impact={`Email uji ${eventLabel(confirmTest)} (${confirmTest}) dikirim hanya ke ${
+          userEmail || "akun Super Admin yang sedang masuk"
+        }. Template tersimpan di server yang dipakai, bukan suntingan yang belum disimpan.`}
+        confirmLabel="Kirim uji"
+        tone="primary"
+        busy={testSending}
+        onCancel={() => {
+          if (!testSending) setConfirmTest(null);
+        }}
+        onConfirm={handleTestSend}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingEvent)}
+        title="Ganti event template?"
+        impact="Subjek dan isi yang belum disimpan akan hilang."
+        confirmLabel="Buang suntingan"
+        cancelLabel="Tetap di template ini"
+        tone="destructive"
+        onCancel={() => setPendingEvent(null)}
+        onConfirm={() => {
+          const next = pendingEvent;
+          setPendingEvent(null);
+          setEventCode(next);
+        }}
+      />
     </section>
   );
 }

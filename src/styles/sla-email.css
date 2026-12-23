@@ -90,6 +90,29 @@
   line-height: 20px;
 }
 
+.sla-required-legend {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.sla-page .ui-form-summary {
+  margin: 0;
+}
+
+.sla-table .ui-field {
+  min-width: 140px;
+}
+
+.sla-table .ui-field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
 .sla-save-btn {
   display: inline-flex;
   height: 36px;
@@ -459,11 +482,19 @@
   .sla-back-pill,
   .sla-outline-btn,
   .sla-page .ui-input,
+  .sla-page .ui-select,
+  .sla-page .ui-btn-primary,
+  .sla-page .ui-btn-secondary,
+  .sla-page .ui-btn-danger,
   .sla-page .ui-state-btn,
   .sla-page .modal-btn-primary,
   .sla-page .modal-btn-secondary {
     min-height: 44px;
     height: 44px;
+  }
+
+  .sla-page .ui-textarea {
+    min-height: 132px;
   }
 
   .sla-save-btn {

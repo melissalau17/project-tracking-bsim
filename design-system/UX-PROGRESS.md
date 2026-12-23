@@ -32,7 +32,7 @@ Do not change locked brand colors.
 - [x] [MED] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css` — ConfirmDialog on send/save; leave guard; token not sent live; Super Admin session stayed signed in.
 - [x] [MED] Signed out — `src/pages/SignedOutPage.jsx` — Empty submit shows summary; live Super Admin session stayed signed in; masuk kembali not submitted.
 - [x] [MED] Laporan — `src/pages/LaporanPage.jsx`, `src/styles/laporan.css` — ConfirmDialog on export; future date blocked; live list showed 3 letters; export not confirmed live.
-- [ ] [MED] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css`
+- [x] [MED] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css` — ConfirmDialog on SLA/settings/holiday/template/test send; leave guard; live 10 stages stayed 1/1 after cancel.
 - [ ] [MED] Profil — `src/pages/ProfilPage.jsx`
 - [ ] [MED] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css`
 - [ ] [LOW] Notifikasi — `src/pages/NotifikasiPage.jsx`
