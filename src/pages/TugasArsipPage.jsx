@@ -1,10 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ExternalLink, Inbox, Search } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import Modal from "../components/Modal";
 import PlaceholderSelect from "../components/PlaceholderSelect";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "../components/UiStateCards";
 import {
   STAGE_BY_ORDER,
   formatDate,
@@ -31,7 +36,7 @@ const REJECTION_REASONS = [
 ];
 
 const TABS = [
-  { key: "ALL", label: "Semua Tugas", test: () => true },
+  { key: "ALL", label: "Semua tugas", test: () => true },
   { key: "T12", label: "Disposisi DBG", test: (s) => s.stage <= 2 },
   {
     key: "T34",
@@ -409,7 +414,7 @@ export default function TugasArsipPage() {
         className="task-btn-primary"
         onClick={() => openDetail(row)}
       >
-        Buka Detail
+        Buka detail
       </button>
     );
   }
@@ -417,7 +422,7 @@ export default function TugasArsipPage() {
   return (
     <main className="tugas-page">
       <header className="tugas-header">
-        <h1 className="tugas-title">Antrean Tugas &amp; Arsip Ditolak</h1>
+        <h1 className="tugas-title">Antrean tugas dan arsip ditolak</h1>
         <p className="tugas-subtitle">
           {queue.length} surat aktif menunggu tindakan. Setiap tindakan langsung
           dikirim ke server HCD, dan surat berpindah tahap sesuai mesin
@@ -434,9 +439,9 @@ export default function TugasArsipPage() {
           role="status"
         >
           {toast.tone === "error" ? (
-            <AlertTriangle size={16}  strokeWidth={1.5}/>
+            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           ) : (
-            <CheckCircle2 size={16}  strokeWidth={1.5}/>
+            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
           )}
           <span>{toast.message}</span>
         </div>
@@ -444,19 +449,24 @@ export default function TugasArsipPage() {
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={16}  strokeWidth={1.5}/>
+          <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
           <span>{actionError}</span>
         </div>
       ) : null}
 
       <div className="tugas-search-wrap">
-        <Search size={16} className="tugas-search-icon"  strokeWidth={1.5}/>
+        <Search
+          size={16}
+          className="tugas-search-icon"
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
         <input
           type="search"
           className="tugas-search-input"
           value={taskSearch}
           onChange={(e) => setTaskSearch(e.target.value)}
-          placeholder="Cari nomor surat, pemohon, atau PIC..."
+          placeholder="Cari nomor surat, pemohon, atau PIC"
           aria-label="Cari antrean tugas"
         />
       </div>
@@ -477,7 +487,7 @@ export default function TugasArsipPage() {
           className={`tugas-tab is-archive ${activeTab === "ARCHIVE" ? "is-active-archive" : ""}`}
           onClick={() => setActiveTab("ARCHIVE")}
         >
-          Arsip Ditolak ({archive.length})
+          Arsip ditolak ({archive.length})
         </button>
       </div>
 
@@ -486,27 +496,32 @@ export default function TugasArsipPage() {
       >
         {activeTab !== "ARCHIVE" ? (
           <section aria-label="Antrean Tugas Aktif">
-            <h2 className="tugas-section-heading">Menunggu Tindakan</h2>
+            <h2 className="tugas-section-heading">Menunggu tindakan</h2>
             <div className="tugas-cards-stack">
               {loading ? (
-                <div className="tugas-empty-card">
-                  Memuat antrean dari server…
-                </div>
+                <LoadingStateCard
+                  title="Memuat antrean tugas…"
+                  description="Mengambil surat aktif dari server."
+                  progress={50}
+                />
               ) : error ? (
-                <div className="tugas-empty-card">
-                  Gagal memuat antrean: {error}{" "}
-                  <button
-                    type="button"
-                    className="task-btn-outline"
-                    onClick={() => refresh()}
-                  >
-                    Coba lagi
-                  </button>
-                </div>
+                <ErrorStateCard
+                  title="Antrean tugas gagal dimuat"
+                  description={error}
+                  actionLabel="Coba lagi"
+                  onRetry={refresh}
+                />
               ) : visible.length === 0 ? (
-                <div className="tugas-empty-card">
-                  <Inbox size={16}  strokeWidth={1.5}/> Tidak ada tugas pada filter ini.
-                </div>
+                <EmptyStateCard
+                  title="Tidak ada tugas pada filter ini"
+                  description="Ubah tab atau kata kunci untuk melihat antrean lain."
+                  recovery={null}
+                  onReset={() => {
+                    setActiveTab("ALL");
+                    setTaskSearch("");
+                  }}
+                  actionLabel="Tampilkan semua tugas"
+                />
               ) : (
                 visible.map((row) => {
                   const meta = STAGE_BY_ORDER.get(row.stage);
@@ -524,29 +539,37 @@ export default function TugasArsipPage() {
                             {row.displayNo}
                           </button>
                           <span
-                            className={`task-stage-pill ${
+                            className={`task-stage-text ${
                               row.slaStatus === "overdue"
-                                ? "is-red"
+                                ? "is-overdue"
                                 : row.slaStatus === "warning"
-                                  ? "is-amber"
-                                  : "is-teal"
+                                  ? "is-warning"
+                                  : "is-normal"
                             }`}
                           >
-                            T{row.stage}: {meta.name}
+                            Tahap {row.stage}: {meta.name}
                           </span>
-                          <span className="task-stage-pill is-amber-soft">
-                            {meta.roleLabel}
-                          </span>
+                          <span className="task-role-text">{meta.roleLabel}</span>
                         </div>
-                        <span className="task-time-note">{row.slaBadge}</span>
+                        <span
+                          className={`task-time-note ${
+                            row.slaStatus === "overdue"
+                              ? "is-overdue"
+                              : row.slaStatus === "warning"
+                                ? "is-warning"
+                                : ""
+                          }`}
+                        >
+                          {row.slaBadge}
+                        </span>
                       </div>
 
-                      <h2
+                      <h3
                         className="task-title"
                         onClick={() => openDetail(row)}
                       >
                         {row.applicantName} | {row.subject}
-                      </h2>
+                      </h3>
 
                       <p className="task-desc">
                         Unit {row.unitCode || "—"} · {row.amountLabel} · PIC:{" "}
@@ -592,13 +615,15 @@ export default function TugasArsipPage() {
 
         <section aria-label="Arsip Pengajuan Ditolak">
           <h2 className="tugas-section-heading">
-            Arsip Pengajuan Ditolak ({archive.length})
+            Arsip pengajuan ditolak ({archive.length})
           </h2>
           <div className="archive-cards-grid">
             {archive.length === 0 ? (
-              <div className="tugas-empty-card">
-                Belum ada pengajuan ditolak.
-              </div>
+              <EmptyStateCard
+                title="Belum ada pengajuan ditolak"
+                description="Surat yang ditolak akan muncul di arsip ini."
+                recovery={null}
+              />
             ) : (
               archive.map((row) => (
                 <article key={row.id} className="archive-card">
@@ -646,7 +671,8 @@ export default function TugasArsipPage() {
                     className="archive-btn"
                     onClick={() => openDetail(row)}
                   >
-                    <ExternalLink size={16}  strokeWidth={1.5}/> Lihat rincian
+                    <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />{" "}
+                    Lihat rincian
                   </button>
                 </article>
               ))
@@ -656,9 +682,9 @@ export default function TugasArsipPage() {
       </div>
 
       <footer className="dash-footer only-desktop-flex">
-        <div>Portal Penyaluran Data HCD &nbsp;|&nbsp; BSI Maslahat</div>
+        <div>Portal penyaluran HCD | BSI Maslahat</div>
         <Link to="/portal-publik" className="dash-footer-link">
-          Buka Lacak Status Pemohon (Publik)
+          Buka lacak status pemohon
         </Link>
       </footer>
 
@@ -703,7 +729,7 @@ export default function TugasArsipPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{actionError}</span>
               </div>
             ) : null}
@@ -748,7 +774,7 @@ export default function TugasArsipPage() {
             </label>
             {actionError ? (
               <div className="modal-alert is-danger">
-                <AlertTriangle size={16}  strokeWidth={1.5}/>
+                <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>{actionError}</span>
               </div>
             ) : null}

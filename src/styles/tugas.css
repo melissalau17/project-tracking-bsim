@@ -3,12 +3,12 @@
    ========================================================================== */
 
 .tugas-page {
-  padding: 12px 14px 20px;
+  padding: 16px;
   max-width: 1320px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .tugas-page .only-mobile-inline {
@@ -48,17 +48,18 @@
 
 /* Header */
 .tugas-title {
-  font-size: 21px;
+  margin: 0;
+  font-size: 28px;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--color-text-heading);
 }
 
 .tugas-subtitle {
-  margin-top: 5px;
-  font-size: 12.5px;
+  margin: 8px 0 0;
+  font-size: 14px;
   color: var(--color-text-muted);
-  line-height: 1.45;
+  line-height: 20px;
 }
 
 .tugas-search-wrap {
@@ -70,18 +71,18 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--color-text-subtle);
   pointer-events: none;
 }
 
 .tugas-search-input {
   width: 100%;
-  height: 38px;
-  padding: 0 14px 0 36px;
+  height: 36px;
+  padding: 0 12px 0 36px;
   background-color: #ffffff;
   border: 1px solid var(--color-border-card);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-text-body);
 }
 
@@ -104,12 +105,12 @@
 
 .tugas-tab {
   height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border-input);
   background-color: #ffffff;
   color: var(--color-text-heading);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -118,46 +119,27 @@
     border-color var(--transition-fast);
 }
 
-.tugas-tab.is-active {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #ffffff;
+.tugas-tab:hover,
+.tugas-tab.is-active,
+.tugas-tab.is-active-archive {
+  background-color: var(--color-bg-raised);
+  border-color: var(--color-border-card);
+  color: var(--color-text-heading);
 }
 
 .tugas-tab.is-archive {
-  background-color: #fef2f2;
-  border-color: #fca5a5;
-  color: #dc2626;
-}
-
-.tugas-tab.is-active-archive {
-  background-color: #dc2626;
-  border-color: #dc2626;
-  color: #ffffff;
+  background-color: #ffffff;
+  border-color: var(--color-border-input);
+  color: var(--color-text-heading);
 }
 
 /* Section Labels */
 .tugas-section-heading {
-  font-size: 14.5px;
+  margin: 0 0 12px;
+  font-size: 16px;
   font-weight: 500;
+  line-height: 22px;
   color: var(--color-text-heading);
-  margin-bottom: 10px;
-}
-
-.tugas-mobile-section-label {
-  font-size: 10.5px;
-  font-weight: 500;
-  
-  color: #475569;
-  margin-bottom: 8px;
-}
-
-.tugas-mobile-archive-label {
-  font-size: 10.5px;
-  font-weight: 500;
-  
-  color: #dc2626;
-  margin-bottom: 8px;
 }
 
 /* Content Grid */
@@ -177,9 +159,9 @@
   padding: 20px;
   border-radius: 12px;
   background-color: #ffffff;
-  border: 1px dashed var(--color-border-input);
-  text-align: center;
-  font-size: 13px;
+  border: 1px solid var(--color-border-card);
+  text-align: left;
+  font-size: 14px;
   color: var(--color-text-muted);
 }
 
@@ -188,14 +170,10 @@
   background-color: #ffffff;
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
-  padding: 15px 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.task-card.is-priority {
-  border: 1px solid #e2e8f0;
 }
 
 .task-card-top {
@@ -217,8 +195,9 @@
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--color-primary);
   cursor: pointer;
 }
@@ -227,44 +206,50 @@
   text-decoration: underline;
 }
 
-.task-stage-pill {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10.5px;
+.task-stage-text,
+.task-role-text,
+.task-time-note {
+  font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
 }
 
-.task-stage-pill.is-amber,
-.task-stage-pill.is-amber-soft {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.task-stage-pill.is-teal {
-  background-color: #e6f4f1;
+.task-stage-text.is-normal,
+.task-stage-text.is-done {
   color: #0f766e;
 }
 
-.task-stage-pill.is-red {
-  background-color: #fee2e2;
+.task-stage-text.is-warning {
+  color: #b45309;
+}
+
+.task-stage-text.is-overdue,
+.task-stage-text.is-rejected {
   color: #b91c1c;
 }
 
+.task-role-text,
 .task-time-note {
-  font-size: 11px;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 
-.task-time-note.is-amber {
+.task-time-note.is-warning {
   color: #b45309;
   font-weight: 500;
 }
 
+.task-time-note.is-overdue {
+  color: #b91c1c;
+  font-weight: 500;
+}
+
 .task-title {
-  font-size: 14.5px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 500;
   color: var(--color-text-heading);
-  line-height: 1.35;
+  line-height: 22px;
   cursor: pointer;
 }
 
@@ -272,15 +257,11 @@
   color: var(--color-primary);
 }
 
-.task-mobile-sub {
-  font-size: 11.5px;
-  color: var(--color-text-muted);
-}
-
 .task-desc {
+  margin: 0;
   font-size: 12px;
   color: var(--color-text-muted);
-  line-height: 1.5;
+  line-height: 16px;
 }
 
 .task-actions-row,
@@ -292,71 +273,59 @@
   margin-top: 4px;
 }
 
-.task-mobile-split-actions {
-  width: 100%;
-  gap: 8px;
-}
-
-.task-btn-primary {
-  flex: 1;
-  height: 38px;
-  padding: 0 16px;
-  border: none;
+.task-btn-primary,
+.task-btn-amber,
+.task-btn-outline,
+.task-btn-danger {
+  height: 36px;
+  padding: 0 12px;
   border-radius: 8px;
-  background-color: var(--color-primary);
-  color: #ffffff;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
-.task-btn-primary:hover {
+.task-btn-primary,
+.task-btn-amber {
+  border: none;
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.task-btn-primary:hover,
+.task-btn-amber:hover {
   background-color: var(--color-primary-hover);
 }
 
-.task-btn-amber {
-  flex: 1;
-  height: 38px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background-color: #d97706;
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .task-btn-outline {
-  height: 38px;
-  padding: 0 14px;
   border: 1px solid var(--color-border-input);
-  border-radius: 8px;
   background-color: #ffffff;
   color: var(--color-text-heading);
-  font-size: 12.5px;
-  font-weight: 500;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  white-space: nowrap;
+}
+
+.task-btn-outline:hover,
+.archive-btn:hover {
+  background-color: var(--color-bg-raised);
 }
 
 .task-btn-danger {
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid #fca5a5;
-  border-radius: 8px;
-  background-color: #fef2f2;
-  color: #dc2626;
-  font-size: 12.5px;
-  font-weight: 500;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  white-space: nowrap;
+  border: 1px solid var(--color-border-input);
+  background-color: #ffffff;
+  color: #b91c1c;
+}
+
+.task-btn-danger:hover {
+  background-color: var(--color-bg-raised);
+}
+
+.task-btn-primary:disabled,
+.task-btn-amber:disabled,
+.task-btn-outline:disabled,
+.task-btn-danger:disabled,
+.archive-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .task-select-wrap {
@@ -369,12 +338,12 @@
 .task-select-wrap .placeholder-select-trigger {
   appearance: none;
   width: 100%;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid var(--color-border-input);
   border-radius: 8px;
-  background-color: #f8fafc;
-  font-size: 12.5px;
+  background-color: #ffffff;
+  font-size: 14px;
   font-weight: 500;
   color: var(--color-text-heading);
   cursor: pointer;
@@ -382,7 +351,7 @@
 
 .task-select-chevron {
   position: absolute;
-  right: 10px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
@@ -398,12 +367,12 @@
 
 .archive-card {
   background-color: #ffffff;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--color-border-card);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .archive-card-top {
@@ -417,36 +386,40 @@
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: #dc2626;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
   cursor: pointer;
 }
 
 .archive-badge {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background-color: #fee2e2;
-  color: #b91c1c;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
+  color: #b91c1c;
 }
 
 .archive-title {
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 500;
+  line-height: 22px;
   color: var(--color-text-heading);
   cursor: pointer;
 }
 
 .archive-reason {
+  margin: 0;
   font-size: 12px;
   color: var(--color-text-muted);
-  line-height: 1.45;
+  line-height: 16px;
 }
 
 .archive-meta {
-  font-size: 11px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-subtle);
 }
 
@@ -458,13 +431,13 @@
   border-radius: 8px;
   background-color: #ffffff;
   color: var(--color-text-heading);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-}
-
-.archive-btn:hover {
-  background-color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 /* ==========================================================================
@@ -473,7 +446,7 @@
 
 @media (min-width: 768px) {
   .tugas-page {
-    padding: 18px 20px 28px;
+    padding: 24px 24px 32px;
     gap: 16px;
   }
 
@@ -502,16 +475,8 @@
     display: inline-flex;
   }
 
-  .tugas-tab {
-    border-radius: 8px;
-  }
-
   .archive-cards-grid {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .archive-card {
-    border-color: var(--color-border-card);
   }
 }
 
@@ -521,7 +486,7 @@
 
 @media (min-width: 1024px) {
   .tugas-page {
-    padding: 18px 24px 28px;
+    padding: 24px 32px 32px;
   }
 
   .tugas-page .only-mobile-tablet-inline,
@@ -546,24 +511,14 @@
     display: inline-flex;
   }
 
-  .tugas-tab {
-    border-radius: 8px;
-    height: 34px;
-    padding: 0 12px;
-  }
-
   .tugas-grid {
     grid-template-columns: 1.55fr 1fr;
     align-items: start;
-    gap: 18px;
+    gap: 16px;
   }
 
   .tugas-grid.is-archive-only {
     grid-template-columns: 1fr;
-  }
-
-  .task-btn-primary {
-    flex: initial;
   }
 
   .archive-cards-grid {
@@ -580,10 +535,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .tugas-page .tugas-tabs-desktop {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -593,5 +547,18 @@
 
   .tugas-page .tugas-tabs-desktop::-webkit-scrollbar {
     display: none;
+  }
+
+  .tugas-search-input,
+  .tugas-tab,
+  .task-btn-primary,
+  .task-btn-amber,
+  .task-btn-outline,
+  .task-btn-danger,
+  .archive-btn,
+  .task-select-wrap select,
+  .task-select-wrap .placeholder-select-trigger {
+    min-height: 44px;
+    height: 44px;
   }
 }

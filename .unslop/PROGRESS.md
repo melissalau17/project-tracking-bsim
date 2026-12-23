@@ -20,7 +20,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css`
 - [x] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css`
 - [x] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css`
-- [ ] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`
+- [x] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`
 - [ ] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css`
 - [ ] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`
 - [ ] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`
