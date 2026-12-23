@@ -163,7 +163,28 @@
 .publik-verify-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.publik-required-legend {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.publik-verify-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.publik-file-input {
+  padding: 8px 12px;
+  height: auto;
+  min-height: 36px;
 }
 
 .publik-verify-input {
@@ -596,8 +617,18 @@
   }
 
   .publik-verify-form {
-    flex-direction: row;
-    gap: 8px;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .publik-verify-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .publik-verify-form .ui-btn-primary,
+  .publik-verify-form .ui-btn-secondary {
+    width: auto;
+    align-self: flex-start;
   }
 
   .publik-verify-input {
@@ -666,6 +697,10 @@
     max-width: 640px;
   }
 
+  .publik-verify-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .publik-main {
     padding: 24px 32px 32px;
   }
@@ -683,8 +718,35 @@
   .publik-btn-outline,
   .publik-btn-full,
   .publik-wbs-btn,
-  .publik-doc-row .publik-btn-outline {
+  .publik-doc-row .publik-btn-outline,
+  .publik-page .ui-btn-primary,
+  .publik-page .ui-btn-secondary,
+  .publik-page .ui-btn-danger,
+  .publik-page .ui-input,
+  .publik-page .ui-select,
+  .publik-page .ui-textarea,
+  .publik-page .ui-state-btn,
+  .publik-nav-link,
+  .publik-file-input {
     min-height: 44px;
+  }
+
+  .publik-ext-btn,
+  .publik-verify-input,
+  .publik-verify-btn,
+  .publik-btn-teal,
+  .publik-btn-outline,
+  .publik-btn-full,
+  .publik-wbs-btn,
+  .publik-doc-row .publik-btn-outline {
     height: 44px;
+  }
+
+  .publik-page .ui-textarea {
+    height: auto;
+  }
+
+  .publik-verify-fields {
+    grid-template-columns: 1fr;
   }
 }

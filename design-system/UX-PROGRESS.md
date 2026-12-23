@@ -34,7 +34,7 @@ Do not change locked brand colors.
 - [x] [MED] Laporan — `src/pages/LaporanPage.jsx`, `src/styles/laporan.css` — ConfirmDialog on export; future date blocked; live list showed 3 letters; export not confirmed live.
 - [x] [MED] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css` — ConfirmDialog on SLA/settings/holiday/template/test send; leave guard; live 10 stages stayed 1/1 after cancel.
 - [x] [MED] Profil — `src/pages/ProfilPage.jsx`, `src/styles/profil.css` — ConfirmDialog on leave save/logout/reset; leave guard; live Super Admin stayed Aktif after cancel.
-- [ ] [MED] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css`
+- [x] [MED] Portal publik — `src/pages/PortalPublikPage.jsx`, `src/styles/portal-publik.css` — ConfirmDialog on upload/WBS; leave guard; live HCD/2026/0001 stayed unuploaded after cancel.
 - [ ] [LOW] Notifikasi — `src/pages/NotifikasiPage.jsx`
 - [ ] [LOW] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
 - [ ] [LOW] Notification delivery — `src/pages/NotificationDeliveryPage.jsx`
