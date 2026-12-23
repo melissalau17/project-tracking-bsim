@@ -22,7 +22,7 @@ Do not change locked brand colors.
 - [x] [HIGH] User management — `src/pages/UserManagementPage.jsx`, `src/styles/users.css` — ConfirmDialog on create/edit/leave/holiday delete; leave guard; create/leave/SLA not confirmed live.
 - [x] [HIGH] Direksi berkas — `src/pages/DireksiBerkasPage.jsx`, `src/styles/ops-pages.css`, `src/styles/direksi-berkas.css` — ConfirmDialog on board decide and T10 send; leave guard; live queue had no T8/T9 rows.
 - [x] [HIGH] Review risiko — `src/pages/ReviewRisikoPage.jsx`, `src/styles/ops-pages.css`, `src/styles/review-risiko.css` — ConfirmDialog on lolos/revisi; leave guard; live queue had no T7 rows.
-- [ ] [HIGH] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/asesmen.css`
+- [x] [HIGH] Asesmen review — `src/pages/AsesmenReviewPage.jsx`, `src/styles/ops-pages.css`, `src/styles/asesmen-review.css` — ConfirmDialog on terima/skor/review/forward/reopen; leave guard; live queue had no T4–T6 rows.
 - [ ] [HIGH] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css`
 - [ ] [HIGH] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`
 - [ ] [HIGH] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`

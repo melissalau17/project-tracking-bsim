@@ -1,0 +1,48 @@
+.asesmen-review-page .asesmen-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.asesmen-required-legend,
+.asesmen-decision-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.asesmen-review-page .ops-actions-cell,
+.asesmen-review-page .ops-mobile-actions {
+  gap: 8px;
+}
+
+.asesmen-review-page .ui-btn-primary,
+.asesmen-review-page .ui-btn-secondary,
+.asesmen-review-page .ui-btn-danger {
+  min-height: 36px;
+}
+
+@media (max-width: 767px) {
+  .asesmen-review-page .ui-btn-primary,
+  .asesmen-review-page .ui-btn-secondary,
+  .asesmen-review-page .ui-btn-danger,
+  .asesmen-review-page .placeholder-select-trigger,
+  .asesmen-review-page .ui-input,
+  .asesmen-review-page .ui-textarea {
+    min-height: 44px;
+  }
+
+  .asesmen-review-page .ui-btn-primary,
+  .asesmen-review-page .ui-btn-secondary,
+  .asesmen-review-page .ui-btn-danger,
+  .asesmen-review-page .placeholder-select-trigger,
+  .asesmen-review-page .ui-input {
+    height: 44px;
+  }
+
+  .asesmen-review-page .asesmen-ellipsis {
+    max-width: 200px;
+  }
+}
