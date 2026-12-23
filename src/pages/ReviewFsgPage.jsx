@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, Upload } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import { financeApi } from "../services/api";
@@ -671,17 +671,35 @@ export default function ReviewFsgPage() {
         >
           <label className="modal-field">
             <span>Berkas CSV Baiqcore</span>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,text/csv"
-              onChange={handleFileSelected}
-              disabled={busy}
-            />
-            <span className="modal-field-hint">
-              {importFilename
-                ? `${importFilename} · ${importRows.length} baris terbaca`
-                : "Kolom harus sesuai peta Baiqcore: Nomor Surat, Status, Nominal, Tanggal, Referensi."}
+            <span
+              className="modal-dropzone"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (busy) return;
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFileSelected({ target: { files: [file] } });
+              }}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleFileSelected}
+                disabled={busy}
+              />
+              <Upload size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span className="modal-dropzone-title">
+                {importFilename || "Letakkan berkas CSV di sini"}
+              </span>
+              <span className="modal-dropzone-action">
+                {importFilename ? "Ganti berkas" : "Pilih berkas"}
+              </span>
+              <span className="modal-dropzone-sub">
+                {importFilename
+                  ? `${importRows.length} baris terbaca`
+                  : "Kolom harus sesuai peta Baiqcore: Nomor Surat, Status, Nominal, Tanggal, Referensi."}
+              </span>
             </span>
           </label>
 
