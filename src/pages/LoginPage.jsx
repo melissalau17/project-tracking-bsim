@@ -20,10 +20,10 @@ export default function LoginPage() {
   } = useAuth();
 
   const [email, setEmail] = useState(
-    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.email : prefillEmail || 'amil.erawan@bsimaslahat.or.id'
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.email : prefillEmail || ''
   );
   const [password, setPassword] = useState(
-    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.password : 'bsim-staff-2026'
+    DEV_BYPASS_AUTH ? DEV_BYPASS_ACCOUNT.password : ''
   );
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
@@ -178,6 +178,7 @@ export default function LoginPage() {
                 onChange={handleEmailChange}
                 placeholder="nama@bsimaslahat.or.id"
                 autoComplete="email"
+                autoFocus
                 required
               />
             </div>
