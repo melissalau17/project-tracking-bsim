@@ -102,31 +102,36 @@ export default function ProfilPage() {
     <div className="ops-page">
       <div className="ops-back-row">
         <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={16}  strokeWidth={1.5}/> Kembali ke Dashboard
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
         </button>
-        <button type="button" className="ops-btn-danger-outline" onClick={handleLogout}>
-          <LogOut size={16}  strokeWidth={1.5}/> Logout
-        </button>
+        <span className="ops-access-pill">Profil staf</span>
       </div>
 
-      <div className="ops-title-block">
-        <h1 className="ops-title">Profil Staf &amp; Status Kehadiran</h1>
-        <p className="ops-subtitle">
-          Status cuti memengaruhi penugasan PIC: petugas yang cuti tidak dapat menerima disposisi
-          baru (mesin menjawab PIC_UNAVAILABLE).
-        </p>
+      <div className="ops-header-row">
+        <div className="ops-title-block">
+          <h1 className="ops-title">Profil staf dan status kehadiran</h1>
+          <p className="ops-subtitle">
+            Petugas yang cuti tidak dapat menerima disposisi baru.
+          </p>
+          <p className="ops-access-pill ops-only-mobile">Profil staf</p>
+        </div>
+        <div className="ops-header-actions">
+          <button type="button" className="ops-btn-danger-outline" onClick={handleLogout}>
+            <LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Logout
+          </button>
+        </div>
       </div>
 
       {toast ? (
         <div className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">
-          {toast.tone === 'error' ? <AlertTriangle size={16}  strokeWidth={1.5}/> : <CheckCircle2 size={16}  strokeWidth={1.5}/>}
+          {toast.tone === 'error' ? <AlertTriangle size={16} strokeWidth={1.5} /> : <CheckCircle2 size={16} strokeWidth={1.5} />}
           <span>{toast.message}</span>
         </div>
       ) : null}
 
       {actionError ? (
         <div className="ops-toast is-error" role="alert">
-          <AlertTriangle size={16}  strokeWidth={1.5}/>
+          <AlertTriangle size={16} strokeWidth={1.5} />
           <span>{actionError}</span>
         </div>
       ) : null}
@@ -150,7 +155,7 @@ export default function ProfilPage() {
               <strong>{unitName}</strong>
             </div>
             <div className="prof-meta-row">
-              <span>Peran (roleCodes)</span>
+              <span>Peran</span>
               <strong>{roleText}</strong>
             </div>
             <div className="prof-meta-row">
@@ -161,8 +166,8 @@ export default function ProfilPage() {
             </div>
             <div className="prof-meta-row">
               <span>Autentikasi</span>
-              <strong className="is-teal">
-                <ShieldCheck size={16}  strokeWidth={1.5}/> Bearer token + refresh cookie
+              <strong className="prof-auth">
+                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Sesi masuk aktif
               </strong>
             </div>
           </div>
@@ -170,61 +175,62 @@ export default function ProfilPage() {
           <div className="prof-btn-row">
             <button
               type="button"
-              className="ops-btn-outline"
-              style={{ gridColumn: '1 / -1' }}
+              className="ops-btn-outline prof-pwd-btn"
               onClick={() => {
                 if (user?.email) updatePrefillEmail(user.email);
                 navigate('/reset-password');
               }}
             >
-              Ubah Kata Sandi
+              Ubah kata sandi
             </button>
           </div>
         </section>
 
         <section className="prof-card">
-          <h2 className="rep-panel-title">Status Kehadiran &amp; Delegasi Tugas</h2>
+          <h2 className="rep-panel-title">Status kehadiran dan delegasi tugas</h2>
 
           <div className={`prof-status-banner ${onLeave ? 'is-leave' : ''}`}>
             <div>
-              <div className="ops-strong" style={{ color: onLeave ? '#b45309' : '#0f766e' }}>
+              <div className="ops-strong">
                 {onLeave
                   ? `Mode cuti sampai ${formatDate(form.leaveUntil)}`
                   : 'Aktif menerima penugasan'}
               </div>
-              <div className="ops-subline" style={{ color: onLeave ? '#b45309' : '#0f766e' }}>
+              <div className="ops-subline">
                 {onLeave
                   ? form.delegateUserId
                     ? `Tugas dialihkan ke ${usersById.get(form.delegateUserId)?.fullName || 'petugas pengganti'}`
                     : 'Belum ada petugas pengganti yang dipilih'
-                  : 'Siap menerima disposisi & review berkas harian'}
+                  : 'Siap menerima disposisi dan review berkas harian'}
               </div>
             </div>
             <span className={`ops-pill ${onLeave ? 'is-amber' : 'is-teal'}`}>
-              {onLeave ? 'Alih Tugas' : 'Aktif'}
+              {onLeave ? 'Alih tugas' : 'Aktif'}
             </span>
           </div>
 
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form className="prof-form" onSubmit={handleSave}>
             <div className="ops-field">
-              <label className="ops-field-label">Status</label>
+              <label className="ops-field-label" htmlFor="prof-status">Status</label>
               <select
+                id="prof-status"
                 className="ops-field-select"
                 value={form.availabilityStatus}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, availabilityStatus: e.target.value }))
                 }
               >
-                <option value="ACTIVE">Aktif — dapat menerima penugasan</option>
-                <option value="ON_LEAVE">Cuti — tidak dapat menerima penugasan</option>
+                <option value="ACTIVE">Aktif, dapat menerima penugasan</option>
+                <option value="ON_LEAVE">Cuti, tidak dapat menerima penugasan</option>
               </select>
             </div>
 
             {onLeave ? (
               <div className="prof-date-grid">
                 <div className="ops-field">
-                  <label className="ops-field-label">Cuti sampai</label>
+                  <label className="ops-field-label" htmlFor="prof-leave-until">Cuti sampai</label>
                   <input
+                    id="prof-leave-until"
                     type="date"
                     className="ops-field-input"
                     value={form.leaveUntil || ''}
@@ -233,18 +239,19 @@ export default function ProfilPage() {
                   />
                 </div>
                 <div className="ops-field">
-                  <label className="ops-field-label">Delegasi tugas ke</label>
+                  <label className="ops-field-label" htmlFor="prof-delegate">Delegasi tugas ke</label>
                   <select
+                    id="prof-delegate"
                     className="ops-field-select"
                     value={form.delegateUserId}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, delegateUserId: e.target.value }))
                     }
                   >
-                    <option value="">— tanpa delegasi —</option>
+                    <option value="">Tanpa delegasi</option>
                     {delegates.map((row) => (
                       <option key={row.id} value={row.id}>
-                        {row.fullName} — {(row.roleCodes || []).map((c) => ROLE_LABELS[c] || c).join(', ')}
+                        {row.fullName}, {(row.roleCodes || []).map((c) => ROLE_LABELS[c] || c).join(', ')}
                       </option>
                     ))}
                   </select>
@@ -253,10 +260,10 @@ export default function ProfilPage() {
             ) : null}
 
             <div className="prof-info-box">
-              Perubahan status dicatat di audit log server. Petugas yang cuti dilewati saat
-              pemilihan PIC pada Tahap 3–4.
+              Perubahan status tercatat di audit log. Petugas yang cuti dilewati saat
+              pemilihan PIC pada tahap 3 sampai 4.
               {hasAnyRole(user, ['SUPER_ADMIN', 'ADMIN_BSIM'])
-                ? ' Sebagai admin, Anda juga dapat mengubah status staf lain dari halaman Pengguna.'
+                ? ' Sebagai admin, Anda juga dapat mengubah status staf lain dari halaman pengguna.'
                 : ''}
             </div>
 
@@ -264,7 +271,6 @@ export default function ProfilPage() {
               <button
                 type="submit"
                 className="ops-btn-primary"
-                style={{ flex: 1, minWidth: 220, height: 40 }}
                 disabled={saving}
               >
                 {saving ? 'Menyimpan…' : 'Simpan status kehadiran'}
@@ -272,7 +278,6 @@ export default function ProfilPage() {
               <button
                 type="button"
                 className="ops-btn-outline"
-                style={{ height: 40, padding: '0 20px' }}
                 onClick={() =>
                   setForm({
                     availabilityStatus: record?.availabilityStatus || 'ACTIVE',

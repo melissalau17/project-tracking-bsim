@@ -30,7 +30,7 @@ Read `.unslop/DIRECTION.md` before each session. Mark a line `[x]` only after th
 - [x] Review FSG — `src/pages/ReviewFsgPage.jsx`, `src/styles/review-fsg.css`
 - [x] Laporan — `src/pages/LaporanPage.jsx`, `src/styles/laporan.css`
 - [x] Notifikasi — `src/pages/NotifikasiPage.jsx`
-- [ ] Profil — `src/pages/ProfilPage.jsx`
+- [x] Profil — `src/pages/ProfilPage.jsx`
 - [ ] User management — `src/pages/UserManagementPage.jsx`, `src/styles/users.css`
 - [ ] Audit log — `src/pages/AuditLogPage.jsx`, `src/styles/audit-log.css`
 - [ ] SLA email — `src/pages/SlaEmailPage.jsx`, `src/styles/sla-email.css`
