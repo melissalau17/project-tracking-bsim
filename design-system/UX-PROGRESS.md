@@ -26,7 +26,7 @@ Do not change locked brand colors.
 - [x] [HIGH] Submission detail — `src/pages/SubmissionDetailPage.jsx`, `src/styles/detail.css` — ConfirmDialog on receive/reject/edit/override/delete; leave guard; live Tahap 1 letter stayed ACTIVE after cancel.
 - [x] [HIGH] Disposisi DBG — `src/pages/DisposisiDbgPage.jsx`, `src/styles/ops-pages.css`, `src/styles/disposisi-dbg.css` — ConfirmDialog on dispatch and edit; unit starts unselected; live queue had no T2 rows.
 - [x] [HIGH] Unit CAG CRG — `src/pages/UnitCagCrgPage.jsx`, `src/styles/unit-cag-crg.css` — ConfirmDialog on assign; PIC starts unselected; live queue had no T3/T4 rows.
-- [ ] [MED] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css`
+- [x] [MED] Dashboard — `src/pages/DashboardPage.jsx`, `src/styles/dashboard.css` — ConfirmDialog on export; unit starts unselected; live list showed 3 letters; export not confirmed live.
 - [ ] [MED] Tugas arsip — `src/pages/TugasArsipPage.jsx`, `src/styles/tugas.css`
 - [ ] [MED] Login — `src/pages/LoginPage.jsx`, `src/styles/login.css`
 - [ ] [MED] Reset password — `src/pages/ResetPasswordPage.jsx`, `src/styles/reset-password.css`

@@ -2392,6 +2392,53 @@
   }
 }
 
+.dashboard-page .dash-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-page .dash-filter-label,
+.dashboard-page .dash-required-legend {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.dashboard-page .dash-required-legend {
+  margin: 0 0 12px;
+}
+
+.dashboard-page .dash-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.dashboard-page .ui-table-actions,
+.dashboard-page .pagination-controls {
+  gap: 8px;
+}
+
+.dashboard-page .dash-pager {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+}
+
+.dashboard-page .table-action-btn,
+.dashboard-page .page-btn,
+.dashboard-page .page-num-btn,
+.dashboard-page .sla-filter-btn,
+.dashboard-page .filter-chip,
+.dashboard-page .export-btn,
+.dashboard-page .select-wrap select,
+.dashboard-page .sub-card-btn {
+  min-height: 36px;
+}
+
 /* Mobile touch target accessibility */
 @media screen and (max-width: 767px) {
 
@@ -2407,10 +2454,24 @@
   .filter-chip,
   .export-btn,
   .select-wrap select,
-  .sub-card-btn {
+  .sub-card-btn,
+  .dashboard-page .table-action-btn,
+  .dashboard-page .page-btn,
+  .dashboard-page .page-num-btn,
+  .dashboard-page .placeholder-select-trigger {
     min-width: 44px;
     min-height: 44px;
+    height: 44px;
     box-sizing: border-box;
+  }
+
+  .dashboard-page .dash-ellipsis {
+    max-width: 200px;
+  }
+
+  .dashboard-page .dash-pager {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   /* Account profile menu */

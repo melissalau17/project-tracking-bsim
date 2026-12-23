@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { ChevronDown, Download, X } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { useHcd } from "../context/HcdContext";
 import { useAccess } from "../context/AccessContext";
 import {
@@ -9,14 +9,57 @@ import {
   LoadingStateCard,
 } from "../components/UiStateCards";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Button from "../components/Button";
+import Form from "../components/Form";
+import FormField from "../components/FormField";
+import PlaceholderSelect from "../components/PlaceholderSelect";
+import InlineAlert from "../components/InlineAlert";
+import StatusBadge from "../components/StatusBadge";
 import {
   STAGES,
   financeStatusLabel,
-  formatRupiah,
   unitOptionLabel,
 } from "../lib/hcd";
 
 const ITEMS_PER_PAGE = 10;
+
+function localYearStart() {
+  return `${new Date().getFullYear()}-01-01`;
+}
+
+const EXPORT_DEFAULTS = {
+  format: "xls",
+  unitId: "",
+  stage: STAGES[0].code,
+  slaStatus: "ON_TRACK",
+  from: localYearStart(),
+};
+
+const FORMAT_LABEL = {
+  csv: "CSV",
+  xls: "Excel (.xls)",
+  pdf: "PDF",
+};
+
+const SLA_EXPORT_LABEL = {
+  ON_TRACK: "On track",
+  WARNING: "Warning",
+  OVERDUE: "Overdue",
+};
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
+function slaTone(status) {
+  if (status === "overdue" || status === "rejected") return "overdue";
+  if (status === "warning") return "warning";
+  if (status === "done") return "done";
+  return "neutral";
+}
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -27,9 +70,6 @@ export default function DashboardPage() {
   const globalSearch = outletCtx.globalSearch || "";
   const setGlobalSearch = outletCtx.setGlobalSearch;
 
-  const [trackerQuery, setTrackerQuery] = useState("");
-  const [trackedId, setTrackedId] = useState(null);
-
   const [myTasksOnly, setMyTasksOnly] = useState(false);
   const [unitFilter, setUnitFilter] = useState("ALL");
   const [stageFilter, setStageFilter] = useState("ALL");
@@ -39,41 +79,27 @@ export default function DashboardPage() {
 
   const [isExporting, setIsExporting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [exportForm, setExportForm] = useState({
-    format: "xls",
-    unitId: "",
-    stage: STAGES[0].code,
-    slaStatus: "ON_TRACK",
-    from: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10),
-  });
+  const [exportForm, setExportForm] = useState(EXPORT_DEFAULTS);
+  const [exportErrors, setExportErrors] = useState([]);
   const [exportError, setExportError] = useState(null);
-  const [wbsModalOpen, setWbsModalOpen] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  useEffect(() => {
-    if (!trackedId && submissions.length) {
-      setTrackedId(submissions[0].displayNo);
-      setTrackerQuery(submissions[0].displayNo);
-    }
-  }, [submissions, trackedId]);
+  const exportDirty =
+    exportForm.format !== EXPORT_DEFAULTS.format ||
+    exportForm.unitId !== EXPORT_DEFAULTS.unitId ||
+    exportForm.stage !== EXPORT_DEFAULTS.stage ||
+    exportForm.slaStatus !== EXPORT_DEFAULTS.slaStatus ||
+    exportForm.from !== EXPORT_DEFAULTS.from;
 
-  useEffect(() => {
-    if (!exportForm.unitId && units.length) {
-      setExportForm((prev) => ({ ...prev, unitId: units[0].id }));
-    }
-  }, [units, exportForm.unitId]);
-
-  const trackedItem = useMemo(() => {
-    if (!submissions.length) return null;
-    return (
-      submissions.find((item) => item.displayNo === trackedId) ||
-      submissions.find(
-        (item) =>
-          item.displayNo.toLowerCase() === String(trackedId).toLowerCase(),
-      ) ||
-      submissions[0]
-    );
-  }, [submissions, trackedId]);
+  const filterActive =
+    Boolean(globalSearch.trim()) ||
+    myTasksOnly ||
+    unitFilter !== "ALL" ||
+    stageFilter !== "ALL" ||
+    onlyOverdue ||
+    includeRejected;
 
   const activeTaskCount = useMemo(
     () =>
@@ -129,12 +155,11 @@ export default function DashboardPage() {
     safePage * ITEMS_PER_PAGE,
   );
 
-  function triggerToast(msg) {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  }
+  useEffect(() => {
+    if (!toastMessage) return undefined;
+    const timer = window.setTimeout(() => setToastMessage(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
 
   function resetAllFilters() {
     setMyTasksOnly(false);
@@ -150,11 +175,61 @@ export default function DashboardPage() {
     navigate(`/pengajuan/${item.slug}`);
   }
 
-  async function handleExport() {
-    if (!exportForm.unitId) {
-      setExportError("Pilih unit terlebih dahulu.");
+  function openExport() {
+    setExportError(null);
+    setExportErrors([]);
+    setExportForm(EXPORT_DEFAULTS);
+    setExportOpen(true);
+  }
+
+  function closeExport() {
+    if (isExporting) return;
+    if (exportDirty) {
+      setLeaveOpen(true);
       return;
     }
+    setExportOpen(false);
+    setExportError(null);
+    setExportErrors([]);
+  }
+
+  function fieldError(id) {
+    return exportErrors.find((item) => item.id === id)?.message;
+  }
+
+  function requestExport() {
+    const nextErrors = [];
+    if (!exportForm.unitId) {
+      nextErrors.push({
+        id: "dash-export-unit",
+        message: "Pilih unit sebelum mengunduh laporan.",
+      });
+    }
+    if (!exportForm.from) {
+      nextErrors.push({
+        id: "dash-export-from",
+        message: "Isi tanggal mulai sebelum mengunduh laporan.",
+      });
+    }
+    if (nextErrors.length) {
+      setExportErrors(nextErrors);
+      return;
+    }
+    const unit = units.find((item) => item.id === exportForm.unitId);
+    const stage = STAGES.find((item) => item.code === exportForm.stage);
+    setExportErrors([]);
+    setExportError(null);
+    setPendingConfirm({
+      title: `Unduh laporan ${FORMAT_LABEL[exportForm.format] || exportForm.format}?`,
+      impact: `${unitOptionLabel(unit) || "Unit terpilih"}, Tahap ${stage?.order || "—"}: ${stage?.name || exportForm.stage}, SLA ${SLA_EXPORT_LABEL[exportForm.slaStatus] || exportForm.slaStatus}, mulai ${exportForm.from}. File diunduh ke perangkat ini.`,
+      confirmLabel: "Unduh laporan",
+      tone: "primary",
+      run: handleConfirmExport,
+    });
+  }
+
+  async function handleConfirmExport() {
+    if (!exportForm.unitId) return;
     setIsExporting(true);
     setExportError(null);
     try {
@@ -173,33 +248,20 @@ export default function DashboardPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      setPendingConfirm(null);
       setExportOpen(false);
-      triggerToast(`File ${filename} berhasil diunduh.`);
+      setExportForm(EXPORT_DEFAULTS);
+      setToastMessage(`File ${filename} berhasil diunduh.`);
     } catch (err) {
-      setExportError(err?.message || "Gagal mengekspor laporan.");
+      setPendingConfirm(null);
+      setExportError(
+        staffError(
+          err,
+          "Laporan gagal diunduh. Filter tetap tersimpan. Coba lagi dari dialog export.",
+        ),
+      );
     } finally {
       setIsExporting(false);
-    }
-  }
-
-  function handleTrackSubmit(e) {
-    e.preventDefault();
-    const cleaned = trackerQuery.trim().toLowerCase();
-    const match = submissions.find(
-      (item) =>
-        item.displayNo.toLowerCase().includes(cleaned) ||
-        item.applicantName.toLowerCase().includes(cleaned),
-    );
-    if (match) {
-      setTrackedId(match.displayNo);
-      setTrackerQuery(match.displayNo);
-      triggerToast(
-        `Menampilkan tracker untuk ${match.displayNo} (${match.applicantName}).`,
-      );
-    } else {
-      triggerToast(
-        `Nomor pengajuan "${trackerQuery}" tidak ditemukan pada daftar Anda.`,
-      );
     }
   }
 
@@ -227,12 +289,83 @@ export default function DashboardPage() {
     );
   }
 
+  function emptyState() {
+    const noData = submissions.length === 0;
+    return (
+      <EmptyStateCard
+        title={
+          noData
+            ? "Belum ada pengajuan HCD"
+            : "Tidak ada pengajuan yang cocok"
+        }
+        description={
+          noData
+            ? "Surat akan muncul di sini setelah dicatat pada Input Surat Masuk."
+            : "Filter yang dipilih belum menemukan berkas. Reset filter untuk melihat semua daftar."
+        }
+        recovery={
+          noData
+            ? "Muat ulang jika surat baru saja dicatat."
+            : "Ubah kata kunci atau reset filter untuk menampilkan daftar lengkap."
+        }
+        actionLabel={noData ? "Muat ulang" : "Reset filter"}
+        onReset={noData ? refresh : filterActive ? resetAllFilters : undefined}
+      />
+    );
+  }
+
+  function pagination() {
+    if (filteredSubmissions.length === 0) return null;
+    return (
+      <div className="table-footer dash-pager">
+        <span className="table-footer-info">
+          Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE}{" "}
+          baris per halaman)
+        </span>
+        <div className="pagination-controls">
+          <button
+            type="button"
+            className="page-btn"
+            disabled={safePage <= 1}
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+          >
+            Sebelumnya
+          </button>
+          {Array.from({ length: totalPages }, (_, idx) => {
+            const p = idx + 1;
+            return (
+              <button
+                key={p}
+                type="button"
+                className={`page-num-btn ${safePage === p ? "is-active" : ""}`}
+                aria-current={safePage === p ? "page" : undefined}
+                onClick={() => setCurrentPage(p)}
+              >
+                {p}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="page-btn"
+            disabled={safePage >= totalPages}
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Berikutnya
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="dashboard-page">
-      {/* Page Heading & SLA Alert Banner */}
       <div className="dash-header-row">
         <div>
           <h1 className="dash-title">Dashboard penyaluran HCD</h1>
+          <p className="dash-subtitle">
+            Pantau SLA, tahap, dan PIC untuk setiap berkas aktif.
+          </p>
         </div>
 
         <div className={`sla-alert-card ${summary.overdue > 0 ? "is-overdue" : ""}`}>
@@ -249,6 +382,7 @@ export default function DashboardPage() {
           <button
             type="button"
             className={`sla-filter-btn ${onlyOverdue ? "is-active" : ""}`}
+            aria-pressed={onlyOverdue}
             onClick={handleToggleOverdue}
           >
             {onlyOverdue ? "Tampilkan semua" : "Filter SLA overdue"}
@@ -256,7 +390,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* KPI Row — Desktop (4 col) & Tablet/Mobile (2x2) */}
       <section className="kpi-grid kpi-grid-desktop" aria-label="Ringkasan KPI">
         <article className="kpi-card">
           <div className="kpi-label">Total pengajuan aktif</div>
@@ -293,7 +426,6 @@ export default function DashboardPage() {
         </article>
       </section>
 
-      {/* Filter & Export Toolbar */}
       <section className="filter-toolbar" aria-label="Filter Daftar Pengajuan">
         <div className="filter-pills">
           <button
@@ -301,6 +433,7 @@ export default function DashboardPage() {
             className={`filter-chip is-my-tasks ${
               myTasksOnly ? "is-selected" : ""
             }`}
+            aria-pressed={myTasksOnly}
             onClick={() => {
               setMyTasksOnly((prev) => !prev);
               setCurrentPage(1);
@@ -313,50 +446,55 @@ export default function DashboardPage() {
             <button
               type="button"
               className="export-btn only-mobile-inline-flex"
-              onClick={() => setExportOpen(true)}
+              onClick={openExport}
             >
               <Download size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>Excel</span>
             </button>
           ) : null}
 
-          <div className="select-wrap">
-            <select
-              value={unitFilter}
-              onChange={(e) => {
-                setUnitFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              aria-label="Filter unit"
-            >
-              <option value="ALL">Unit: Semua</option>
-              <option value="CAG">Unit: CAG</option>
-              <option value="CRG">Unit: CRG</option>
-            </select>
-            <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
-          </div>
+          <label className="dash-filter-field">
+            <span className="dash-filter-label">Unit</span>
+            <div className="select-wrap">
+              <select
+                value={unitFilter}
+                onChange={(e) => {
+                  setUnitFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="ALL">Semua unit</option>
+                <option value="CAG">CAG</option>
+                <option value="CRG">CRG</option>
+              </select>
+              <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
+            </div>
+          </label>
 
-          <div className="select-wrap">
-            <select
-              value={stageFilter}
-              onChange={(e) => {
-                setStageFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              aria-label="Filter tahap"
-            >
-              <option value="ALL">Tahap: 1-10</option>
-              <option value="1-4">Tahap: 1-4 (Disposisi)</option>
-              <option value="5-6">Tahap: 5-6 (Asesmen)</option>
-              <option value="7-8">Tahap: 7-8 (Risiko &amp; Direksi)</option>
-              <option value="9-10">Tahap: 9-10 (Berkas &amp; FSG)</option>
-            </select>
-            <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
-          </div>
+          <label className="dash-filter-field">
+            <span className="dash-filter-label">Tahap</span>
+            <div className="select-wrap">
+              <select
+                value={stageFilter}
+                onChange={(e) => {
+                  setStageFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="ALL">1-10</option>
+                <option value="1-4">1-4 Disposisi</option>
+                <option value="5-6">5-6 Asesmen</option>
+                <option value="7-8">7-8 Risiko dan Direksi</option>
+                <option value="9-10">9-10 Berkas dan FSG</option>
+              </select>
+              <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
+            </div>
+          </label>
 
           <button
             type="button"
             className={`filter-chip is-overdue ${onlyOverdue ? "is-selected" : ""}`}
+            aria-pressed={onlyOverdue}
             onClick={handleToggleOverdue}
           >
             SLA overdue ({summary.overdue})
@@ -365,6 +503,7 @@ export default function DashboardPage() {
           <button
             type="button"
             className={`filter-chip ${includeRejected ? "is-selected" : ""}`}
+            aria-pressed={includeRejected}
             onClick={() => {
               setIncludeRejected((prev) => !prev);
               setCurrentPage(1);
@@ -393,7 +532,7 @@ export default function DashboardPage() {
             <button
               type="button"
               className="export-btn"
-              onClick={() => setExportOpen(true)}
+              onClick={openExport}
             >
               <Download size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>Export Excel</span>
@@ -408,386 +547,368 @@ export default function DashboardPage() {
           description="Mengambil data pengajuan terbaru dari server."
           progress={50}
         />
-      ) : null}
-
-      {error ? (
+      ) : error ? (
         <ErrorStateCard
           title="Daftar pengajuan gagal dimuat"
-          description={error}
+          description={staffError(error, "Daftar pengajuan belum bisa dimuat.")}
           actionLabel="Coba lagi"
           onRetry={refresh}
         />
-      ) : null}
+      ) : (
+        <>
+          <section
+            className="table-card only-desktop-block"
+            aria-label="Tabel Pengajuan HCD"
+          >
+            {paginatedSubmissions.length === 0 ? (
+              <div className="table-empty-pad">{emptyState()}</div>
+            ) : (
+              <div className="table-scroll">
+                <table className="hcd-table">
+                  <thead>
+                    <tr>
+                      <th>Surat / no. penyaluran</th>
+                      <th>Pemohon dan program bantuan</th>
+                      <th>Unit dan pengajuan</th>
+                      <th>Tahap</th>
+                      <th>PIC saat ini</th>
+                      <th>Status SLA</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedSubmissions.map((item) => {
+                      const isPreNumbered = item.stage <= 2 && !item.registrationNo;
+                      return (
+                        <tr key={item.id}>
+                          <td>
+                            <span className="id-text">
+                              {isPreNumbered
+                                ? item.applicantLetterNo || "Draft"
+                                : item.displayNo}
+                            </span>
+                            <div className="cell-sub">
+                              {isPreNumbered
+                                ? "No. penyaluran belum terbit"
+                                : `Masuk ${item.entryDate}`}
+                            </div>
+                          </td>
+                          <td>
+                            <div
+                              className="cell-title dash-ellipsis"
+                              title={item.applicantName}
+                            >
+                              {item.applicantName}
+                            </div>
+                            <div
+                              className="cell-sub dash-ellipsis"
+                              title={item.subject}
+                            >
+                              {item.subject}
+                            </div>
+                          </td>
+                          <td>
+                            <span className="unit-badge">
+                              {item.unitCode || "—"} | {item.unitLabel}
+                            </span>
+                            <div className="cell-amount">{item.amount}</div>
+                          </td>
+                          <td>
+                            <div className="stage-cell-title">
+                              {item.stageTitle}
+                            </div>
+                            {renderProgressSegments(item)}
+                          </td>
+                          <td>
+                            <div
+                              className="cell-title dash-ellipsis"
+                              title={item.picName || "Belum ada PIC"}
+                            >
+                              {item.picName || "Belum ada PIC"}
+                            </div>
+                            <div className="cell-sub">{`Tahap ${item.stage} · ${item.stageMeta.roleLabel}`}</div>
+                          </td>
+                          <td>
+                            <StatusBadge tone={slaTone(item.slaStatus)}>
+                              {item.slaBadge}
+                            </StatusBadge>
+                            <div className="cell-sub">{item.slaDetail}</div>
+                          </td>
+                          <td>
+                            <div className="ui-table-actions">
+                              <button
+                                type="button"
+                                className="table-action-btn"
+                                onClick={() => openDetail(item)}
+                              >
+                                Detail
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
-      {/* Desktop Data Table */}
-      <section
-        className="table-card only-desktop-block"
-        aria-label="Tabel Pengajuan HCD"
-      >
-        {paginatedSubmissions.length === 0 ? (
-          <div className="table-empty-pad">
-            <EmptyStateCard onReset={resetAllFilters} />
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="hcd-table">
-              <thead>
-                <tr>
-                  <th>Surat / no. penyaluran</th>
-                  <th>Pemohon dan program bantuan</th>
-                  <th>Unit dan pengajuan</th>
-                  <th>Tahap</th>
-                  <th>PIC saat ini</th>
-                  <th>Status SLA</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedSubmissions.map((item) => {
-                  const isPreNumbered = item.stage <= 2 && !item.registrationNo;
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <span className="id-text">
+          <section
+            className="cards-list-responsive"
+            aria-label="Daftar Kartu Pengajuan HCD"
+          >
+            {paginatedSubmissions.length === 0 ? (
+              <div className="cards-empty">{emptyState()}</div>
+            ) : (
+              paginatedSubmissions.map((item) => {
+                const isPreNumbered = item.stage <= 2 && !item.registrationNo;
+                const isFsgProcessing =
+                  item.financeStatus === "PROCESSING" || item.isCompleted;
+                return (
+                  <article key={item.id} className="submission-card">
+                    <div className="sub-card-top">
+                      <div className="sub-card-meta">
+                        <span className="sub-card-id">
                           {isPreNumbered
                             ? item.applicantLetterNo || "Draft"
                             : item.displayNo}
                         </span>
-                        <div className="cell-sub">
-                          {isPreNumbered
-                            ? "No. penyaluran belum terbit"
-                            : `Masuk ${item.entryDate}`}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="cell-title">{item.applicantName}</div>
-                        <div className="cell-sub">{item.subject}</div>
-                      </td>
-                      <td>
-                        <span
-                          className={`unit-badge is-${(item.unitCode || "cag").toLowerCase()}`}
-                        >
-                          {item.unitCode || "—"} | {item.unitLabel}
-                        </span>
-                        <div className="cell-amount">{item.amount}</div>
-                      </td>
-                      <td>
-                        <div
-                          className={`stage-cell-title is-${item.slaStatus}`}
-                        >
-                          {item.stageTitle}
-                        </div>
-                        {renderProgressSegments(item)}
-                      </td>
-                      <td>
-                        <div className="cell-title">
-                          {item.picName || "Belum ada PIC"}
-                        </div>
-                        <div className="cell-sub">{`Tahap ${item.stage} · ${item.stageMeta.roleLabel}`}</div>
-                      </td>
-                      <td>
-                        <span className={`sla-pill is-${item.slaStatus}`}>
-                          {item.slaBadge}
-                        </span>
-                        <div className="cell-sub">{item.slaDetail}</div>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="table-action-btn"
-                          onClick={() => openDetail(item)}
-                        >
-                          Detail
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        <span>|</span>
+                        <span>{item.unitCode || "—"}</span>
+                      </div>
+                      <StatusBadge tone={slaTone(item.slaStatus)}>
+                        {item.slaBadge}
+                      </StatusBadge>
+                    </div>
 
-        <div className="table-footer">
-          <span className="table-footer-info">
-            Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE}{" "}
-            baris per halaman)
-          </span>
-          <div className="pagination-controls">
-            <button
-              type="button"
-              className="page-btn"
-              disabled={safePage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            >
-              Sebelumnya
-            </button>
-            {Array.from({ length: totalPages }, (_, idx) => {
-              const p = idx + 1;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  className={`page-num-btn ${safePage === p ? "is-active" : ""}`}
-                  onClick={() => setCurrentPage(p)}
-                >
-                  {p}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className="page-btn"
-              disabled={safePage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
-      </section>
+                    <h3 className="sub-card-title">{item.applicantName}</h3>
+                    {isPreNumbered ? (
+                      <p className="sub-card-program">
+                        {item.applicantLetterNo || "Draft"} · No. penyaluran belum terbit
+                      </p>
+                    ) : (
+                      <p className="sub-card-program">
+                        {item.subject} ({item.amount})
+                      </p>
+                    )}
 
-      {/* Tablet & Mobile Card Grid */}
-      <section
-        className="cards-list-responsive"
-        aria-label="Daftar Kartu Pengajuan HCD"
-      >
-        {paginatedSubmissions.length === 0 ? (
-          <div className="cards-empty">
-            <EmptyStateCard onReset={resetAllFilters} />
-          </div>
-        ) : (
-          paginatedSubmissions.slice(0, 4).map((item) => {
-            const isPreNumbered = item.stage <= 2 && !item.registrationNo;
-            const isFsgProcessing =
-              item.financeStatus === "PROCESSING" || item.isCompleted;
-            return (
-              <article key={item.id} className="submission-card">
-                <div className="sub-card-top">
-                  <div className="sub-card-meta">
-                    <span className="sub-card-id">
-                      {isPreNumbered
-                        ? item.applicantLetterNo || "Draft"
-                        : item.displayNo}
-                    </span>
-                    <span>|</span>
-                    <span>{item.unitCode || "—"}</span>
-                  </div>
-                  <span className={`sla-pill is-${item.slaStatus}`}>
-                    {item.slaBadge}
-                  </span>
-                </div>
+                    {isFsgProcessing ? (
+                      <p className="sub-card-stage">
+                        Status keuangan FSG: {financeStatusLabel(item.financeStatus)}
+                      </p>
+                    ) : (
+                      <p className="sub-card-stage">
+                        {item.stageTitle} (PIC: {item.picName || "belum ditunjuk"})
+                      </p>
+                    )}
 
-                <h3 className="sub-card-title">{item.applicantName}</h3>
-                {isPreNumbered ? (
-                  <p className="sub-card-program">
-                    {item.applicantLetterNo || "Draft"} · No. penyaluran belum terbit
-                  </p>
-                ) : (
-                  <p className="sub-card-program">
-                    {item.subject} ({item.amount})
-                  </p>
-                )}
+                    <div className="sub-card-progress only-mobile-block">
+                      {renderProgressSegments(item)}
+                    </div>
 
-                {isFsgProcessing ? (
-                  <p className="sub-card-stage is-done">
-                    Status keuangan FSG: {financeStatusLabel(item.financeStatus)}
-                  </p>
-                ) : (
-                  <p className={`sub-card-stage is-${item.slaStatus}`}>
-                    {item.stageTitle} (PIC: {item.picName || "belum ditunjuk"})
-                  </p>
-                )}
+                    <button
+                      type="button"
+                      className="sub-card-btn"
+                      onClick={() => openDetail(item)}
+                    >
+                      Buka detail
+                    </button>
+                  </article>
+                );
+              })
+            )}
+          </section>
 
-                <div className="sub-card-progress only-mobile-block">
-                  {renderProgressSegments(item)}
-                </div>
+          {pagination()}
+        </>
+      )}
 
-                <button
-                  type="button"
-                  className="sub-card-btn"
-                  onClick={() => openDetail(item)}
-                >
-                  Buka detail
-                </button>
-              </article>
-            );
-          })
-        )}
-      </section>
-
-      {/* Footer */}
       <footer className="dash-footer">
         <div>Portal penyaluran HCD | BSI Maslahat</div>
         <div className="only-tablet-inline">© 2026 BSI Maslahat</div>
       </footer>
 
-      {exportOpen ? (
+      {exportOpen && !pendingConfirm && !leaveOpen ? (
         <Modal
           title="Export laporan pengajuan"
           eyebrow="Laporan"
-          subtitle="Semua kolom filter wajib diisi karena laporan diekspor langsung oleh server"
-          onClose={() => (isExporting ? null : setExportOpen(false))}
-          footer={
-            <>
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setExportOpen(false)}
-                disabled={isExporting}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                className="modal-btn-primary"
-                onClick={handleExport}
-                disabled={isExporting || !canExport}
-              >
-                {isExporting ? "Menyiapkan…" : "Unduh laporan"}
-              </button>
-            </>
-          }
+          subtitle="Pilih unit, tahap, status SLA, dan tanggal mulai. Laporan diunduh setelah konfirmasi."
+          closeOnBackdrop={false}
+          onClose={closeExport}
         >
-          <div className="modal-grid-2">
-            <label className="modal-field">
-              <span>Format</span>
+          <Form
+            errors={exportErrors}
+            summaryTitle="Periksa isian export berikut"
+            submitting={isExporting}
+            onSubmit={requestExport}
+          >
+            {exportError ? (
+              <InlineAlert
+                tone="error"
+                title="Laporan belum terunduh"
+                recovery="Periksa filter atau koneksi, lalu coba lagi. Tidak ada berkas yang berubah."
+              >
+                {exportError}
+              </InlineAlert>
+            ) : null}
+            {!canExport ? (
+              <InlineAlert
+                tone="warning"
+                title="Export tidak tersedia"
+                recovery="Minta admin memberi izin export laporan jika Anda memang perlu mengunduh."
+              >
+                Peran Anda tidak memiliki izin export laporan.
+              </InlineAlert>
+            ) : null}
+            <p className="dash-required-legend">Kolom bertanda * wajib diisi.</p>
+            <div className="modal-grid-2">
+              <FormField id="dash-export-format" label="Format" required>
+                <select
+                  className="ui-select"
+                  value={exportForm.format}
+                  onChange={(e) =>
+                    setExportForm((p) => ({ ...p, format: e.target.value }))
+                  }
+                >
+                  <option value="csv">CSV</option>
+                  <option value="xls">Excel (.xls)</option>
+                  <option value="pdf">PDF</option>
+                </select>
+              </FormField>
+              <FormField
+                id="dash-export-unit"
+                label="Unit"
+                required
+                helper="Unit tidak dipilih otomatis."
+                error={fieldError("dash-export-unit")}
+              >
+                <PlaceholderSelect
+                  value={exportForm.unitId}
+                  placeholder="Pilih unit"
+                  options={units.map((unit) => ({
+                    value: unit.id,
+                    label: unitOptionLabel(unit),
+                  }))}
+                  onChange={(unitId) => {
+                    setExportForm((p) => ({ ...p, unitId }));
+                    if (exportErrors.length) {
+                      setExportErrors((prev) =>
+                        prev.filter((item) => item.id !== "dash-export-unit"),
+                      );
+                    }
+                  }}
+                />
+              </FormField>
+            </div>
+
+            <FormField id="dash-export-stage" label="Tahap" required>
               <select
-                value={exportForm.format}
+                className="ui-select"
+                value={exportForm.stage}
                 onChange={(e) =>
-                  setExportForm((p) => ({ ...p, format: e.target.value }))
+                  setExportForm((p) => ({ ...p, stage: e.target.value }))
                 }
               >
-                <option value="csv">CSV</option>
-                <option value="xls">Excel (.xls)</option>
-                <option value="pdf">PDF</option>
-              </select>
-            </label>
-            <label className="modal-field">
-              <span>Unit</span>
-              <select
-                value={exportForm.unitId}
-                onChange={(e) =>
-                  setExportForm((p) => ({ ...p, unitId: e.target.value }))
-                }
-              >
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unitOptionLabel(unit)}
+                {STAGES.map((stage) => (
+                  <option key={stage.code} value={stage.code}>
+                    Tahap {stage.order}: {stage.name}
                   </option>
                 ))}
               </select>
-            </label>
-          </div>
+            </FormField>
 
-          <label className="modal-field">
-            <span>Tahap</span>
-            <select
-              value={exportForm.stage}
-              onChange={(e) =>
-                setExportForm((p) => ({ ...p, stage: e.target.value }))
-              }
-            >
-              {STAGES.map((stage) => (
-                <option key={stage.code} value={stage.code}>
-                  Tahap {stage.order}: {stage.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="modal-grid-2">
-            <label className="modal-field">
-              <span>Status SLA</span>
-              <select
-                value={exportForm.slaStatus}
-                onChange={(e) =>
-                  setExportForm((p) => ({ ...p, slaStatus: e.target.value }))
-                }
+            <div className="modal-grid-2">
+              <FormField id="dash-export-sla" label="Status SLA" required>
+                <select
+                  className="ui-select"
+                  value={exportForm.slaStatus}
+                  onChange={(e) =>
+                    setExportForm((p) => ({ ...p, slaStatus: e.target.value }))
+                  }
+                >
+                  <option value="ON_TRACK">On track</option>
+                  <option value="WARNING">Warning</option>
+                  <option value="OVERDUE">Overdue</option>
+                </select>
+              </FormField>
+              <FormField
+                id="dash-export-from"
+                label="Tanggal mulai"
+                required
+                helper="Laporan dimulai dari tanggal ini."
+                error={fieldError("dash-export-from")}
               >
-                <option value="ON_TRACK">On track</option>
-                <option value="WARNING">Warning</option>
-                <option value="OVERDUE">Overdue</option>
-              </select>
-            </label>
-            <label className="modal-field">
-              <span>Tanggal mulai</span>
-              <input
-                type="date"
-                value={exportForm.from}
-                onChange={(e) =>
-                  setExportForm((p) => ({ ...p, from: e.target.value }))
-                }
-              />
-            </label>
-          </div>
-
-          {exportError ? (
-            <div className="modal-alert is-danger">
-              <span>{exportError}</span>
+                <input
+                  className="ui-input"
+                  type="date"
+                  value={exportForm.from}
+                  onChange={(e) =>
+                    setExportForm((p) => ({ ...p, from: e.target.value }))
+                  }
+                />
+              </FormField>
             </div>
-          ) : null}
 
-          {!canExport ? (
-            <div className="modal-alert is-warning">
-              <span>
-                Peran Anda tidak memiliki izin export laporan.
-              </span>
+            <InlineAlert
+              tone="info"
+              title="Dampak unduhan"
+              recovery="Konfirmasi berikutnya menyebut format, unit, tahap, SLA, dan tanggal."
+            >
+              File laporan diunduh ke perangkat ini. Status berkas tidak berubah.
+            </InlineAlert>
+
+            <div className="modal-actions">
+              <Button
+                variant="secondary"
+                onClick={closeExport}
+                disabled={isExporting}
+              >
+                Batal
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                loading={isExporting}
+                pendingLabel="Menyiapkan"
+                disabled={!canExport}
+              >
+                Lanjut konfirmasi
+              </Button>
             </div>
-          ) : null}
+          </Form>
         </Modal>
       ) : null}
 
-      {wbsModalOpen ? (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="wbs-title"
-        >
-          <div className="modal-card">
-            <div className="modal-head">
-              <h2 id="wbs-title">Saluran Pelaporan Pelanggaran (WBS)</h2>
-              <button
-                type="button"
-                className="popover-close"
-                onClick={() => setWbsModalOpen(false)}
-                aria-label="Tutup WBS"
-              >
-                <X size={16} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="modal-form-grid">
-              <label className="modal-field">
-                <span>Uraian Kejadian</span>
-                <textarea
-                  rows={3}
-                  placeholder="Jelaskan kronologi singkat..."
-                />
-              </label>
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="modal-btn-secondary"
-                onClick={() => setWbsModalOpen(false)}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                className="wbs-btn"
-                onClick={() => {
-                  setWbsModalOpen(false);
-                  triggerToast("Laporan WBS tercatat secara rahasia.");
-                }}
-              >
-                Kirim Laporan
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title}
+        impact={pendingConfirm?.impact}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        tone={pendingConfirm?.tone}
+        busy={isExporting}
+        onCancel={() => {
+          if (!isExporting) setPendingConfirm(null);
+        }}
+        onConfirm={() => pendingConfirm?.run?.()}
+      />
+
+      <ConfirmDialog
+        open={leaveOpen}
+        title="Tinggalkan isian yang belum disimpan?"
+        impact="Pilihan filter export di dialog ini akan hilang jika Anda menutupnya sekarang."
+        confirmLabel="Tinggalkan isian"
+        cancelLabel="Tetap di dialog"
+        tone="destructive"
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={() => {
+          setExportOpen(false);
+          setExportForm(EXPORT_DEFAULTS);
+          setExportError(null);
+          setExportErrors([]);
+          setLeaveOpen(false);
+        }}
+      />
 
       {toastMessage ? (
         <div className="ui-toast" role="status">
