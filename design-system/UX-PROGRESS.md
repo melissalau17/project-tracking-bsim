@@ -18,7 +18,7 @@ Do not change locked brand colors.
 ## Batch B: Screens sorted by human-error risk
 
 - [x] [HIGH] Review FSG — `src/pages/ReviewFsgPage.jsx`, `src/styles/review-fsg.css` — ConfirmDialog on handoff/T9/PAID/import; live queue had no T10 rows.
-- [ ] [HIGH] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css`
+- [x] [HIGH] Catat surat — `src/pages/CatatSuratPage.jsx`, `src/styles/catat.css` — ConfirmDialog on send/reject; leave guard; send/reject not confirmed live.
 - [ ] [HIGH] User management — `src/pages/UserManagementPage.jsx`, `src/styles/users.css`
 - [ ] [HIGH] Direksi berkas — `src/pages/DireksiBerkasPage.jsx`, `src/styles/risiko-direksi.css`
 - [ ] [HIGH] Review risiko — `src/pages/ReviewRisikoPage.jsx`, `src/styles/risiko-direksi.css`
