@@ -3,12 +3,12 @@
    ========================================================================== */
 
 .detail-page {
-  padding: 12px 14px 20px;
+  padding: 16px 16px 24px;
   max-width: 1320px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 
@@ -80,10 +80,10 @@
   background-color: #ffffff;
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
-  padding: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .detail-badges {
@@ -95,20 +95,20 @@
 }
 
 .detail-id-badge {
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
   background-color: #e6f4f1;
   color: #0f766e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
 .detail-stage-badge {
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
   background-color: #fef3c7;
   color: #92400e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -118,11 +118,11 @@
 }
 
 .detail-sla-badge {
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
   background-color: #fee2e2;
   color: #b91c1c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -137,17 +137,66 @@
 }
 
 .detail-applicant-title {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
   color: var(--color-text-heading);
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .detail-meta-line {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--color-text-muted);
-  line-height: 1.45;
+  line-height: 22px;
+}
+
+.detail-stage-bar {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-stage-seg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.detail-stage-seg-fill {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #e2e8f0;
+}
+
+.detail-stage-seg.is-done .detail-stage-seg-fill,
+.detail-stage-seg.is-active .detail-stage-seg-fill {
+  background-color: #006b61;
+}
+
+.detail-stage-seg.is-alert .detail-stage-seg-fill {
+  background-color: #dc2626;
+}
+
+.detail-stage-seg-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: #64748b;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-stage-seg.is-active .detail-stage-seg-label,
+.detail-stage-seg.is-done .detail-stage-seg-label {
+  color: #006b61;
+}
+
+.detail-stage-seg.is-alert .detail-stage-seg-label {
+  color: #dc2626;
 }
 
 .detail-header-actions {
@@ -157,17 +206,14 @@
 }
 
 .detail-header-actions .detail-btn-primary {
-  flex: 1 0 100%;
   order: 1;
 }
 
 .detail-header-actions .detail-btn-teal-outline {
-  flex: 1;
   order: 2;
 }
 
 .detail-header-actions .detail-btn-danger-outline {
-  flex: 1;
   order: 3;
 }
 
@@ -182,31 +228,43 @@
   display: contents;
 }
 
-.detail-order-fsg {
+.detail-order-action {
   order: 1;
 }
 
-.detail-order-timeline {
+.detail-order-docs {
   order: 2;
 }
 
-.detail-order-info {
+.detail-order-fsg {
   order: 3;
 }
 
-.detail-order-notes {
+.detail-order-timeline {
   order: 4;
 }
 
+.detail-order-info {
+  order: 5;
+}
+
+.detail-order-notes {
+  order: 6;
+}
+
+.detail-order-audit {
+  order: 7;
+}
+
 .detail-btn-primary {
-  width: 100%;
-  height: 40px;
+  width: auto;
+  height: 36px;
   padding: 0 16px;
   border: none;
   border-radius: 8px;
   background-color: var(--color-primary);
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -241,13 +299,13 @@
 }
 
 .detail-btn-teal-outline {
-  height: 38px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background-color: #ffffff;
-  color: var(--color-primary);
-  font-size: 12.5px;
+  color: var(--color-text-heading);
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -263,13 +321,13 @@
 }
 
 .detail-btn-danger-outline {
-  height: 38px;
-  padding: 0 14px;
-  border: 1px solid #fca5a5;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  background-color: #fff5f5;
+  background-color: #ffffff;
   color: #dc2626;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -369,16 +427,14 @@
 
 .detail-col-left,
 .detail-col-right {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: contents;
 }
 
 .detail-card {
   background-color: #ffffff;
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
-  padding: 16px;
+  padding: 20px;
 }
 
 .detail-docs-card {
@@ -394,15 +450,18 @@
 }
 
 .detail-card-title {
-  font-size: 14.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--color-text-heading);
 }
 
 .detail-total-time {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
 }
 
 /* Desktop Timeline */
@@ -689,13 +748,36 @@
 
 /* Applicant Info Card */
 .info-rows {
-  margin-top: 10px;
+  margin: 12px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 12px;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.info-row dt {
   font-size: 12px;
-  color: var(--color-text-body);
-  line-height: 1.45;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.info-row dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-heading);
+  overflow-wrap: anywhere;
+}
+
+.info-row code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .info-link {
@@ -819,7 +901,7 @@
 
 @media (min-width: 768px) {
   .detail-page {
-    padding: 18px 20px 28px;
+    padding: 20px 24px 32px;
     gap: 16px;
   }
 
@@ -846,22 +928,7 @@
   }
 
   .detail-header-actions {
-    flex-wrap: nowrap;
-  }
-
-  .detail-header-actions .detail-btn-teal-outline {
-    order: 1;
-    flex: 0.7;
-  }
-
-  .detail-header-actions .detail-btn-primary {
-    order: 2;
-    flex: 1.5;
-  }
-
-  .detail-header-actions .detail-btn-danger-outline {
-    order: 3;
-    flex: 0.75;
+    flex-wrap: wrap;
   }
 }
 
@@ -871,7 +938,7 @@
 
 @media (min-width: 1024px) {
   .detail-page {
-    padding: 16px 24px 28px;
+    padding: 24px 32px 32px;
   }
 
   .detail-page .only-mobile-tablet-inline,
@@ -897,9 +964,8 @@
   }
 
   .detail-header-card {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .detail-header-actions {
@@ -915,17 +981,16 @@
     height: 36px;
   }
 
-  /* Desktop button order: Edit Data Surat (DBG) | Tolak Pengajuan | Ajukan / Update FSG */
-  .detail-header-actions .detail-btn-teal-outline,
-  .detail-header-actions .detail-btn-outline {
+  .detail-header-actions .detail-btn-primary {
     order: 1;
   }
 
-  .detail-header-actions .detail-btn-danger-outline {
+  .detail-header-actions .detail-btn-teal-outline,
+  .detail-header-actions .detail-btn-outline {
     order: 2;
   }
 
-  .detail-header-actions .detail-btn-primary {
+  .detail-header-actions .detail-btn-danger-outline {
     order: 3;
   }
 
@@ -945,10 +1010,13 @@
     flex-direction: column;
   }
 
+  .detail-order-action,
+  .detail-order-docs,
   .detail-order-fsg,
   .detail-order-timeline,
   .detail-order-info,
-  .detail-order-notes {
+  .detail-order-notes,
+  .detail-order-audit {
     order: initial;
   }
 
@@ -1054,14 +1122,14 @@
 .detail-mini-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid #cbd5e1;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
   background-color: #ffffff;
   color: #0f766e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -1078,10 +1146,39 @@
 }
 
 .detail-mini-note {
-  margin: 8px 0 0;
-  font-size: 11px;
-  line-height: 1.55;
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-text-muted);
+}
+
+.detail-file-input {
+  display: none;
+}
+
+.detail-doc-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-doc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #64748b;
+}
+
+.detail-doc-empty p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* Document + audit lists */
@@ -1089,43 +1186,82 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .detail-doc-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 11px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px;
   border: 1px solid #e2e8f0;
-  border-radius: 9px;
+  border-radius: 8px;
   background-color: #f8fafc;
 }
 
 .detail-doc-item > svg {
   flex: none;
-  color: #0f766e;
+  color: #64748b;
 }
 
 .detail-doc-body {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
 
 .detail-doc-body strong {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #111827;
   overflow-wrap: anywhere;
 }
 
 .detail-doc-body span {
-  font-size: 10.5px;
+  font-size: 12px;
+  line-height: 16px;
   color: #64748b;
   overflow-wrap: anywhere;
+}
+
+.detail-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.detail-viewer {
+  min-height: 240px;
+  background-color: #f1f5f9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.detail-viewer-frame {
+  display: block;
+  width: 100%;
+  height: min(70vh, 640px);
+  border: 0;
+  background-color: #f1f5f9;
+}
+
+.detail-viewer-image {
+  display: block;
+  max-width: 100%;
+  max-height: min(70vh, 640px);
+  margin: 0 auto;
+}
+
+.modal-card:has(.detail-viewer) {
+  max-width: 960px;
+}
+
+.modal-card:has(.detail-viewer) .modal-btn-primary {
+  text-decoration: none;
 }
 
 /* Record picker shown on /pengajuan without a slug */
@@ -1176,10 +1312,34 @@
 @media (max-width: 640px) {
   .detail-picker-row {
     grid-template-columns: 1fr;
-    gap: 3px;
+    gap: 4px;
   }
 
   .detail-action-row > button {
     width: 100%;
+  }
+
+  .detail-applicant-title {
+    font-size: 20px;
+  }
+
+  .detail-header-actions .detail-btn-primary,
+  .detail-header-actions .detail-btn-teal-outline,
+  .detail-header-actions .detail-btn-danger-outline {
+    width: 100%;
+  }
+
+  .detail-doc-item {
+    flex-wrap: wrap;
+  }
+
+  .detail-doc-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .info-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }

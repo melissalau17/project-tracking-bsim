@@ -510,6 +510,14 @@ export function HcdProvider({ children }) {
     [refresh, resolveId],
   );
 
+  const listDocuments = useCallback(
+    async (idOrSlugOrNo) => {
+      const res = await applicationsApi.listDocuments(resolveId(idOrSlugOrNo));
+      return Array.isArray(res?.documents) ? res.documents : [];
+    },
+    [resolveId],
+  );
+
   const downloadDocument = useCallback(
     async (idOrSlugOrNo, documentId) => {
       const res = await applicationsApi.getDocumentDownloadUrl(
@@ -519,6 +527,26 @@ export function HcdProvider({ children }) {
       return res;
     },
     [resolveId],
+  );
+
+  const fetchDocumentFile = useCallback(
+    async (idOrSlugOrNo, documentId) => {
+      const res = await downloadDocument(idOrSlugOrNo, documentId);
+      const url = applicationsApi.getDocumentContentUrl(res?.url);
+      if (!url) {
+        throw new Error("Server tidak mengembalikan tautan berkas.");
+      }
+      const fileRes = await fetch(url);
+      if (!fileRes.ok) {
+        throw new Error("Berkas tidak dapat dibuka. Coba lagi.");
+      }
+      const blob = await fileRes.blob();
+      return {
+        blob,
+        mimeType: blob.type || fileRes.headers.get("content-type") || "",
+      };
+    },
+    [downloadDocument],
   );
 
   const exportReport = useCallback(
@@ -906,6 +934,7 @@ export function HcdProvider({ children }) {
     findSubmission,
     getSubmission,
     listNotes,
+    listDocuments,
 
     // writes
     transition,
@@ -917,6 +946,7 @@ export function HcdProvider({ children }) {
     revealBankAccount,
     uploadDocument,
     downloadDocument,
+    fetchDocumentFile,
     exportReport,
     stageOverride,
     deleteApplication,

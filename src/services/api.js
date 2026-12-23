@@ -424,6 +424,7 @@ export const applicationsApi = {
       body: fileOrBytes,
       rawContentType: 'application/octet-stream'
     }),
+  listDocuments: (id) => apiRequest(`/applications/${id}/documents`),
   getDocumentDownloadUrl: (id, documentId) =>
     apiRequest(`/applications/${id}/documents/${documentId}/download`),
   getDocumentContentUrl: (urlOrToken) => {

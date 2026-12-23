@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -48,31 +48,34 @@ const REJECTION_REASONS = [
   },
 ];
 
-const DOCS_STORAGE_PREFIX = "hcd.detail.docs.";
-
-function readStoredDocs(applicationId) {
-  if (!applicationId) return [];
-  try {
-    const raw = window.sessionStorage.getItem(
-      DOCS_STORAGE_PREFIX + applicationId,
-    );
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function formatBytes(value) {
+  const size = Number(value);
+  if (!Number.isFinite(size) || size <= 0) return "";
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function storeDocs(applicationId, list) {
-  if (!applicationId) return;
-  try {
-    window.sessionStorage.setItem(
-      DOCS_STORAGE_PREFIX + applicationId,
-      JSON.stringify(list),
-    );
-  } catch {
-    /* storage can be blocked; the in-memory list still works for this view */
-  }
+function categoryLabel(category) {
+  const labels = {
+    SURAT: "Surat",
+    BERKAS_T9: "Berkas pencairan",
+    LAMPIRAN: "Lampiran",
+  };
+  return labels[category] || category || "Berkas";
+}
+
+function isPreviewable(mimeType, filename) {
+  const mime = String(mimeType || "").toLowerCase();
+  const name = String(filename || "").toLowerCase();
+  return (
+    mime === "application/pdf" ||
+    mime.startsWith("image/") ||
+    name.endsWith(".pdf") ||
+    name.endsWith(".jpg") ||
+    name.endsWith(".jpeg") ||
+    name.endsWith(".png")
+  );
 }
 
 function normalizeKey(value) {
@@ -112,10 +115,11 @@ export default function SubmissionDetailPage() {
     transition,
     findSubmission,
     listNotes,
+    listDocuments,
     addNote,
     revealBankAccount,
     uploadDocument,
-    downloadDocument,
+    fetchDocumentFile,
     submitApplication,
     patchApplication,
     rejectSubmission,
@@ -135,7 +139,13 @@ export default function SubmissionDetailPage() {
   const [savingNote, setSavingNote] = useState(false);
 
   const [documents, setDocuments] = useState([]);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [documentsError, setDocumentsError] = useState(null);
+  const [documentsVersion, setDocumentsVersion] = useState(0);
   const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [openingDocId, setOpeningDocId] = useState(null);
+  const [viewer, setViewer] = useState(null);
+  const viewerUrlRef = useRef(null);
 
   const [bankState, setBankState] = useState({
     status: "idle",
@@ -239,12 +249,13 @@ export default function SubmissionDetailPage() {
     };
   }, [applicationId, listNotes, notesVersion]);
 
-  // Uploaded documents (the API has no staff-side list endpoint, so the
-  // session keeps the ids it created and can download them again).
   useEffect(() => {
-    setDocuments(readStoredDocs(applicationId));
     setBankState({ status: "idle", number: null, message: null });
     setActionError(null);
+    setViewer((current) => {
+      if (current?.url) URL.revokeObjectURL(current.url);
+      return null;
+    });
     setAct({
       unitId: item?.unitId || "",
       picId: item?.assignedPicId || "",
@@ -256,6 +267,44 @@ export default function SubmissionDetailPage() {
       notes: "",
     });
   }, [applicationId, item?.unitId, item?.assignedPicId]);
+
+  useEffect(() => {
+    let alive = true;
+    if (!applicationId) {
+      setDocuments([]);
+      setDocumentsError(null);
+      return () => {
+        alive = false;
+      };
+    }
+    setDocumentsLoading(true);
+    setDocumentsError(null);
+    listDocuments(applicationId)
+      .then((rows) => {
+        if (alive) setDocuments(Array.isArray(rows) ? rows : []);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setDocuments([]);
+        setDocumentsError(err?.message || "Gagal memuat berkas pengajuan.");
+      })
+      .finally(() => {
+        if (alive) setDocumentsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [applicationId, listDocuments, documentsVersion]);
+
+  useEffect(() => {
+    viewerUrlRef.current = viewer?.url || null;
+  }, [viewer]);
+
+  useEffect(() => {
+    return () => {
+      if (viewerUrlRef.current) URL.revokeObjectURL(viewerUrlRef.current);
+    };
+  }, []);
 
   const can = useCallback((roles) => hasAnyRole(user, roles), [user]);
 
@@ -394,18 +443,8 @@ export default function SubmissionDetailPage() {
     }
     setUploadingDoc(true);
     try {
-      const created = await uploadDocument(applicationId, file, "SURAT");
-      const next = [
-        {
-          id: created?.id || `local-${Date.now()}`,
-          filename: file.name,
-          category: "SURAT",
-          uploadedAt: new Date().toISOString(),
-        },
-        ...readStoredDocs(applicationId),
-      ];
-      storeDocs(applicationId, next);
-      setDocuments(next);
+      await uploadDocument(applicationId, file, "SURAT");
+      setDocumentsVersion((v) => v + 1);
       showToast(`Berkas ${file.name} tersimpan di server.`);
     } catch (err) {
       showToast(err?.message || "Gagal mengunggah berkas.", "error");
@@ -414,21 +453,49 @@ export default function SubmissionDetailPage() {
     }
   }
 
-  async function handleDownloadDoc(documentId, filename) {
+  function closeViewer() {
+    setViewer((current) => {
+      if (current?.url) URL.revokeObjectURL(current.url);
+      return null;
+    });
+  }
+
+  async function openDocumentFile(doc, mode) {
+    if (!applicationId || !doc?.id) return;
+    setOpeningDocId(doc.id);
     try {
-      const res = await downloadDocument(applicationId, documentId);
-      const url = res?.url;
-      if (!url) {
-        showToast("Server tidak mengembalikan tautan unduhan.", "error");
+      const file = await fetchDocumentFile(applicationId, doc.id);
+      const url = URL.createObjectURL(file.blob);
+      if (mode === "download") {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = doc.filename || "berkas";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Berkas ${doc.filename} diunduh.`);
         return;
       }
-      const target = url.startsWith("/") ? url : url;
-      window.open(target, "_blank", "noopener,noreferrer");
-      showToast(
-        `Tautan unduh ${filename} berlaku ${res?.expiresInSeconds || 60} detik.`,
-      );
+      setViewer((current) => {
+        if (current?.url) URL.revokeObjectURL(current.url);
+        return {
+          id: doc.id,
+          filename: doc.filename,
+          mimeType: file.mimeType || doc.mimeType || "",
+          url,
+        };
+      });
     } catch (err) {
-      showToast(err?.message || "Gagal membuat tautan unduhan.", "error");
+      showToast(
+        err?.message ||
+          (mode === "download"
+            ? "Gagal mengunduh berkas."
+            : "Gagal membuka berkas."),
+        "error",
+      );
+    } finally {
+      setOpeningDocId(null);
     }
   }
 
@@ -926,6 +993,26 @@ export default function SubmissionDetailPage() {
               ? ` • jatuh tempo ${formatDate(item.stageDueDate)}`
               : ""}
           </p>
+
+          <ol className="detail-stage-bar" aria-label="Sepuluh tahap HCD">
+            {STAGES.map((stage) => {
+              const state = timelineStateFor(
+                stage.order,
+                item.stage,
+                item.isRejected,
+              );
+              return (
+                <li
+                  key={stage.code}
+                  className={`detail-stage-seg is-${state}`}
+                  title={`Tahap ${stage.order}: ${stage.name}`}
+                >
+                  <span className="detail-stage-seg-fill" />
+                  <span className="detail-stage-seg-label">{stage.order}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
         <div className="detail-header-actions">
@@ -1034,7 +1121,7 @@ export default function SubmissionDetailPage() {
         <div className="detail-col-left">
           {/* ---------------- Stage action ---------------- */}
           <section
-            className="detail-card"
+            className="detail-card detail-order-action"
             id="stage-action"
             aria-label="Tindakan tahap berjalan"
           >
@@ -1597,55 +1684,96 @@ export default function SubmissionDetailPage() {
           </section>
 
           {/* ---------------- Documents ---------------- */}
-          <section className="detail-card" aria-label="Berkas lampiran">
+          <section
+            className="detail-card detail-order-docs"
+            aria-label="Berkas lampiran"
+          >
             <div className="detail-card-head">
-              <h2 className="detail-card-title">Berkas Lampiran</h2>
-              <label className="detail-mini-btn" style={{ cursor: "pointer" }}>
-                <Upload size={16}  strokeWidth={1.5}/>
+              <h2 className="detail-card-title">
+                Berkas Lampiran
+                {documents.length > 0 ? (
+                  <span className="detail-doc-count">{documents.length}</span>
+                ) : null}
+              </h2>
+              <label className="detail-mini-btn">
+                <Upload size={16} strokeWidth={1.5} />
                 <span>{uploadingDoc ? "Mengunggah…" : "Unggah"}</span>
                 <input
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   onChange={handleUploadFile}
                   disabled={uploadingDoc}
-                  style={{ display: "none" }}
+                  className="detail-file-input"
                 />
               </label>
             </div>
 
-            {documents.length === 0 ? (
-              <p className="detail-mini-note">
-                Belum ada berkas yang diunggah dari perangkat ini. Server tidak
-                menyediakan daftar berkas staf, jadi hanya unggahan pada sesi
-                ini yang dapat diunduh ulang.
-              </p>
+            {documentsLoading ? (
+              <p className="detail-mini-note">Memuat berkas pengajuan…</p>
+            ) : documentsError ? (
+              <div className="detail-doc-empty">
+                <p className="detail-mini-note">{documentsError}</p>
+                <button
+                  type="button"
+                  className="detail-mini-btn"
+                  onClick={() => setDocumentsVersion((v) => v + 1)}
+                >
+                  Muat ulang
+                </button>
+              </div>
+            ) : documents.length === 0 ? (
+              <div className="detail-doc-empty">
+                <FileText size={16} strokeWidth={1.5} />
+                <p>Belum ada berkas pada pengajuan ini</p>
+              </div>
             ) : (
               <div className="detail-doc-list">
-                {documents.map((doc) => (
-                  <div key={doc.id} className="detail-doc-item">
-                    <FileText size={16}  strokeWidth={1.5}/>
-                    <div className="detail-doc-body">
-                      <strong>{doc.filename}</strong>
-                      <span>
-                        {doc.category} • {relativeTime(doc.uploadedAt)}
-                      </span>
+                {documents.map((doc) => {
+                  const meta = [
+                    categoryLabel(doc.category),
+                    formatBytes(doc.sizeBytes),
+                    doc.uploadedAt ? relativeTime(doc.uploadedAt) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  const busy = openingDocId === doc.id;
+                  return (
+                    <div key={doc.id} className="detail-doc-item">
+                      <FileText size={16} strokeWidth={1.5} />
+                      <div className="detail-doc-body">
+                        <strong>{doc.filename}</strong>
+                        <span>{meta}</span>
+                      </div>
+                      <div className="detail-doc-actions">
+                        {isPreviewable(doc.mimeType, doc.filename) ? (
+                          <button
+                            type="button"
+                            className="detail-mini-btn"
+                            disabled={busy}
+                            onClick={() => openDocumentFile(doc, "view")}
+                          >
+                            <Eye size={16} strokeWidth={1.5} />
+                            <span>{busy ? "Membuka…" : "Lihat"}</span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="detail-mini-btn"
+                          disabled={busy}
+                          onClick={() => openDocumentFile(doc, "download")}
+                        >
+                          <Download size={16} strokeWidth={1.5} />
+                          <span>Unduh</span>
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      className="detail-mini-btn"
-                      onClick={() => handleDownloadDoc(doc.id, doc.filename)}
-                    >
-                      <Download size={16}  strokeWidth={1.5}/>
-                      <span>Unduh</span>
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
             <p className="detail-mini-note">
-              PDF/JPG/PNG, maksimal 15 MB. Tautan unduh berlaku 60 detik dan
-              sekali pakai.
+              PDF, JPG, atau PNG, maksimal 15 MB
             </p>
           </section>
 
@@ -1657,55 +1785,78 @@ export default function SubmissionDetailPage() {
             <h2 className="detail-card-title">
               Informasi Pemohon &amp; Asal Surat
             </h2>
-            <div className="info-rows">
-              <p>
-                <strong>No. registrasi:</strong>{" "}
-                {item.registrationNo || "belum terbit (DRAFT)"}
-                &nbsp;|&nbsp; <strong>No. surat asal:</strong>{" "}
-                {item.applicantLetterNo || "—"}
-              </p>
-              <p>
-                <strong>Tanggal surat:</strong> {formatDate(item.letterDate)}{" "}
-                &nbsp;|&nbsp;
-                <strong>Diterima:</strong> {formatDate(item.receivedDate)} via{" "}
-                {channelLabel(item.receivedChannel)}
-              </p>
-              <p>
-                <strong>Nama referensi:</strong> {item.referenceName || "—"}
-              </p>
-              <p>
-                <strong>Alamat:</strong> {item.applicantAddress || "—"}
-              </p>
-              <p>
-                <strong>Dokumen lengkap:</strong>{" "}
-                {item.documentsComplete ? "Ya" : "Tidak"}
-              </p>
-              <p>
-                <strong>Unit:</strong> {item.unitCode || "—"}{" "}
-                {item.unitName ? `(${item.unitName})` : ""}
-                &nbsp;|&nbsp; <strong>PIC:</strong>{" "}
-                {activePic?.fullName || "belum ditunjuk"}
-              </p>
-              <p>
-                <strong>Kontak:</strong> {item.applicantPhone || "—"}{" "}
-                &nbsp;|&nbsp; {item.applicantEmail || "—"}
-              </p>
-              <p>
-                <strong>Perihal:</strong> {item.subject}
-              </p>
-              <p>
-                <strong>Tautan lacak publik:</strong>{" "}
-                {item.trackingUid ? (
-                  <code>{item.trackingUid}</code>
-                ) : (
-                  "belum tersedia"
-                )}
-              </p>
-            </div>
+            <dl className="info-rows">
+              <div className="info-row">
+                <dt>No. registrasi</dt>
+                <dd>{item.registrationNo || "belum terbit (DRAFT)"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>No. surat asal</dt>
+                <dd>{item.applicantLetterNo || "—"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Tanggal surat</dt>
+                <dd>{formatDate(item.letterDate)}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Diterima</dt>
+                <dd>
+                  {formatDate(item.receivedDate)} via{" "}
+                  {channelLabel(item.receivedChannel)}
+                </dd>
+              </div>
+              <div className="info-row">
+                <dt>Nama referensi</dt>
+                <dd>{item.referenceName || "—"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Alamat</dt>
+                <dd>{item.applicantAddress || "—"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Dokumen lengkap</dt>
+                <dd>{item.documentsComplete ? "Ya" : "Tidak"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Unit</dt>
+                <dd>
+                  {item.unitCode || "—"}
+                  {item.unitName ? ` (${item.unitName})` : ""}
+                </dd>
+              </div>
+              <div className="info-row">
+                <dt>PIC</dt>
+                <dd>{activePic?.fullName || "belum ditunjuk"}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Kontak</dt>
+                <dd>
+                  {item.applicantPhone || "—"}
+                  {item.applicantEmail ? ` · ${item.applicantEmail}` : ""}
+                </dd>
+              </div>
+              <div className="info-row">
+                <dt>Perihal</dt>
+                <dd>{item.subject}</dd>
+              </div>
+              <div className="info-row">
+                <dt>Tautan lacak publik</dt>
+                <dd>
+                  {item.trackingUid ? (
+                    <code>{item.trackingUid}</code>
+                  ) : (
+                    "belum tersedia"
+                  )}
+                </dd>
+              </div>
+            </dl>
           </section>
 
           {/* ---------------- Audit trail ---------------- */}
-          <section className="detail-card" aria-label="Jejak audit terkait">
+          <section
+            className="detail-card detail-order-audit"
+            aria-label="Jejak audit terkait"
+          >
             <div className="detail-card-head">
               <h2 className="detail-card-title">Jejak Audit Terkait</h2>
               <Link to="/audit-log" className="detail-footer-link">
@@ -2183,6 +2334,49 @@ export default function SubmissionDetailPage() {
               </button>
             </div>
           </form>
+        </Modal>
+      ) : null}
+
+      {viewer ? (
+        <Modal
+          title={viewer.filename || "Berkas pengajuan"}
+          subtitle="Pratinjau berkas yang dilampirkan pada surat ini"
+          eyebrow="Berkas"
+          size="wide"
+          onClose={closeViewer}
+        >
+          <div className="detail-viewer">
+            {String(viewer.mimeType).startsWith("image/") ||
+            /\.(jpe?g|png)$/i.test(viewer.filename || "") ? (
+              <img
+                className="detail-viewer-image"
+                src={viewer.url}
+                alt={viewer.filename || "Berkas pengajuan"}
+              />
+            ) : (
+              <iframe
+                className="detail-viewer-frame"
+                title={viewer.filename || "Berkas pengajuan"}
+                src={viewer.url}
+              />
+            )}
+          </div>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="modal-btn-secondary"
+              onClick={closeViewer}
+            >
+              Tutup
+            </button>
+            <a
+              className="modal-btn-primary"
+              href={viewer.url}
+              download={viewer.filename || "berkas"}
+            >
+              Unduh
+            </a>
+          </div>
         </Modal>
       ) : null}
 
