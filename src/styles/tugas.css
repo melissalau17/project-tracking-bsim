@@ -64,13 +64,30 @@
 
 .tugas-search-wrap {
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.tugas-search-label,
+.tugas-inline-label,
+.tugas-required-legend {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.tugas-required-legend {
+  margin: 0 0 12px;
 }
 
 .tugas-search-icon {
   position: absolute;
   left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: auto;
+  bottom: 10px;
+  transform: none;
   color: var(--color-text-subtle);
   pointer-events: none;
 }
@@ -87,7 +104,6 @@
 }
 
 .tugas-search-input:focus {
-  outline: none;
   border-color: var(--color-primary);
 }
 
@@ -250,11 +266,9 @@
   font-weight: 500;
   color: var(--color-text-heading);
   line-height: 22px;
-  cursor: pointer;
-}
-
-.task-title:hover {
-  color: var(--color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .task-desc {
@@ -268,9 +282,13 @@
 .task-control-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+.tugas-page .task-reject-btn {
+  margin-left: auto;
 }
 
 .task-btn-primary,
@@ -406,7 +424,9 @@
   font-weight: 500;
   line-height: 22px;
   color: var(--color-text-heading);
-  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .archive-reason {
@@ -539,14 +559,7 @@
 
 @media (max-width: 767px) {
   .tugas-page .tugas-tabs-desktop {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-
-  .tugas-page .tugas-tabs-desktop::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
   }
 
   .tugas-search-input,
@@ -557,8 +570,17 @@
   .task-btn-danger,
   .archive-btn,
   .task-select-wrap select,
-  .task-select-wrap .placeholder-select-trigger {
+  .task-select-wrap .placeholder-select-trigger,
+  .tugas-page .ui-btn-primary,
+  .tugas-page .ui-btn-secondary,
+  .tugas-page .ui-btn-danger,
+  .tugas-page .task-id-link,
+  .tugas-page .archive-id-link {
     min-height: 44px;
     height: 44px;
+  }
+
+  .tugas-page .task-reject-btn {
+    margin-left: 0;
   }
 }
