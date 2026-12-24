@@ -364,6 +364,12 @@
   overflow-x: auto;
 }
 
+.users-sla-head .ui-btn-primary,
+.users-sla-head .ui-btn-secondary {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .sla-configs-cols {
   display: grid;
   grid-template-columns: 1fr;
@@ -374,7 +380,7 @@
 .sla-config-hdr,
 .sla-config-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 88px;
+  grid-template-columns: minmax(0, 1fr) 64px 64px;
   gap: 8px;
   align-items: center;
 }
@@ -390,8 +396,12 @@
   border-bottom: 1px solid var(--color-border, #e2e8f0);
 }
 
+.sla-config-hdr span:not(:first-child) {
+  text-align: center;
+}
+
 .sla-config-row {
-  padding: 8px 0;
+  padding: 6px 0;
 }
 
 .sla-cfg-name {
@@ -400,17 +410,34 @@
   color: var(--color-text-heading);
 }
 
+.sla-cfg-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
 .sla-cfg-input {
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 22px 0 6px;
   border-radius: 8px;
   border: 1px solid var(--color-border-input, #e2e8f0);
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.sla-cfg-unit {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  pointer-events: none;
 }
 
 .sla-cfg-input.is-invalid {
@@ -435,18 +462,30 @@
   font-size: 14px;
 }
 
+.holiday-date,
 .holiday-row strong {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--color-text-heading);
+  white-space: nowrap;
 }
 
 .holiday-row-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+
+.holiday-label {
+  color: var(--color-text-muted);
+  text-align: right;
 }
 
 .holiday-note {
+  margin-top: auto;
   padding: 12px 16px;
   border-radius: 8px;
   background-color: var(--color-mint, #e6f4f1);
@@ -523,8 +562,12 @@
   }
 
   .users-sla-setup-grid {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .sla-configs-cols {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -551,11 +594,7 @@
   }
 
   .users-sla-setup-grid {
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  }
-
-  .sla-configs-cols {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
 
@@ -563,6 +602,7 @@
   .users-search-input,
   .users-perm-box select,
   .sla-cfg-input,
+  .sla-cfg-field,
   .users-page .ui-btn-primary,
   .users-page .ui-btn-secondary,
   .users-page .ui-btn-danger,

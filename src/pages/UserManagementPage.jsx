@@ -1190,10 +1190,11 @@ export default function UserManagementPage() {
                 Konfigurasi Target SLA 10 Tahap (sla_configs)
               </h2>
               <p className="users-sla-sub">
-                Rentang 1 sampai 365 hari kerja. Nilai awal 1 hari.
+                Kontrak BE PUT /api/v1/sla-configs · Rentang 1-365 hari kerja
+                (seed awal: 1 hr)
               </p>
             </div>
-            <Button variant="secondary" onClick={handleSaveSla}>
+            <Button variant="primary" onClick={handleSaveSla}>
               Simpan SLA
             </Button>
           </div>
@@ -1212,36 +1213,46 @@ export default function UserManagementPage() {
                       <span className="sla-cfg-name">
                         {cfg.stage}. {cfg.name}
                       </span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={365}
-                        value={cfg.target}
-                        onChange={(e) =>
-                          updateSlaField(cfg.stage, "target", e.target.value)
-                        }
-                        onBlur={(e) =>
-                          blurSlaField(cfg.stage, "target", e.target.value)
-                        }
-                        className={`sla-cfg-input${slaErrors[`${cfg.stage}-target`] ? " is-invalid" : ""}`}
-                        aria-label={`Target hari tahap ${cfg.stage}`}
-                        aria-invalid={Boolean(slaErrors[`${cfg.stage}-target`])}
-                      />
-                      <input
-                        type="number"
-                        min={1}
-                        max={365}
-                        value={cfg.warn}
-                        onChange={(e) =>
-                          updateSlaField(cfg.stage, "warn", e.target.value)
-                        }
-                        onBlur={(e) =>
-                          blurSlaField(cfg.stage, "warn", e.target.value)
-                        }
-                        className={`sla-cfg-input${slaErrors[`${cfg.stage}-warn`] ? " is-invalid" : ""}`}
-                        aria-label={`Peringatan hari tahap ${cfg.stage}`}
-                        aria-invalid={Boolean(slaErrors[`${cfg.stage}-warn`])}
-                      />
+                      <label className="sla-cfg-field">
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={cfg.target}
+                          onChange={(e) =>
+                            updateSlaField(cfg.stage, "target", e.target.value)
+                          }
+                          onBlur={(e) =>
+                            blurSlaField(cfg.stage, "target", e.target.value)
+                          }
+                          className={`sla-cfg-input${slaErrors[`${cfg.stage}-target`] ? " is-invalid" : ""}`}
+                          aria-label={`Target hari tahap ${cfg.stage}`}
+                          aria-invalid={Boolean(slaErrors[`${cfg.stage}-target`])}
+                        />
+                        <span className="sla-cfg-unit" aria-hidden="true">
+                          hr
+                        </span>
+                      </label>
+                      <label className="sla-cfg-field">
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={cfg.warn}
+                          onChange={(e) =>
+                            updateSlaField(cfg.stage, "warn", e.target.value)
+                          }
+                          onBlur={(e) =>
+                            blurSlaField(cfg.stage, "warn", e.target.value)
+                          }
+                          className={`sla-cfg-input${slaErrors[`${cfg.stage}-warn`] ? " is-invalid" : ""}`}
+                          aria-label={`Peringatan hari tahap ${cfg.stage}`}
+                          aria-invalid={Boolean(slaErrors[`${cfg.stage}-warn`])}
+                        />
+                        <span className="sla-cfg-unit" aria-hidden="true">
+                          hr
+                        </span>
+                      </label>
                     </div>
                   ))}
                 </div>
@@ -1258,12 +1269,12 @@ export default function UserManagementPage() {
             </InlineAlert>
           ) : null}
           <p className="sla-cfg-foot">
-            Jam SLA dihitung per hari kerja, WIB. Ditolak, ditunda direksi, dan
-            handoff FSG menghentikan jam otomatis.
+            Jam SLA dihitung per hari kerja (WIB +07:00). Ditolak, Ditunda
+            Direksi, &amp; Handoff FSG menghentikan jam otomatis.
           </p>
         </div>
 
-        <div className="users-sla-card">
+        <div className="users-sla-card users-holiday-card">
           <div className="users-sla-head">
             <h2 className="users-card-title">Kalender Libur (holiday_calendars)</h2>
             <Button
@@ -1289,9 +1300,11 @@ export default function UserManagementPage() {
             ) : (
               holidays.map((hol) => (
                 <div key={hol.id} className="holiday-row">
-                  <strong>{hol.date}</strong>
+                  <strong className="holiday-date">{hol.date}</strong>
                   <div className="holiday-row-actions">
-                    <span title={hol.label}>{hol.label}</span>
+                    <span className="holiday-label" title={hol.label}>
+                      {hol.label}
+                    </span>
                     <Button
                       variant="destructive"
                       onClick={() =>
@@ -1310,7 +1323,8 @@ export default function UserManagementPage() {
             )}
           </div>
           <div className="holiday-note">
-            Sabtu, Minggu, dan tanggal terdaftar dilewati otomatis oleh cron job SLA. DB UTC dikonversi ke WIB (+07:00) di API.
+            Sabtu, Minggu &amp; tanggal terdaftar dilewati otomatis oleh cron
+            job SLA. DB UTC dikonversi ke WIB (+07:00) di API.
           </div>
         </div>
       </section>

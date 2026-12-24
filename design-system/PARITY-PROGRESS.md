@@ -34,7 +34,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Web 08 states/modals → shared primitives (Batch 3), not a route
 - [x] Web 09 User, RBAC, SLA setup → `src/pages/UserManagementPage.jsx` (`/users`)
   - [x] Part 1 of 2: top half only — PageHeader, 4 KPI cards, Daftar Akun Pengguna Portal, Matriks Hak Akses Role (RBAC), Konfigurasi SLA & Batas PIC callout
-  - [ ] Part 2 of 2: Konfigurasi Target SLA 10 Tahap and Kalender Libur (not in this pass)
+  - [x] Part 2 of 2: Konfigurasi Target SLA 10 Tahap and Kalender Libur
 - [x] Web 10 Audit Log → `src/pages/AuditLogPage.jsx` (`/audit-log`)
 - [x] Web 11 Asesmen T5/T6 → `src/pages/AsesmenReviewPage.jsx` (`/asesmen`)
 - [x] Web 13 Notifikasi → `src/pages/NotifikasiPage.jsx` (`/notifikasi`)
