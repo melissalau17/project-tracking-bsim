@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { ChevronDown, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { useHcd } from "../context/HcdContext";
 import { useAccess } from "../context/AccessContext";
 import {
@@ -15,7 +15,15 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import KpiCard from "../components/KpiCard";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, {
+  Pagination,
+  TableCell,
+} from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
+import StageProgress10Bar from "../components/StageProgress10Bar";
 import {
   STAGES,
   financeStatusLabel,
@@ -59,6 +67,37 @@ function slaTone(status) {
   if (status === "warning") return "warning";
   if (status === "done") return "done";
   return "neutral";
+}
+
+function stageSla(item) {
+  if (item.isCompleted || item.slaStatus === "done") return "done";
+  if (item.slaStatus === "overdue" || item.isRejected) return "overdue";
+  if (item.slaStatus === "warning") return "warning";
+  return "ok";
+}
+
+function stageTitleClass(item) {
+  if (item.slaStatus === "overdue" || item.isRejected) return "is-overdue";
+  if (item.slaStatus === "warning") return "is-warning";
+  if (item.slaStatus === "done" || item.isCompleted) return "is-done";
+  return "is-normal";
+}
+
+function stageHeading(item) {
+  if (item.financeStatus === "PROCESSING" || item.financeStatus === "HANDED_OFF") {
+    return `Status Keuangan FSG: ${financeStatusLabel(item.financeStatus)}`;
+  }
+  if (item.isRejected) return item.stageTitle;
+  return `Tahap ${item.stage} dari 10: ${item.stageMeta?.name || item.stageTitle}`;
+}
+
+function picCaption(item) {
+  const role = item.stageMeta?.roleLabel || "PIC";
+  return `${role} (Tahap ${item.stage})`;
+}
+
+function isUrgentRow(item) {
+  return item.slaStatus === "overdue" && !item.isRejected && !item.isCompleted;
 }
 
 export default function DashboardPage() {
@@ -270,22 +309,12 @@ export default function DashboardPage() {
     setCurrentPage(1);
   }
 
-  function renderProgressSegments(item) {
+  function renderProgress(item) {
     return (
-      <div className="mini-progress" aria-label={`Tahap ${item.stage} dari 10`}>
-        {Array.from({ length: 10 }, (_, idx) => {
-          const num = idx + 1;
-          let cls = "is-empty";
-          if (item.isCompleted || num < item.stage) {
-            cls = "is-teal";
-          } else if (num === item.stage) {
-            if (item.slaStatus === "overdue" || item.isRejected) cls = "is-red";
-            else if (item.slaStatus === "warning") cls = "is-amber";
-            else cls = "is-teal";
-          }
-          return <span key={num} className={`mini-seg ${cls}`} />;
-        })}
-      </div>
+      <StageProgress10Bar
+        currentStage={item.isCompleted ? 10 : item.stage}
+        sla={stageSla(item)}
+      />
     );
   }
 
@@ -314,232 +343,284 @@ export default function DashboardPage() {
     );
   }
 
-  function pagination() {
+  function paginationSummary() {
+    return `Halaman ${safePage} dari ${totalPages} (Menampilkan ${ITEMS_PER_PAGE} baris per halaman)`;
+  }
+
+  function paginationControl() {
     if (filteredSubmissions.length === 0) return null;
     return (
-      <div className="table-footer dash-pager">
-        <span className="table-footer-info">
-          Halaman {safePage} dari {totalPages} (Menampilkan {ITEMS_PER_PAGE}{" "}
-          baris per halaman)
-        </span>
-        <div className="pagination-controls">
-          <button
-            type="button"
-            className="page-btn"
-            disabled={safePage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-          >
-            Sebelumnya
-          </button>
-          {Array.from({ length: totalPages }, (_, idx) => {
-            const p = idx + 1;
-            return (
-              <button
-                key={p}
-                type="button"
-                className={`page-num-btn ${safePage === p ? "is-active" : ""}`}
-                aria-current={safePage === p ? "page" : undefined}
-                onClick={() => setCurrentPage(p)}
-              >
-                {p}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            className="page-btn"
-            disabled={safePage >= totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Berikutnya
-          </button>
-        </div>
-      </div>
+      <Pagination
+        page={safePage}
+        pageCount={totalPages}
+        onPageChange={setCurrentPage}
+      />
     );
   }
 
+  const rangeStart =
+    filteredSubmissions.length === 0
+      ? 0
+      : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const rangeEnd = Math.min(
+    safePage * ITEMS_PER_PAGE,
+    filteredSubmissions.length,
+  );
+  const countLabel =
+    filteredSubmissions.length === 0
+      ? "Tidak ada pengajuan"
+      : `${rangeStart}-${rangeEnd} dari ${filteredSubmissions.length}`;
+
+  const tableColumns = [
+    {
+      key: "id",
+      header: "Surat / No. Penyaluran",
+      render: (item) => {
+        const isPreNumbered = item.stage <= 2 && !item.registrationNo;
+        return (
+          <TableCell
+            primary={
+              <StatusPill tone="mint" className="ui-tabular dash-id-pill">
+                {isPreNumbered
+                  ? item.applicantLetterNo || "Draft"
+                  : item.displayNo}
+              </StatusPill>
+            }
+            caption={
+              isPreNumbered
+                ? "No. Penyaluran: Belum terbit"
+                : `Masuk: ${item.entryDate}`
+            }
+          />
+        );
+      },
+    },
+    {
+      key: "applicant",
+      header: "Pemohon & Program Bantuan",
+      render: (item) => (
+        <TableCell
+          primary={
+            <span className="dash-ellipsis" title={item.applicantName}>
+              {item.applicantName}
+            </span>
+          }
+          caption={
+            <span className="dash-ellipsis" title={item.subject}>
+              {item.subject}
+            </span>
+          }
+        />
+      ),
+    },
+    {
+      key: "unit",
+      header: "Unit & Pengajuan",
+      render: (item) => (
+        <TableCell
+          primary={
+            <StatusPill tone="neutral">
+              {item.unitCode || "—"} | {item.unitLabel}
+            </StatusPill>
+          }
+          caption={<span className="ui-tabular">{item.amount}</span>}
+        />
+      ),
+    },
+    {
+      key: "stage",
+      header: "Tahap (1-10)",
+      render: (item) => (
+        <TableCell
+          primary={
+            <span className={`dash-stage-title ${stageTitleClass(item)}`}>
+              {stageHeading(item)}
+            </span>
+          }
+          caption={renderProgress(item)}
+        />
+      ),
+    },
+    {
+      key: "pic",
+      header: "PIC Saat Ini",
+      render: (item) => (
+        <TableCell
+          primary={
+            <span className="dash-ellipsis" title={item.picName || "Belum ada PIC"}>
+              {item.picName || "Belum ada PIC"}
+            </span>
+          }
+          caption={picCaption(item)}
+        />
+      ),
+    },
+    {
+      key: "sla",
+      header: "Status SLA",
+      render: (item) => (
+        <TableCell
+          primary={<StatusPill tone={slaTone(item.slaStatus)}>{item.slaBadge}</StatusPill>}
+          caption={item.slaDetail}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (item) => (
+        <Button
+          variant={isUrgentRow(item) ? "primary" : "secondary"}
+          className={`dash-row-action${isUrgentRow(item) ? " dash-action-urgent" : ""}`}
+          onClick={() => openDetail(item)}
+        >
+          {isUrgentRow(item) ? "Buka Detail" : "Detail"}
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <main className="dashboard-page">
-      <div className="dash-header-row">
-        <div>
-          <h1 className="dash-title">Dashboard penyaluran HCD</h1>
-          <p className="dash-subtitle">
-            Pantau SLA, tahap, dan PIC untuk setiap berkas aktif.
-          </p>
-        </div>
-
-        <div className={`sla-alert-card ${summary.overdue > 0 ? "is-overdue" : ""}`}>
-          <div className="sla-alert-copy">
-            <div className="sla-alert-eyebrow only-tablet-desktop-block">
-              Perlu tindak lanjut
-            </div>
-            <div className="sla-alert-title">
-              {summary.overdue > 0
+      <PageHeader
+        title="Dashboard Penyaluran HCD"
+        actions={
+          <KpiCard
+            className={`dash-sla-callout ${summary.overdue > 0 ? "is-overdue" : ""}`}
+            variant="sla"
+            eyebrow="Perlu Tindak Lanjut"
+            value={
+              summary.overdue > 0
                 ? `${summary.overdue} berkas lewat SLA`
-                : "Tidak ada SLA terlampaui"}
-            </div>
-          </div>
-          <button
-            type="button"
-            className={`sla-filter-btn ${onlyOverdue ? "is-active" : ""}`}
-            aria-pressed={onlyOverdue}
-            onClick={handleToggleOverdue}
-          >
-            {onlyOverdue ? "Tampilkan semua" : "Filter SLA overdue"}
-          </button>
-        </div>
-      </div>
+                : "Tidak ada SLA terlampaui"
+            }
+            action={
+              <button
+                type="button"
+                className={`sla-filter-btn ${onlyOverdue ? "is-active" : ""}`}
+                aria-pressed={onlyOverdue}
+                onClick={handleToggleOverdue}
+              >
+                {onlyOverdue ? "Tampilkan semua" : "Filter SLA Overdue"}
+              </button>
+            }
+          />
+        }
+      />
 
-      <section className="kpi-grid kpi-grid-desktop" aria-label="Ringkasan KPI">
-        <article className="kpi-card">
-          <div className="kpi-label">Total pengajuan aktif</div>
-          <div className="kpi-value is-teal">{summary.active} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">
-            Tahap 1 sampai 10 dan pantauan FSG
-          </div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">Proses asesmen</div>
-          <div className="kpi-value">{summary.assessment} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">
-            Tahap 5-7: asesmen dan risiko DBG
-          </div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">
-            <span className="only-tablet-desktop-inline">
-              Melengkapi berkas pencairan
-            </span>
-            <span className="only-mobile-inline">Melengkapi berkas</span>
-          </div>
-          <div className="kpi-value">{summary.disbursementDocs} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">
-            Tahap 8-10: direksi dan review T10
-          </div>
-        </article>
-        <article className="kpi-card">
-          <div className="kpi-label">Proses pencairan</div>
-          <div className="kpi-value">{summary.disbursement} berkas</div>
-          <div className="kpi-foot only-tablet-desktop-block">
-            Diajukan ke FSG dan proses cair
-          </div>
-        </article>
+      <section className="kpi-grid kpi-grid-desktop dash-kpi-grid" aria-label="Ringkasan KPI">
+        <KpiCard
+          variant="highlight"
+          eyebrow="Total Pengajuan Aktif"
+          value={`${summary.active} berkas`}
+          caption="Tahap 1 s.d. 10 & pantauan FSG"
+        />
+        <KpiCard
+          eyebrow="Proses Asesmen"
+          value={`${summary.assessment} berkas`}
+          caption="Tahap 5-7: Asesmen & Risiko DBG"
+        />
+        <KpiCard
+          eyebrow="Proses Melengkapi Berkas Pencairan"
+          value={`${summary.disbursementDocs} berkas`}
+          caption="Tahap 8-10: Direksi & Review T10"
+        />
+        <KpiCard
+          eyebrow="Proses Pencairan"
+          value={`${summary.disbursement} berkas`}
+          caption="Diajukan FSG (HANDED_OFF) & Proses Cair"
+        />
       </section>
 
-      <section className="filter-toolbar" aria-label="Filter Daftar Pengajuan">
-        <div className="filter-pills">
-          <button
-            type="button"
-            className={`filter-chip is-my-tasks ${
-              myTasksOnly ? "is-selected" : ""
-            }`}
-            aria-pressed={myTasksOnly}
-            onClick={() => {
-              setMyTasksOnly((prev) => !prev);
-              setCurrentPage(1);
-            }}
-          >
-            Tugas &amp; disposisi saya ({activeTaskCount})
-          </button>
-
-          {canExport ? (
+      <FilterBarCard
+        countLabel={countLabel}
+        exportAction={
+          canExport ? (
             <button
               type="button"
-              className="export-btn only-mobile-inline-flex"
+              className="export-btn only-tablet-desktop-inline-flex"
               onClick={openExport}
             >
               <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>Excel</span>
+              <span>Export Excel (.xlsx)</span>
             </button>
-          ) : null}
+          ) : null
+        }
+      >
+        <button
+          type="button"
+          className={`ui-filter-tab${myTasksOnly ? " is-active" : ""}`}
+          aria-pressed={myTasksOnly}
+          onClick={() => {
+            setMyTasksOnly((prev) => !prev);
+            setCurrentPage(1);
+          }}
+        >
+          Tugas &amp; Disposisi Saya ({activeTaskCount})
+        </button>
 
-          <label className="dash-filter-field">
-            <span className="dash-filter-label">Unit</span>
-            <div className="select-wrap">
-              <select
-                value={unitFilter}
-                onChange={(e) => {
-                  setUnitFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="ALL">Semua unit</option>
-                <option value="CAG">CAG</option>
-                <option value="CRG">CRG</option>
-              </select>
-              <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
-            </div>
-          </label>
-
-          <label className="dash-filter-field">
-            <span className="dash-filter-label">Tahap</span>
-            <div className="select-wrap">
-              <select
-                value={stageFilter}
-                onChange={(e) => {
-                  setStageFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-              >
-                <option value="ALL">1-10</option>
-                <option value="1-4">1-4 Disposisi</option>
-                <option value="5-6">5-6 Asesmen</option>
-                <option value="7-8">7-8 Risiko dan Direksi</option>
-                <option value="9-10">9-10 Berkas dan FSG</option>
-              </select>
-              <ChevronDown size={16} className="select-chevron" strokeWidth={1.5} aria-hidden="true" />
-            </div>
-          </label>
-
+        {canExport ? (
           <button
             type="button"
-            className={`filter-chip is-overdue ${onlyOverdue ? "is-selected" : ""}`}
-            aria-pressed={onlyOverdue}
-            onClick={handleToggleOverdue}
+            className="export-btn only-mobile-inline-flex"
+            onClick={openExport}
           >
-            SLA overdue ({summary.overdue})
+            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Excel</span>
           </button>
+        ) : null}
 
-          <button
-            type="button"
-            className={`filter-chip ${includeRejected ? "is-selected" : ""}`}
-            aria-pressed={includeRejected}
-            onClick={() => {
-              setIncludeRejected((prev) => !prev);
-              setCurrentPage(1);
-            }}
-          >
-            Termasuk ditolak ({summary.rejected})
-          </button>
-        </div>
+        <select
+          className="ui-filter-select"
+          value={unitFilter}
+          aria-label="Unit"
+          onChange={(e) => {
+            setUnitFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+        >
+          <option value="ALL">Unit: Semua</option>
+          <option value="CAG">Unit: CAG</option>
+          <option value="CRG">Unit: CRG</option>
+        </select>
 
-        <div className="filter-right only-tablet-desktop-flex">
-          <span className="filter-count">
-            <span className="only-desktop-inline">
-              {filteredSubmissions.length === 0
-                ? "Tidak ada pengajuan"
-                : `${(safePage - 1) * ITEMS_PER_PAGE + 1}-${Math.min(
-                    safePage * ITEMS_PER_PAGE,
-                    filteredSubmissions.length,
-                  )} dari ${filteredSubmissions.length}`}
-            </span>
-            <span className="only-tablet-inline">
-              Menampilkan {paginatedSubmissions.length} dari{" "}
-              {filteredSubmissions.length} pengajuan
-            </span>
-          </span>
-          {canExport ? (
-            <button
-              type="button"
-              className="export-btn"
-              onClick={openExport}
-            >
-              <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span>Export Excel</span>
-            </button>
-          ) : null}
-        </div>
-      </section>
+        <select
+          className="ui-filter-select"
+          value={stageFilter}
+          aria-label="Tahap"
+          onChange={(e) => {
+            setStageFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+        >
+          <option value="ALL">Tahap: 1-10</option>
+          <option value="1-4">Tahap: 1-4</option>
+          <option value="5-6">Tahap: 5-6</option>
+          <option value="7-8">Tahap: 7-8</option>
+          <option value="9-10">Tahap: 9-10</option>
+        </select>
+
+        <button
+          type="button"
+          className={`ui-filter-tab is-overdue${onlyOverdue ? " is-active" : ""}`}
+          aria-pressed={onlyOverdue}
+          onClick={handleToggleOverdue}
+        >
+          SLA Overdue ({summary.overdue})
+        </button>
+
+        <button
+          type="button"
+          className={`ui-filter-tab${includeRejected ? " is-active" : ""}`}
+          aria-pressed={includeRejected}
+          onClick={() => {
+            setIncludeRejected((prev) => !prev);
+            setCurrentPage(1);
+          }}
+        >
+          Termasuk Ditolak ({summary.rejected})
+        </button>
+      </FilterBarCard>
 
       {loading ? (
         <LoadingStateCard
@@ -558,100 +639,19 @@ export default function DashboardPage() {
       ) : (
         <>
           <section
-            className="table-card only-desktop-block"
+            className="only-desktop-block"
             aria-label="Tabel Pengajuan HCD"
           >
             {paginatedSubmissions.length === 0 ? (
               <div className="table-empty-pad">{emptyState()}</div>
             ) : (
-              <div className="table-scroll">
-                <table className="hcd-table">
-                  <thead>
-                    <tr>
-                      <th>Surat / no. penyaluran</th>
-                      <th>Pemohon dan program bantuan</th>
-                      <th>Unit dan pengajuan</th>
-                      <th>Tahap</th>
-                      <th>PIC saat ini</th>
-                      <th>Status SLA</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedSubmissions.map((item) => {
-                      const isPreNumbered = item.stage <= 2 && !item.registrationNo;
-                      return (
-                        <tr key={item.id}>
-                          <td>
-                            <span className="id-text">
-                              {isPreNumbered
-                                ? item.applicantLetterNo || "Draft"
-                                : item.displayNo}
-                            </span>
-                            <div className="cell-sub">
-                              {isPreNumbered
-                                ? "No. penyaluran belum terbit"
-                                : `Masuk ${item.entryDate}`}
-                            </div>
-                          </td>
-                          <td>
-                            <div
-                              className="cell-title dash-ellipsis"
-                              title={item.applicantName}
-                            >
-                              {item.applicantName}
-                            </div>
-                            <div
-                              className="cell-sub dash-ellipsis"
-                              title={item.subject}
-                            >
-                              {item.subject}
-                            </div>
-                          </td>
-                          <td>
-                            <span className="unit-badge">
-                              {item.unitCode || "—"} | {item.unitLabel}
-                            </span>
-                            <div className="cell-amount">{item.amount}</div>
-                          </td>
-                          <td>
-                            <div className="stage-cell-title">
-                              {item.stageTitle}
-                            </div>
-                            {renderProgressSegments(item)}
-                          </td>
-                          <td>
-                            <div
-                              className="cell-title dash-ellipsis"
-                              title={item.picName || "Belum ada PIC"}
-                            >
-                              {item.picName || "Belum ada PIC"}
-                            </div>
-                            <div className="cell-sub">{`Tahap ${item.stage} · ${item.stageMeta.roleLabel}`}</div>
-                          </td>
-                          <td>
-                            <StatusBadge tone={slaTone(item.slaStatus)}>
-                              {item.slaBadge}
-                            </StatusBadge>
-                            <div className="cell-sub">{item.slaDetail}</div>
-                          </td>
-                          <td>
-                            <div className="ui-table-actions">
-                              <button
-                                type="button"
-                                className="table-action-btn"
-                                onClick={() => openDetail(item)}
-                              >
-                                Detail
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <DenseDataTable
+                columns={tableColumns}
+                rows={paginatedSubmissions}
+                getRowId={(item) => item.id}
+                summary={paginationSummary()}
+                pagination={paginationControl()}
+              />
             )}
           </section>
 
@@ -678,9 +678,9 @@ export default function DashboardPage() {
                         <span>|</span>
                         <span>{item.unitCode || "—"}</span>
                       </div>
-                      <StatusBadge tone={slaTone(item.slaStatus)}>
+                      <StatusPill tone={slaTone(item.slaStatus)}>
                         {item.slaBadge}
-                      </StatusBadge>
+                      </StatusPill>
                     </div>
 
                     <h3 className="sub-card-title">{item.applicantName}</h3>
@@ -705,7 +705,7 @@ export default function DashboardPage() {
                     )}
 
                     <div className="sub-card-progress only-mobile-block">
-                      {renderProgressSegments(item)}
+                      {renderProgress(item)}
                     </div>
 
                     <button
@@ -721,7 +721,12 @@ export default function DashboardPage() {
             )}
           </section>
 
-          {pagination()}
+          {filteredSubmissions.length > 0 ? (
+            <div className="table-footer dash-pager only-mobile-tablet-flex">
+              <span className="table-footer-info">{paginationSummary()}</span>
+              {paginationControl()}
+            </div>
+          ) : null}
         </>
       )}
 

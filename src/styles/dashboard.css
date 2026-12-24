@@ -2516,6 +2516,13 @@
     align-items: stretch;
   }
 
+  .dashboard-page .ui-filter-tab,
+  .dashboard-page .ui-filter-select,
+  .dashboard-page .dash-row-action,
+  .dashboard-page .sla-filter-btn {
+    min-height: 44px;
+  }
+
   /* Account profile menu */
   .user-pill-btn {
     min-width: 44px;
@@ -2523,4 +2530,186 @@
     box-sizing: border-box;
   }
 
+}
+
+/* Web 01 dashboard parity */
+.dashboard-page .ui-page-header-row {
+  align-items: center;
+}
+
+.dashboard-page .ui-page-header-aside {
+  flex: none;
+}
+
+.dashboard-page .dash-sla-callout.ui-kpi-card.is-sla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 368px;
+  padding: 12px 16px;
+  border-color: #f59e0b;
+  background-color: #fffbeb;
+  overflow: visible;
+}
+
+.dashboard-page .dash-sla-callout .ui-kpi-eyebrow {
+  grid-column: 1;
+  color: #d97706;
+}
+
+.dashboard-page .dash-sla-callout .ui-kpi-value {
+  grid-column: 1;
+  font-size: 16px;
+  line-height: 22px;
+  color: #111827;
+}
+
+.dashboard-page .dash-sla-callout .ui-kpi-sla-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+}
+
+.dashboard-page .sla-filter-btn {
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d97706;
+  border-radius: 8px;
+  background-color: #d97706;
+  color: #ffffff;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.dashboard-page .sla-filter-btn:hover,
+.dashboard-page .sla-filter-btn.is-active {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+.dashboard-page .dash-kpi-grid .ui-kpi-value {
+  font-size: 24px;
+}
+
+.dashboard-page .ui-filter-bar {
+  width: 100%;
+}
+
+.dashboard-page .ui-filter-tab.is-overdue.is-active {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.dashboard-page .dash-id-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-page .dash-stage-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.dashboard-page .dash-stage-title.is-overdue {
+  color: #dc2626;
+}
+
+.dashboard-page .dash-stage-title.is-warning {
+  color: #d97706;
+}
+
+.dashboard-page .dash-stage-title.is-normal,
+.dashboard-page .dash-stage-title.is-done {
+  color: #006b63;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(1),
+.dashboard-page .ui-dense-table td:nth-child(1) {
+  width: 16%;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(2),
+.dashboard-page .ui-dense-table td:nth-child(2) {
+  width: 20%;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(3),
+.dashboard-page .ui-dense-table td:nth-child(3) {
+  width: 14%;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(4),
+.dashboard-page .ui-dense-table td:nth-child(4) {
+  width: 20%;
+}
+
+.dashboard-page .ui-dense-table th,
+.dashboard-page .ui-dense-table td {
+  padding: 12px;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(5),
+.dashboard-page .ui-dense-table td:nth-child(5) {
+  width: 12%;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(6),
+.dashboard-page .ui-dense-table td:nth-child(6) {
+  width: 12%;
+}
+
+.dashboard-page .ui-dense-table th:nth-child(7),
+.dashboard-page .ui-dense-table td:nth-child(7) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.dashboard-page .ui-status-pill {
+  white-space: nowrap;
+}
+
+.dashboard-page .ui-dense-table .ui-cell-caption {
+  white-space: nowrap;
+}
+
+.dashboard-page .ui-dense-table tbody tr:has(.dash-action-urgent) td {
+  background-color: #fffbeb;
+}
+
+.dashboard-page .dash-row-action {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+}
+
+.dashboard-page .ui-cell-caption .ui-stage-bar {
+  margin-top: 2px;
+  max-width: 220px;
+}
+
+.dashboard-page .ui-table-footer-summary,
+.dashboard-page .ui-cell-caption {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .dashboard-page .ui-page-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-page .dash-sla-callout.ui-kpi-card.is-sla {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-page .dash-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
