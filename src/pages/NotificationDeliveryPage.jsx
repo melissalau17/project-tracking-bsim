@@ -1,22 +1,36 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import Modal from '../components/Modal';
+import Button from '../components/Button';
+import ConfirmDialog from '../components/ConfirmDialog';
+import InlineAlert from '../components/InlineAlert';
+import PageHeader from '../components/PageHeader';
+import KpiCard from '../components/KpiCard';
+import FilterBarCard from '../components/FilterBarCard';
+import DenseDataTable, { TableCell } from '../components/DenseDataTable';
+import StatusPill from '../components/StatusPill';
 import { EmptyStateCard, ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
 import { notificationsApi } from '../services/api';
 import { formatDateTime, isSuperAdmin, ROLE_LABELS } from '../lib/hcd';
 import { eventLabel, MAX_DELIVERY_ATTEMPTS, nextRetryAt } from '../lib/notificationTemplate';
 import '../styles/ops-pages.css';
+import '../styles/notification-delivery.css';
 
 const FILTERS = [
-  ['all', 'Semua'],
-  ['failed', 'Gagal'],
-  ['pending', 'Menunggu'],
-  ['sent', 'Terkirim'],
-  ['email', 'Email'],
-  ['teams', 'Teams']
+  { id: 'all', label: 'Semua' },
+  { id: 'failed', label: 'Gagal' },
+  { id: 'pending', label: 'Menunggu' },
+  { id: 'sent', label: 'Terkirim' },
+  { id: 'email', label: 'Email' },
+  { id: 'teams', label: 'Teams' }
 ];
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || '').trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
 
 function statusLabel(status) {
   if (status === 'SENT') return 'Terkirim';
@@ -25,10 +39,11 @@ function statusLabel(status) {
   return status || 'Tidak ada';
 }
 
-function statusClass(status) {
-  if (status === 'SENT') return 'is-teal';
-  if (status === 'FAILED') return 'is-danger';
-  return 'is-slate';
+function statusTone(status) {
+  if (status === 'SENT') return 'done';
+  if (status === 'FAILED') return 'overdue';
+  if (status === 'PENDING') return 'warning';
+  return 'neutral';
 }
 
 function channelLabel(channel) {
@@ -63,8 +78,10 @@ export default function NotificationDeliveryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [retryTarget, setRetryTarget] = useState(null);
   const [retryingId, setRetryingId] = useState(null);
+  const [retryError, setRetryError] = useState(null);
   const [toast, setToast] = useState(null);
 
   const load = useCallback(async () => {
@@ -79,7 +96,7 @@ export default function NotificationDeliveryPage() {
       setRows(Array.isArray(list) ? list : []);
     } catch (err) {
       setRows([]);
-      setError(err?.message || 'Gagal memuat riwayat pengiriman.');
+      setError(staffError(err, 'Riwayat pengiriman belum dapat diambil dari server.'));
     } finally {
       setLoading(false);
     }
@@ -88,6 +105,12 @@ export default function NotificationDeliveryPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const counts = useMemo(() => {
     return {
@@ -101,37 +124,48 @@ export default function NotificationDeliveryPage() {
   }, [rows]);
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return rows.filter((row) => {
-      if (filter === 'failed') return row.status === 'FAILED';
-      if (filter === 'pending') return row.status === 'PENDING';
-      if (filter === 'sent') return row.status === 'SENT';
-      if (filter === 'email') return row.channel === 'EMAIL';
-      if (filter === 'teams') return row.channel === 'TEAMS';
-      return true;
+      if (filter === 'failed' && row.status !== 'FAILED') return false;
+      if (filter === 'pending' && row.status !== 'PENDING') return false;
+      if (filter === 'sent' && row.status !== 'SENT') return false;
+      if (filter === 'email' && row.channel !== 'EMAIL') return false;
+      if (filter === 'teams' && row.channel !== 'TEAMS') return false;
+      if (!q) return true;
+      const hay = `${row.registrationNo || ''} ${row.recipientEmail || ''} ${row.recipientRole || ''} ${row.eventType || ''} ${row.lastError || ''} ${channelLabel(row.channel)}`.toLowerCase();
+      return hay.includes(q);
     });
-  }, [rows, filter]);
+  }, [rows, filter, search]);
 
   async function confirmRetry() {
     if (!retryTarget || retryingId) return;
     setRetryingId(retryTarget.id);
+    setRetryError(null);
     try {
       await notificationsApi.retry(retryTarget.id);
       setRetryTarget(null);
-      setToast({ tone: 'success', message: 'Pengiriman diulang.' });
+      setToast('Pengiriman diulang.');
       await load();
     } catch (err) {
-      setToast({ tone: 'error', message: err?.message || 'Gagal mengulang pengiriman.' });
+      setRetryTarget(null);
+      setRetryError(staffError(err, 'Pengiriman belum dapat diulang.'));
     } finally {
       setRetryingId(null);
     }
   }
 
+  function retryImpact(row) {
+    const letter = row.registrationNo ? `, surat ${row.registrationNo}` : '';
+    return `${channelLabel(row.channel)} untuk ${deliveryEventLabel(row.eventType)} kepada ${recipientPrimary(row)}${letter} akan dikirim ulang sekarang.`;
+  }
+
   if (!canManage) {
     return (
-      <div className="ops-page">
+      <div className="ops-page delivery-page">
         <ErrorStateCard
           title="Akses ditolak"
           description="Hanya Super Admin yang dapat membuka log pengiriman notifikasi."
+          recovery="Kembali ke dashboard untuk melanjutkan pekerjaan staf."
           actionLabel="Kembali"
           onRetry={() => navigate('/dashboard')}
         />
@@ -140,67 +174,91 @@ export default function NotificationDeliveryPage() {
   }
 
   return (
-    <div className="ops-page">
-      <div className="ops-back-row">
-        <button type="button" className="ops-back-pill" onClick={() => navigate('/sla-email')}>
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke SLA dan template email
-        </button>
-        <span className="ops-access-pill">Super Admin</span>
-      </div>
-
-      <div className="ops-header-row">
-        <div className="ops-title-block">
-          <h1 className="ops-title">Log pengiriman notifikasi</h1>
-          <p className="ops-subtitle">
-            Riwayat kanal Email dan Microsoft Teams. Setiap baris gagal dapat diulang hingga{' '}
-            {MAX_DELIVERY_ATTEMPTS} percobaan otomatis, lalu Super Admin dapat mencoba lagi.
-          </p>
-          <p className="ops-access-pill ops-only-mobile">Super Admin</p>
-        </div>
-        <div className="ops-header-actions">
-          <button type="button" className="ops-btn-outline" onClick={load} disabled={loading}>
+    <div className="ops-page delivery-page">
+      <PageHeader
+        backTo="/sla-email"
+        backLabel="Kembali ke SLA dan Template Email"
+        title="Log Pengiriman Notifikasi"
+        subtitle={`Riwayat kanal Email dan Microsoft Teams. Setiap baris gagal dapat diulang hingga ${MAX_DELIVERY_ATTEMPTS} percobaan otomatis, lalu Super Admin dapat mencoba lagi.`}
+        accessLabel="Super Admin"
+        actions={
+          <Button
+            variant="secondary"
+            onClick={load}
+            disabled={loading}
+            loading={loading}
+            pendingLabel="Memuat ulang"
+          >
             <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" /> Muat ulang
-          </button>
-        </div>
-      </div>
+          </Button>
+        }
+      />
+      <section className="delivery-kpi-grid" aria-label="Ringkasan log pengiriman">
+        <KpiCard
+          variant="highlight"
+          eyebrow="Semua Pengiriman"
+          value={`${counts.all} baris`}
+          caption="Email dan Microsoft Teams"
+        />
+        <KpiCard
+          eyebrow="Terkirim"
+          value={`${counts.sent} baris`}
+          caption="Kanal berhasil menerima pesan"
+        />
+        <KpiCard
+          className={counts.pending > 0 ? 'delivery-kpi-pending' : ''}
+          eyebrow="Menunggu"
+          value={`${counts.pending} baris`}
+          caption="Masih dalam antrean kirim"
+        />
+        <KpiCard
+          className={counts.failed > 0 ? 'delivery-kpi-failed' : ''}
+          eyebrow="Gagal"
+          value={`${counts.failed} baris`}
+          caption="Dapat diulang oleh Super Admin"
+        />
+      </section>
+      <p className="delivery-live-count" role="status" aria-atomic="true">
+        {filtered.length} pengiriman cocok dari {counts.all} baris log.
+      </p>
 
-      {toast ? (
-        <div
-          className={`ops-toast ${toast.tone === 'error' ? 'is-error' : ''}`}
-          role="status"
-          aria-live="polite"
+      {retryError ? (
+        <InlineAlert
+          tone="error"
+          title="Pengiriman belum diulang"
+          recovery="Status baris tetap seperti semula. Coba lagi jika kanal sudah siap."
+          actionLabel="Tutup pesan"
+          onAction={() => setRetryError(null)}
         >
-          {toast.tone === 'error' ? (
-            <AlertTriangle size={16} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <CheckCircle2 size={16} strokeWidth={1.5} aria-hidden="true" />
-          )}
-          <span>{toast.message}</span>
-        </div>
+          {retryError}
+        </InlineAlert>
       ) : null}
 
-      <div className="ops-chip-row">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            className={`ops-chip ${filter === value ? 'is-active' : ''}`}
-            onClick={() => setFilter(value)}
-          >
-            {label} ({counts[value]})
-          </button>
-        ))}
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nomor surat, penerima, atau kejadian..."
+        searchLabel="Cari log pengiriman"
+        tabs={FILTERS.map((item) => ({
+          id: item.id,
+          label: `${item.label} (${counts[item.id]})`,
+          tone: item.id === 'failed' ? 'overdue' : undefined,
+        }))}
+        activeTab={filter}
+        onTabChange={setFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
           title="Memuat log pengiriman"
           description="Mengambil riwayat Email dan Microsoft Teams dari server."
+          progress={44}
         />
       ) : error ? (
         <ErrorStateCard
           title="Gagal memuat log"
           description={error}
+          recovery="Periksa koneksi, lalu muat ulang log pengiriman."
           actionLabel="Coba lagi"
           onRetry={load}
         />
@@ -214,92 +272,114 @@ export default function NotificationDeliveryPage() {
           }
           recovery={
             filter === 'all'
-              ? 'Muat ulang jika pengiriman baru saja dikirim dari SLA dan template email.'
-              : 'Pilih Semua untuk menampilkan seluruh log pengiriman.'
+              ? 'Buka SLA dan template email jika Anda perlu mengirim uji atau memeriksa template.'
+              : 'Tampilkan semua baris untuk melihat log pengiriman lengkap.'
           }
-          actionLabel={filter === 'all' ? undefined : 'Tampilkan semua'}
-          onReset={filter === 'all' ? undefined : () => setFilter('all')}
+          actionLabel={filter === 'all' ? 'Ke SLA dan template email' : 'Tampilkan semua'}
+          onReset={filter === 'all' ? () => navigate('/sla-email') : () => setFilter('all')}
         />
       ) : (
         <div className="ops-table-card">
           <div className="ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>Waktu</th>
-                  <th>Kanal</th>
-                  <th>Kejadian</th>
-                  <th>Penerima</th>
-                  <th>Status</th>
-                  <th>Percobaan</th>
-                  <th>Detail</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const retryAt = nextRetryAt(row);
-                  return (
-                    <tr key={row.id}>
-                      <td>
-                        <div className="ops-strong">{whenLabel(row.createdAt)}</div>
-                        {row.registrationNo ? (
-                          <div className="ops-subline">{row.registrationNo}</div>
-                        ) : null}
-                      </td>
-                      <td>{channelLabel(row.channel)}</td>
-                      <td>
-                        <div className="ops-strong">{deliveryEventLabel(row.eventType)}</div>
-                      </td>
-                      <td>
-                        <div>{recipientPrimary(row)}</div>
-                        {row.recipientEmail && row.recipientRole ? (
-                          <div className="ops-subline">{roleLabel(row.recipientRole)}</div>
-                        ) : null}
-                      </td>
-                      <td>
-                        <span className={`ops-pill ${statusClass(row.status)}`}>
-                          {statusLabel(row.status)}
-                        </span>
-                      </td>
-                      <td>
-                        {row.retryCount}/{MAX_DELIVERY_ATTEMPTS}
-                        {retryAt ? (
-                          <div className="ops-subline">Ulang berikutnya {whenLabel(retryAt)}</div>
-                        ) : null}
-                      </td>
-                      <td>
-                        {row.lastError ? (
-                          <div className="ops-subline is-danger">{row.lastError}</div>
-                        ) : row.sentAt ? (
-                          <div className="ops-subline">Terkirim {whenLabel(row.sentAt)}</div>
-                        ) : (
-                          <div className="ops-subline">Tidak ada</div>
-                        )}
-                      </td>
-                      <td>
-                        {row.status === 'FAILED' ? (
-                          <button
-                            type="button"
-                            className="ops-btn-outline"
-                            disabled={Boolean(retryingId)}
-                            onClick={() => setRetryTarget(row)}
-                          >
-                            {retryingId === row.id ? 'Mengulang' : 'Coba lagi'}
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <DenseDataTable
+              columns={[
+                {
+                  key: 'when',
+                  header: 'Waktu',
+                  render: (row) => (
+                    <TableCell
+                      primary={whenLabel(row.createdAt)}
+                      caption={row.registrationNo}
+                    />
+                  ),
+                },
+                {
+                  key: 'channel',
+                  header: 'Kanal',
+                  render: (row) => channelLabel(row.channel),
+                },
+                {
+                  key: 'event',
+                  header: 'Kejadian',
+                  render: (row) => deliveryEventLabel(row.eventType),
+                },
+                {
+                  key: 'recipient',
+                  header: 'Penerima',
+                  render: (row) => (
+                    <TableCell
+                      primary={recipientPrimary(row)}
+                      caption={
+                        row.recipientEmail && row.recipientRole
+                          ? roleLabel(row.recipientRole)
+                          : null
+                      }
+                    />
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  render: (row) => (
+                    <StatusPill tone={statusTone(row.status)}>
+                      {statusLabel(row.status)}
+                    </StatusPill>
+                  ),
+                },
+                {
+                  key: 'retry',
+                  header: 'Percobaan',
+                  render: (row) => {
+                    const retryAt = nextRetryAt(row);
+                    return (
+                      <TableCell
+                        primary={`${row.retryCount}/${MAX_DELIVERY_ATTEMPTS}`}
+                        caption={
+                          retryAt ? `Ulang berikutnya ${whenLabel(retryAt)}` : null
+                        }
+                      />
+                    );
+                  },
+                },
+                {
+                  key: 'detail',
+                  header: 'Detail',
+                  render: (row) =>
+                    row.lastError
+                      ? row.lastError
+                      : row.sentAt
+                        ? `Terkirim ${whenLabel(row.sentAt)}`
+                        : 'Tidak ada',
+                },
+                {
+                  key: 'action',
+                  header: 'Aksi',
+                  render: (row) =>
+                    row.status === 'FAILED' ? (
+                      <div className="ui-table-actions">
+                        <Button
+                          variant="secondary"
+                          disabled={retryingId === row.id}
+                          loading={retryingId === row.id}
+                          pendingLabel="Mengulang"
+                          onClick={() => setRetryTarget(row)}
+                        >
+                          Coba lagi
+                        </Button>
+                      </div>
+                    ) : null,
+                },
+              ]}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              summary={`Menampilkan ${filtered.length} dari ${counts.all} pengiriman`}
+            />
           </div>
           <div className="ops-mobile-cards">
             {filtered.map((row) => (
               <article key={row.id} className="ops-mobile-card">
                 <div className="ops-strong">{channelLabel(row.channel)}</div>
-                <p className={`ops-pill ${statusClass(row.status)}`}>{statusLabel(row.status)}</p>
+                <StatusPill tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusPill>
                 <p className="ops-subline">{whenLabel(row.createdAt)}</p>
                 {row.registrationNo ? <p className="ops-subline">{row.registrationNo}</p> : null}
                 <p className="ops-subline">
@@ -314,14 +394,15 @@ export default function NotificationDeliveryPage() {
                   <p className="ops-subline">Terkirim {whenLabel(row.sentAt)}</p>
                 ) : null}
                 {row.status === 'FAILED' ? (
-                  <button
-                    type="button"
-                    className="ops-btn-outline"
-                    disabled={Boolean(retryingId)}
+                  <Button
+                    variant="secondary"
+                    disabled={retryingId === row.id}
+                    loading={retryingId === row.id}
+                    pendingLabel="Mengulang"
                     onClick={() => setRetryTarget(row)}
                   >
                     Coba lagi
-                  </button>
+                  </Button>
                 ) : null}
               </article>
             ))}
@@ -336,33 +417,23 @@ export default function NotificationDeliveryPage() {
         </Link>.
       </p>
 
-      {retryTarget ? (
-        <Modal
-          title="Ulangi pengiriman?"
-          subtitle={`${channelLabel(retryTarget.channel)} untuk ${deliveryEventLabel(retryTarget.eventType)} akan dikirim ulang sekarang.`}
-          eyebrow="Log pengiriman"
-          size="narrow"
-          onClose={() => (retryingId ? null : setRetryTarget(null))}
-        >
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="modal-btn-secondary"
-              disabled={Boolean(retryingId)}
-              onClick={() => setRetryTarget(null)}
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              className="modal-btn-primary"
-              disabled={Boolean(retryingId)}
-              onClick={confirmRetry}
-            >
-              {retryingId ? 'Mengulang' : 'Ulangi pengiriman'}
-            </button>
-          </div>
-        </Modal>
+      <ConfirmDialog
+        open={Boolean(retryTarget)}
+        title="Ulangi pengiriman?"
+        impact={retryTarget ? retryImpact(retryTarget) : ''}
+        confirmLabel="Ulangi pengiriman"
+        tone="primary"
+        busy={Boolean(retryingId)}
+        onCancel={() => {
+          if (!retryingId) setRetryTarget(null);
+        }}
+        onConfirm={confirmRetry}
+      />
+
+      {toast ? (
+        <div className="ui-toast" role="status">
+          {toast}
+        </div>
       ) : null}
     </div>
   );
