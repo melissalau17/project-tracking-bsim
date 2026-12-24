@@ -56,13 +56,13 @@ for (const viewport of viewports) {
 
             await expect(
                 page.getByRole('heading', {
-                    name: 'Antrean unit CAG / CRG',
+                    name: 'Unit CAG / CRG: Terima Surat & Disposisi PIC',
                     exact: true
                 })
             ).toBeVisible();
 
             await expect(
-                page.getByRole('button', { name: /PIC ditunjuk/ })
+                page.getByRole('tab', { name: /T4: Tunjuk PIC/ })
             ).toBeVisible();
 
             await expect(

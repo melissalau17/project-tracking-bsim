@@ -119,13 +119,13 @@ test.describe('Tablet responsiveness', () => {
 
         await expect(
             page.getByRole('heading', {
-                name: 'Antrean unit CAG / CRG',
+                name: 'Unit CAG / CRG: Terima Surat & Disposisi PIC',
                 exact: true
             })
         ).toBeVisible();
 
-        await page.getByRole('button', {
-            name: /PIC ditunjuk/
+        await page.getByRole('tab', {
+            name: /T4: Tunjuk PIC/
         }).click();
 
         await checkResponsiveness(page);

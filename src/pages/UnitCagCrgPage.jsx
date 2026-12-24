@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -14,7 +13,10 @@ import Button from "../components/Button";
 import Form from "../components/Form";
 import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
 import "../styles/ops-pages.css";
 import "../styles/unit-cag-crg.css";
@@ -151,13 +153,6 @@ export default function UnitCagCrgPage() {
     return sameUnit.length ? sameUnit : picCandidates;
   }, [assignTarget, picCandidates]);
 
-  function slaTone(row) {
-    if (row.slaStatus === "overdue") return "overdue";
-    if (row.slaStatus === "warning") return "warning";
-    if (row.slaStatus === "done") return "done";
-    return "neutral";
-  }
-
   function rowActions(row) {
     const busy = savingId === row.id;
     return (
@@ -177,7 +172,7 @@ export default function UnitCagCrgPage() {
           </Button>
         ) : (
           <Button variant="primary" onClick={() => navigate("/asesmen")}>
-            Buka asesmen
+            Lanjut T5
           </Button>
         )}
         <Button
@@ -190,29 +185,73 @@ export default function UnitCagCrgPage() {
     );
   }
 
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "Surat & Pemohon",
+      render: (row) => (
+        <TableCell
+          primary={`${row.applicantLetterNo || row.displayNo} | ${row.applicantName}`}
+          caption={`${row.displayNo} · masuk ${formatDate(row.receivedDate)}`}
+        />
+      ),
+    },
+    {
+      key: "unit",
+      header: "Unit & Nominal",
+      render: (row) => (
+        <TableCell
+          primary={`${row.unitCode || "—"} (${formatRupiah(row.requestedAmount)})`}
+          caption={row.subject}
+        />
+      ),
+    },
+    {
+      key: "informed",
+      header: "Asmen & Manager Terinfo",
+      render: (row) => (
+        <TableCell
+          primary={
+            row.stage === 3
+              ? `Manager & Asmen ${row.unitCode || "unit"} terinfo`
+              : row.picName
+                ? `PIC: ${row.picName} · Manager ${row.unitCode || "unit"} terinfo`
+                : "PIC belum tercatat"
+          }
+        />
+      ),
+    },
+    {
+      key: "status",
+      header: "Status Tahap",
+      render: (row) => (
+        <TableCell
+          primary={
+            <StatusPill tone={row.stage === 4 ? "done" : "warning"}>
+              {row.stage === 3
+                ? `T3 Diterima · ${formatDate(row.stageEnteredAt)}`
+                : `T4 PIC Ditunjuk · ${formatDate(row.stageEnteredAt)}`}
+            </StatusPill>
+          }
+          caption={row.slaBadge || row.slaDetail}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => (
+        <div className="unit-actions ui-table-actions">{rowActions(row)}</div>
+      ),
+    },
+  ];
+
   return (
     <div className="ops-page unit-cag-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </button>
-        <span className="ops-access-pill">Asmen unit, tahap 3–4</span>
-      </div>
-
-      <div className="ops-header-row">
-        <div className="ops-title-block">
-          <h1 className="ops-title">Antrean unit CAG / CRG</h1>
-          <p className="ops-subtitle">
-            Terima disposisi, lalu tunjuk PIC asesmen untuk setiap berkas.
-          </p>
-          <p className="ops-access-pill ops-only-mobile">Asmen unit, tahap 3–4</p>
-        </div>
-        <div className="ops-header-actions">
+      <PageHeader
+        title="Unit CAG / CRG: Terima Surat & Disposisi PIC"
+        accessLabel="Asmen & Manager Unit CAG/CRG (Tahap 3-4)"
+        actions={
           <Button
             variant="primary"
             disabled={!canAssign || waitingCount === 0 || loading}
@@ -223,12 +262,10 @@ export default function UnitCagCrgPage() {
                 : "Tampilkan surat yang menunggu penunjukan PIC"
             }
           >
-            {waitingCount > 0
-              ? `Tunjuk PIC (${waitingCount} menunggu)`
-              : "Tunjuk PIC"}
+            Simpan & Tugaskan PIC
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {actionError && !assignTarget ? (
         <InlineAlert
@@ -240,62 +277,30 @@ export default function UnitCagCrgPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="ops-search-box">
-          <label className="unit-search-label" htmlFor="unit-search">
-            Cari surat
-          </label>
-          <Search
-            size={16}
-            className="ops-search-icon"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            id="unit-search"
-            type="search"
-            className="ops-search-input"
-            placeholder="Cari nomor atau pemohon"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
-        <div className="ops-chip-row" role="group" aria-label="Filter antrean unit">
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "all"}
-            onClick={() => setChipFilter("all")}
-          >
-            Semua ({unitRows.length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T3" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "T3"}
-            onClick={() => setChipFilter("T3")}
-          >
-            Terima unit ({unitRows.filter((r) => r.stage === 3).length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T4" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "T4"}
-            onClick={() => setChipFilter("T4")}
-          >
-            PIC ditunjuk ({unitRows.filter((r) => r.stage === 4).length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "overdue"}
-            onClick={() => setChipFilter("overdue")}
-          >
-            SLA overdue ({unitRows.filter((r) => r.slaStatus === "overdue").length})
-          </button>
-        </div>
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nomor surat, pemohon, unit CAG/CRG, atau nama PIC..."
+        searchLabel="Cari nomor surat, pemohon, unit CAG/CRG, atau nama PIC"
+        tabs={[
+          { id: "all", label: `Semua (${unitRows.length})` },
+          {
+            id: "T3",
+            label: `T3: Terima Unit (${unitRows.filter((r) => r.stage === 3).length})`,
+          },
+          {
+            id: "T4",
+            label: `T4: Tunjuk PIC (${unitRows.filter((r) => r.stage === 4).length})`,
+          },
+          {
+            id: "overdue",
+            label: `SLA Overdue (${unitRows.filter((r) => r.slaStatus === "overdue").length})`,
+            tone: "overdue",
+          },
+        ]}
+        activeTab={chipFilter}
+        onTabChange={setChipFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
@@ -344,71 +349,13 @@ export default function UnitCagCrgPage() {
         />
       ) : (
         <>
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>Surat dan pemohon</th>
-                  <th>Unit dan nominal</th>
-                  <th>Asmen dan manager</th>
-                  <th>Status tahap</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <div className="ops-code">{row.displayNo}</div>
-                      <div
-                        className="ops-strong unit-ellipsis"
-                        title={row.applicantName}
-                      >
-                        {row.applicantName}
-                      </div>
-                      <div className="ops-subline">
-                        Surat asal {row.applicantLetterNo || "—"} · masuk{" "}
-                        {formatDate(row.receivedDate)}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="ops-strong">
-                        {row.unitCode || "—"} · {formatRupiah(row.requestedAmount)}
-                      </div>
-                      <div className="ops-subline unit-ellipsis" title={row.subject}>
-                        {row.subject}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="ops-subline">
-                        {row.stage === 3
-                          ? `Manager dan asmen ${row.unitCode || "unit"} terinfo`
-                          : row.picName
-                            ? `PIC ${row.picName} · manager ${row.unitCode} terinfo`
-                            : "PIC belum tercatat"}
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge tone={row.stage === 4 ? "done" : "warning"}>
-                        {row.stage === 3
-                          ? `Terima unit · ${formatDate(row.stageEnteredAt)}`
-                          : `PIC ditunjuk · ${formatDate(row.stageEnteredAt)}`}
-                      </StatusBadge>
-                      <div className="ops-subline">
-                        <StatusBadge tone={slaTone(row)}>
-                          {row.slaBadge || row.slaDetail}
-                        </StatusBadge>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="ops-actions-cell ui-table-actions">
-                        {rowActions(row)}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="ops-table-wrap">
+            <DenseDataTable
+              columns={tableColumns}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              summary={`Menampilkan ${filtered.length} dari ${unitRows.length} surat unit`}
+            />
           </div>
 
           <div className="ops-mobile-cards">
@@ -422,9 +369,9 @@ export default function UnitCagCrgPage() {
                     </div>
                     <div className="ops-strong">{row.applicantName}</div>
                   </div>
-                  <StatusBadge tone={row.stage === 4 ? "done" : "warning"}>
-                    {row.stage === 3 ? "Terima unit" : "PIC ditunjuk"}
-                  </StatusBadge>
+                  <StatusPill tone={row.stage === 4 ? "done" : "warning"}>
+                    {row.stage === 3 ? "T3 Diterima" : "T4 PIC Ditunjuk"}
+                  </StatusPill>
                 </div>
                 <div className="ops-mobile-meta">
                   <span>
