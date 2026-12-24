@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -15,9 +14,11 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
-import "../styles/ops-pages.css";
 import "../styles/asesmen-review.css";
 
 const DECISION_OPTIONS = [
@@ -73,41 +74,53 @@ function asesmenStateOf(row) {
   if (row.recordStatus === "REJECTED") {
     return {
       key: "rejected",
-      label: "Ditolak, arsip",
-      sub: "SLA berhenti",
-      tone: "overdue",
+      label: "Ditolak (Arsip)",
+      sub: "Alasan wajib tercatat",
+      tone: "red",
     };
   }
   if (row.stage === 4) {
     return {
       key: "t4",
-      label: "Menunggu terima tugas",
+      label: "T4: Terima Tugas",
       sub: "PIC menerima penugasan tanpa skor",
-      tone: "warning",
+      tone: "amber",
     };
   }
   if (row.stage === 5) {
     return {
       key: "t5",
-      label: "Asesmen PIC",
+      label: "T5: Asesmen PIC",
       sub: "Skor 0 sampai 100 dikirim ke asmen",
-      tone: "warning",
+      tone: "amber",
     };
   }
   if (row.riskReviewStatus === "PASSED") {
     return {
       key: "passed",
-      label: "Risiko lolos, siap direksi",
+      label: "T6: Pasca Risiko DBG",
       sub: "Asmen dapat meneruskan ke tahap 8",
-      tone: "done",
+      tone: "teal",
     };
   }
   return {
     key: "t6",
-    label: "Review asmen",
+    label: "T6: Review Asmen Unit",
     sub: "Setujui, kembalikan, atau tolak hasil asesmen",
-    tone: "warning",
+    tone: "mint",
   };
+}
+
+function slaTone(row) {
+  if (row.recordStatus === "REJECTED" || row.slaStatus === "overdue") return "overdue";
+  if (row.slaStatus === "warning") return "warning";
+  if (row.slaStatus === "done") return "done";
+  return "neutral";
+}
+
+function slaLabel(row) {
+  if (row.recordStatus === "REJECTED") return "Ditolak, SLA berhenti";
+  return row.slaBadge;
 }
 
 export default function AsesmenReviewPage() {
@@ -507,7 +520,13 @@ export default function AsesmenReviewPage() {
     const busy = busyId === row.id;
     const rowKind = actionKind(row);
     return (
-      <div className={stacked ? "ops-mobile-actions" : "ops-actions-cell"}>
+      <div className={stacked ? "asesmen-mobile-actions" : "asesmen-actions"}>
+        <Button
+          variant="secondary"
+          onClick={() => navigate(`/pengajuan/${row.slug}`)}
+        >
+          Detail
+        </Button>
         {rowKind === "reopen" ? (
           <Button
             variant="secondary"
@@ -521,7 +540,7 @@ export default function AsesmenReviewPage() {
             }
             onClick={() => setReopenTarget(row)}
           >
-            Buka kembali
+            Reopen T4
           </Button>
         ) : (
           <Button
@@ -537,46 +556,90 @@ export default function AsesmenReviewPage() {
             {rowKind === "accept"
               ? "Terima tugas"
               : rowKind === "score"
-                ? "Input hasil"
+                ? "Input Hasil"
                 : rowKind === "forward"
-                  ? "Teruskan ke direksi"
+                  ? "Lanjut T8-9"
                   : "Review asesmen"}
           </Button>
         )}
-        <Button
-          variant="secondary"
-          onClick={() => navigate(`/pengajuan/${row.slug}`)}
-        >
-          Detail
-        </Button>
       </div>
     );
   }
 
-  return (
-    <div className="ops-page asesmen-review-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </button>
-        <span className="ops-access-pill">PIC asesmen dan asmen unit, tahap 4–6</span>
-      </div>
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "No. Surat / Penyaluran",
+      render: (row) => (
+        <TableCell
+          primary={
+            <span className="asesmen-id-pill ui-tabular">{row.displayNo}</span>
+          }
+          caption={
+            row.disbursementNo
+              ? row.disbursementNo
+              : row.applicantLetterNo
+                ? `Asal: ${row.applicantLetterNo}`
+                : "Belum ada No. Penyaluran"
+          }
+        />
+      ),
+    },
+    {
+      key: "applicant",
+      header: "Pemohon & Unit",
+      render: (row) => (
+        <TableCell
+          primary={
+            <span className="asesmen-ellipsis" title={row.applicantName}>
+              {row.applicantName}
+            </span>
+          }
+          caption={`Unit ${row.unitCode || "—"} · ${formatRupiah(row.requestedAmount)}`}
+        />
+      ),
+    },
+    {
+      key: "stage",
+      header: "Tahap & PIC",
+      render: (row) => {
+        const state = asesmenStateOf(row);
+        return (
+          <TableCell
+            primary={<StatusPill tone={state.tone}>{state.label}</StatusPill>}
+            caption={row.picName ? `PIC: ${row.picName}` : "PIC belum tercatat"}
+          />
+        );
+      },
+    },
+    {
+      key: "sla",
+      header: "Hasil & SLA (WIB)",
+      render: (row) => (
+        <TableCell
+          primary={
+            <span className={`asesmen-sla is-${slaTone(row)}`}>{slaLabel(row)}</span>
+          }
+          caption={row.slaDetail}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => renderActions(row, false),
+    },
+  ];
 
-      <div className="ops-title-block">
-        <h1 className="ops-title">Antrean asesmen dan review</h1>
-        <p className="ops-subtitle">
-          PIC menerima tugas, mengirim skor, lalu asmen unit menyetujui atau
-          mengembalikan berkas.
-        </p>
-        <p className="ops-access-pill ops-only-mobile">
-          PIC asesmen dan asmen unit, tahap 4–6
-        </p>
-      </div>
+  return (
+    <main className="asesmen-review-page">
+      <PageHeader
+        backTo="/dashboard"
+        backLabel="Kembali ke Dashboard Penyaluran"
+        title="Asesmen PIC (Tahap 5) & Review Asmen (Tahap 6)"
+        subtitle="Antrean asesmen PIC (input skor) dan review Asmen Unit."
+        accessLabel="PIC (T5) & Asmen Unit (T6)"
+      />
 
       {actionError ? (
         <InlineAlert
@@ -588,79 +651,52 @@ export default function AsesmenReviewPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="ops-search-box">
-          <Search
-            size={16}
-            className="ops-search-icon"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className="ops-search-input"
-            placeholder="Cari nomor atau pemohon"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Cari berkas asesmen"
-          />
-        </div>
-
-        <div className="ops-chip-row">
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("all")}
-          >
-            Semua ({rows.length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T4" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("T4")}
-          >
-            Terima tugas ({rows.filter((r) => r.stage === 4 && r.recordStatus === "ACTIVE").length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T5" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("T5")}
-          >
-            Asesmen PIC ({rows.filter((r) => r.stage === 5 && r.recordStatus === "ACTIVE").length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T6" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("T6")}
-          >
-            Review asmen ({rows.filter((r) => r.stage === 6 && r.recordStatus === "ACTIVE").length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "rejected" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("rejected")}
-          >
-            Ditolak ({rows.filter((r) => r.recordStatus === "REJECTED").length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("overdue")}
-          >
-            SLA overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
-          </button>
-        </div>
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nomor surat, No. Penyaluran, atau pemohon..."
+        searchLabel="Cari nomor surat, nomor penyaluran, atau pemohon"
+        tabs={[
+          { id: "all", label: `Semua (${rows.length})` },
+          {
+            id: "T4",
+            label: `T4: Terima Tugas (${rows.filter((r) => r.stage === 4 && r.recordStatus === "ACTIVE").length})`,
+          },
+          {
+            id: "T5",
+            label: `T5: Asesmen PIC (${rows.filter((r) => r.stage === 5 && r.recordStatus === "ACTIVE").length})`,
+          },
+          {
+            id: "T6",
+            label: `T6: Review Asmen (${rows.filter((r) => r.stage === 6 && r.recordStatus === "ACTIVE").length})`,
+          },
+          {
+            id: "rejected",
+            label: `Ditolak (${rows.filter((r) => r.recordStatus === "REJECTED").length})`,
+          },
+          {
+            id: "overdue",
+            label: "SLA Overdue",
+            tone: "overdue",
+          },
+        ]}
+        activeTab={chipFilter}
+        onTabChange={setChipFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
           title="Memuat antrean asesmen"
           description="Mengambil surat tahap 4 sampai 6 dari server HCD."
+          progress={44}
         />
       ) : error ? (
         <ErrorStateCard
           title="Antrean asesmen gagal dimuat"
-          description={error}
+          description={staffError(
+            { message: error },
+            "Antrean asesmen belum dapat diambil dari server.",
+          )}
           recovery="Periksa sesi atau koneksi, lalu muat ulang antrean."
           actionLabel="Coba lagi"
           onRetry={refresh}
@@ -696,124 +732,62 @@ export default function AsesmenReviewPage() {
         />
       ) : (
         <>
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>No. surat dan penyaluran</th>
-                  <th>Pemohon dan unit</th>
-                  <th>Tahap dan PIC</th>
-                  <th>Hasil dan SLA</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const state = asesmenStateOf(row);
-                  return (
-                    <tr key={row.id}>
-                      <td>
-                        <div className="ops-code" title={row.displayNo}>
-                          {row.displayNo}
-                        </div>
-                        <div className="ops-subline">
-                          Asal: {row.applicantLetterNo || "—"}
-                          {row.disbursementNo
-                            ? ` · ${row.disbursementNo}`
-                            : ""}
-                        </div>
-                      </td>
-                      <td>
-                        <div
-                          className="ops-strong asesmen-ellipsis"
-                          title={row.applicantName}
-                        >
-                          {row.applicantName}
-                        </div>
-                        <div className="ops-subline">
-                          Unit {row.unitCode || "—"} ·{" "}
-                          {formatRupiah(row.requestedAmount)}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-                        <div className="ops-subline">
-                          {row.picName ? `PIC: ${row.picName}` : "PIC belum tercatat"}
-                        </div>
-                      </td>
-                      <td>
-                        <div
-                          className={`ops-sla${
-                            row.recordStatus === "REJECTED" ||
-                            row.slaStatus === "overdue"
-                              ? " is-overdue"
-                              : row.slaStatus === "warning"
-                                ? " is-warning"
-                                : row.slaStatus === "done"
-                                  ? " is-done"
-                                  : ""
-                          }`}
-                        >
-                          {row.recordStatus === "REJECTED"
-                            ? "Ditolak, SLA berhenti"
-                            : row.slaBadge}
-                        </div>
-                        <div className="ops-subline">{row.slaDetail}</div>
-                      </td>
-                      <td>{renderActions(row, false)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <section
+            className="asesmen-table-card asesmen-only-desktop"
+            aria-label="Tabel antrean asesmen"
+          >
+            <DenseDataTable
+              columns={tableColumns}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              getRowClassName={(row) =>
+                row.recordStatus === "REJECTED" ? "is-rejected" : undefined
+              }
+              summary={`Menampilkan ${filtered.length} dari ${rows.length} berkas`}
+            />
+          </section>
 
-          <div className="ops-mobile-cards">
+          <section
+            className="asesmen-cards asesmen-only-mobile"
+            aria-label="Daftar kartu asesmen"
+          >
             {filtered.map((row) => {
               const state = asesmenStateOf(row);
               return (
-                <div key={row.id} className="ops-mobile-card">
-                  <div className="ops-mobile-top">
+                <article
+                  key={row.id}
+                  className={`asesmen-card${
+                    row.recordStatus === "REJECTED" ? " is-rejected" : ""
+                  }`}
+                >
+                  <div className="asesmen-card-top">
                     <div>
-                      <div className="ops-code" title={row.displayNo}>
+                      <div className="asesmen-id-pill ui-tabular" title={row.displayNo}>
                         {row.displayNo}
                       </div>
                       <div
-                        className="ops-strong asesmen-ellipsis"
+                        className="asesmen-card-title asesmen-ellipsis"
                         title={row.applicantName}
                       >
                         {row.applicantName}
                       </div>
                     </div>
-                    <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
+                    <StatusPill tone={state.tone}>{state.label}</StatusPill>
                   </div>
-                  <div className="ops-mobile-meta">
+                  <div className="asesmen-card-meta">
                     <span>
                       Unit {row.unitCode || "—"} ·{" "}
                       {formatRupiah(row.requestedAmount)}
                     </span>
-                    <span
-                      className={`ops-sla${
-                        row.recordStatus === "REJECTED" ||
-                        row.slaStatus === "overdue"
-                          ? " is-overdue"
-                          : row.slaStatus === "warning"
-                            ? " is-warning"
-                            : row.slaStatus === "done"
-                              ? " is-done"
-                              : ""
-                      }`}
-                    >
-                      {row.recordStatus === "REJECTED"
-                        ? "Ditolak, SLA berhenti"
-                        : row.slaBadge}
+                    <span className={`asesmen-sla is-${slaTone(row)}`}>
+                      {slaLabel(row)}
                     </span>
                   </div>
                   {renderActions(row, true)}
-                </div>
+                </article>
               );
             })}
-          </div>
+          </section>
         </>
       )}
 
@@ -1232,6 +1206,6 @@ export default function AsesmenReviewPage() {
           {toast}
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }

@@ -1,8 +1,90 @@
-.asesmen-review-page .asesmen-ellipsis {
+.asesmen-review-page {
+  padding: 16px;
+  max-width: var(--artboard-desktop, 1440px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.asesmen-review-page .ui-filter-bar {
+  width: 100%;
+}
+
+.asesmen-review-page .ui-filter-search {
+  flex: 1 1 280px;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.asesmen-review-page .ui-filter-tabs {
+  flex: 1 1 auto;
+  margin-left: auto;
+}
+
+.asesmen-review-page .ui-status-pill,
+.asesmen-review-page .ui-filter-tab {
+  white-space: nowrap;
+}
+
+.asesmen-id-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill, 999px);
+  background-color: var(--color-mint, #e6f4f1);
+  color: var(--color-brand, #006b63);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.asesmen-ellipsis {
+  display: inline-block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 240px;
+}
+
+.asesmen-sla {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.asesmen-sla.is-overdue {
+  color: var(--color-danger, #dc2626);
+}
+
+.asesmen-sla.is-warning {
+  color: var(--color-amber, #d97706);
+}
+
+.asesmen-sla.is-done,
+.asesmen-sla.is-neutral {
+  color: var(--color-brand, #006b63);
+}
+
+.asesmen-actions,
+.asesmen-mobile-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.asesmen-review-page .ui-dense-table th:nth-child(5),
+.asesmen-review-page .ui-dense-table td:nth-child(5) {
+  width: 220px;
+  white-space: nowrap;
+}
+
+.asesmen-review-page .ui-btn-primary,
+.asesmen-review-page .ui-btn-secondary,
+.asesmen-review-page .ui-btn-danger {
+  min-height: 36px;
 }
 
 .asesmen-required-legend,
@@ -13,15 +95,77 @@
   color: var(--color-text-muted);
 }
 
-.asesmen-review-page .ops-actions-cell,
-.asesmen-review-page .ops-mobile-actions {
+.asesmen-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asesmen-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.asesmen-card.is-rejected {
+  background-color: var(--color-danger-bg, #fef2f2);
+  border-color: var(--color-danger, #dc2626);
+}
+
+.asesmen-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.asesmen-review-page .ui-btn-primary,
-.asesmen-review-page .ui-btn-secondary,
-.asesmen-review-page .ui-btn-danger {
-  min-height: 36px;
+.asesmen-card-title {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+
+.asesmen-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.asesmen-only-desktop {
+  display: none;
+}
+
+.asesmen-only-mobile {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .asesmen-review-page {
+    padding: 24px 24px 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .asesmen-review-page {
+    padding: 24px 32px 32px;
+  }
+
+  .asesmen-only-desktop {
+    display: block;
+  }
+
+  .asesmen-only-mobile {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -30,7 +174,11 @@
   .asesmen-review-page .ui-btn-danger,
   .asesmen-review-page .placeholder-select-trigger,
   .asesmen-review-page .ui-input,
-  .asesmen-review-page .ui-textarea {
+  .asesmen-review-page .ui-textarea,
+  .asesmen-review-page .ui-page-header-back,
+  .asesmen-review-page .ui-filter-search input,
+  .asesmen-review-page .ui-filter-tab,
+  .asesmen-review-page .ui-state-btn {
     min-height: 44px;
   }
 
@@ -42,7 +190,16 @@
     height: 44px;
   }
 
-  .asesmen-review-page .asesmen-ellipsis {
+  .asesmen-ellipsis {
     max-width: 200px;
+  }
+
+  .asesmen-mobile-actions {
+    justify-content: stretch;
+  }
+
+  .asesmen-mobile-actions .ui-btn-primary,
+  .asesmen-mobile-actions .ui-btn-secondary {
+    flex: 1 1 auto;
   }
 }
