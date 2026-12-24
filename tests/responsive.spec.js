@@ -66,7 +66,8 @@ test.describe('Mobile responsiveness', () => {
         }).click();
 
         await page.getByRole('link', {
-            name: 'Dashboard'
+            name: 'Dashboard',
+            exact: true
         }).click();
 
         await expect(page).toHaveURL(/dashboard/);
@@ -116,12 +117,15 @@ test.describe('Tablet responsiveness', () => {
         await expect(page).toHaveURL(/unit-cag-crg/);
         await checkResponsiveness(page);
 
-        await page.getByRole('button', {
-            name: 'Reset Filter Pencarian'
-        }).click();
+        await expect(
+            page.getByRole('heading', {
+                name: 'Antrean unit CAG / CRG',
+                exact: true
+            })
+        ).toBeVisible();
 
         await page.getByRole('button', {
-            name: /T4: PIC Ditunjuk/
+            name: /PIC ditunjuk/
         }).click();
 
         await checkResponsiveness(page);
@@ -142,7 +146,7 @@ test.describe('Tablet responsiveness', () => {
         await menu.click();
         await page.getByRole('link', {
             name: 'SLA & Template Email'
-        }).click();
+        }).first().click();
 
         await expect(page).toHaveURL(/sla-email/);
         await checkResponsiveness(page);

@@ -29,7 +29,7 @@ test.describe('Dashboard functionality', () => {
         await activateFilter.click();
 
         const resetFilter = page.getByRole('button', {
-            name: 'Tampilkan Semua',
+            name: 'Tampilkan semua',
             exact: true
         });
 

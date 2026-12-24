@@ -16,7 +16,7 @@ test.describe('Functional testing', () => {
         await expect(page).toHaveURL(/catat-surat$/);
 
         await page.getByRole('link', {
-            name: 'Batal & Kembali ke Beranda'
+            name: 'Batal dan kembali ke beranda'
         }).click();
 
         await expect(page).toHaveURL(/dashboard$/);
@@ -34,7 +34,7 @@ test.describe('Functional testing', () => {
         await activate.click();
 
         const clear = page.getByRole('button', {
-            name: 'Tampilkan Semua',
+            name: 'Tampilkan semua',
             exact: true
         });
 

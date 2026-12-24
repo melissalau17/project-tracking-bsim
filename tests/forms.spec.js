@@ -53,7 +53,7 @@ test.describe('Input Surat Masuk form', () => {
         // Mobile-specific cancellation link is visible.
         await expect(
             page.getByRole('link', {
-                name: 'Batal & Kembali ke Beranda'
+                name: 'Batal dan kembali ke beranda'
             })
         ).toBeVisible();
 

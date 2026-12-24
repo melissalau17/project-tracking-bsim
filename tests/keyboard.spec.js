@@ -54,7 +54,7 @@ test.describe('Keyboard accessibility', () => {
 
         await expect(
             page.getByRole('button', {
-                name: 'Tampilkan Semua',
+                name: 'Tampilkan semua',
                 exact: true
             })
         ).toBeVisible();

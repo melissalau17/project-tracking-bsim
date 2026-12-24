@@ -176,10 +176,10 @@ test.describe('Notification frontend integration', () => {
     await mockPortal(page, state);
     await page.goto(`${BASE_URL}/sla-email`);
 
-    await expect(page.getByRole('heading', { name: 'Template Email & Microsoft Teams' })).toBeVisible();
-    await page.getByLabel('Subjek email').fill('Status {{nomor_surat}} {{asing}}');
+    await expect(page.getByRole('heading', { name: '4. Template email dan Microsoft Teams' })).toBeVisible();
+    await page.getByLabel('Subjek').fill('Status {{nomor_surat}} {{asing}}');
     await page
-      .getByLabel('Isi email')
+      .getByLabel('Isi teks biasa')
       .fill('Halo {{nama_pemohon}} {{tidak_dikenal}} <img src=x onerror=alert(1)>');
 
     await expect(page.getByTestId('template-preview-subject')).toHaveText(
@@ -191,16 +191,13 @@ test.describe('Notification frontend integration', () => {
     await expect(page.getByTestId('template-preview-body').locator('img')).toHaveCount(0);
     await expect(
       page.getByText(
-        'Variabel tidak dikenali ({{asing}}, {{tidak_dikenal}}) akan dibiarkan apa adanya.'
+        'Variabel tidak dikenali, {{asing}}, {{tidak_dikenal}}, akan dibiarkan apa adanya.'
       )
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Simpan template' }).click();
-    await expect(
-      page.getByRole('region', { name: 'Template email notifikasi' }).getByText(
-        'Template APPLICATION_SUBMITTED tersimpan.'
-      )
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Simpan template' }).last().click();
+    await expect(page.getByText('Template APPLICATION_SUBMITTED tersimpan.')).toBeVisible();
     expect(state.saved).toEqual({
       subject: 'Status {{nomor_surat}} {{asing}}',
       body: 'Halo {{nama_pemohon}} {{tidak_dikenal}} <img src=x onerror=alert(1)>',
@@ -218,7 +215,7 @@ test.describe('Notification frontend integration', () => {
     await page.getByLabel('Status template').selectOption('NONAKTIF');
     await expect(
       page.getByText(
-        'Template Nonaktif: pengiriman email dilewati. Notifikasi bel staf tetap dibuat.'
+        'Pengiriman email dilewati. Notifikasi bel staf tetap dibuat.'
       )
     ).toBeVisible();
   });
@@ -231,20 +228,14 @@ test.describe('Notification frontend integration', () => {
     await page.goto(`${BASE_URL}/sla-email`);
 
     await page.getByRole('button', { name: 'Kirim uji' }).last().click();
-    await expect(
-      page.getByRole('region', { name: 'Template email notifikasi' }).getByText(
-        'Email uji dikirim ke super.admin@example.test.'
-      )
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Kirim uji' }).last().click();
+    await expect(page.getByText('Email uji dikirim ke super.admin@example.test.')).toBeVisible();
     expect(state.testSendCalls).toBe(1);
 
     state.testSendFail = true;
     await page.getByRole('button', { name: 'Kirim uji' }).last().click();
-    await expect(
-      page.getByRole('region', { name: 'Template email notifikasi' }).getByText(
-        'SMTP tidak dikonfigurasi.'
-      )
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Kirim uji' }).last().click();
+    await expect(page.getByText('SMTP tidak dikonfigurasi.')).toBeVisible();
     expect(state.testSendCalls).toBe(2);
   });
 
@@ -280,7 +271,7 @@ test.describe('Notification frontend integration', () => {
 
     await table.getByRole('button', { name: 'Coba lagi' }).click();
     await expect(page.getByRole('heading', { name: 'Ulangi pengiriman?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Ya, coba lagi' }).click();
+    await page.getByRole('button', { name: 'Ulangi pengiriman' }).click();
 
     await expect(page.getByText('Pengiriman diulang.')).toBeVisible();
     expect(state.retryCalls).toEqual([FAILED_DELIVERY.id]);
