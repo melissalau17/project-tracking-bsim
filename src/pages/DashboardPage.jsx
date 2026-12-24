@@ -739,6 +739,7 @@ export default function DashboardPage() {
         <Modal
           title="Export laporan pengajuan"
           eyebrow="Laporan"
+          tone="primary"
           subtitle="Pilih unit, tahap, status SLA, dan tanggal mulai. Laporan diunduh setelah konfirmasi."
           closeOnBackdrop={false}
           onClose={closeExport}
@@ -870,7 +871,7 @@ export default function DashboardPage() {
                 onClick={closeExport}
                 disabled={isExporting}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="primary"

@@ -951,6 +951,7 @@ export default function SlaEmailPage() {
           title="Tambah hari libur"
           subtitle="Tanggal ini dikecualikan dari perhitungan hari kerja SLA."
           eyebrow="Kalender SLA"
+          tone="primary"
           size="narrow"
           onClose={requestHolidayClose}
           closeOnBackdrop={false}

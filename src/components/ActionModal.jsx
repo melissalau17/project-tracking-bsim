@@ -27,6 +27,7 @@ export default function ActionModal({
 }) {
   const cancelRef = useRef(null);
   const [internalReason, setInternalReason] = useState(defaultReason);
+  const [reasonError, setReasonError] = useState("");
   const reasonValue = reason !== undefined ? reason : internalReason;
   const reasonMissing = reasonRequired && !String(reasonValue || "").trim();
 
@@ -35,11 +36,16 @@ export default function ActionModal({
   function handleReason(event) {
     const next = event.target.value;
     if (reason === undefined) setInternalReason(next);
+    if (reasonError) setReasonError("");
     onReasonChange?.(next);
   }
 
   function handleConfirm() {
-    if (busy || reasonMissing) return;
+    if (busy) return;
+    if (reasonMissing) {
+      setReasonError("Isi alasan koreksi sebelum menyimpan. Alasan ini masuk ke audit log.");
+      return;
+    }
     onConfirm?.(String(reasonValue || "").trim());
   }
 
@@ -58,16 +64,25 @@ export default function ActionModal({
       {summary ? <div className="ui-action-summary">{summary}</div> : null}
       {children}
       {reasonRequired || reason !== undefined || onReasonChange ? (
-        <input
-          type="text"
-          className="ui-action-reason"
-          value={reasonValue}
-          onChange={handleReason}
-          placeholder={reasonPlaceholder}
-          aria-label={reasonPlaceholder}
-          disabled={busy}
-          required={reasonRequired}
-        />
+        <label className="ui-action-reason-field">
+          <span>Alasan koreksi wajib</span>
+          <input
+            type="text"
+            className={`ui-action-reason${reasonError ? " is-invalid" : ""}`}
+            value={reasonValue}
+            onChange={handleReason}
+            placeholder={reasonPlaceholder}
+            disabled={busy}
+            required={reasonRequired}
+            aria-invalid={reasonError ? true : undefined}
+            aria-describedby={reasonError ? "action-modal-reason-error" : undefined}
+          />
+          {reasonError ? (
+            <p className="ui-action-reason-error" id="action-modal-reason-error" role="alert">
+              {reasonError}
+            </p>
+          ) : null}
+        </label>
       ) : null}
       <div className="ui-confirm-actions">
         <button
@@ -83,7 +98,6 @@ export default function ActionModal({
           variant={tone === "destructive" ? "destructive" : "primary"}
           loading={busy}
           pendingLabel="Menyimpan…"
-          disabled={reasonMissing}
           onClick={handleConfirm}
         >
           {confirmLabel}

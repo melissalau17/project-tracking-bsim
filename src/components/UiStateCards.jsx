@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { STAGES } from '../lib/hcd';
+import Modal from './Modal';
 import '../styles/ui-states.css';
 
 export function EmptyStateCard({
@@ -90,77 +91,79 @@ export function QuickStageModalCard({
   const [note, setNote] = useState(initialNote);
   const cancelRef = useRef(null);
 
-  useEffect(() => {
-    if (inline || !onClose) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !busy) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    cancelRef.current?.focus?.({ preventScroll: true });
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inline, onClose, busy]);
-
   function handleSubmit(e) {
     e.preventDefault();
     if (busy) return;
     onSave?.(Number(selectedStage), note);
   }
 
-  const card = (
-    <div className="ui-modal-card is-primary" role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'}>
-      <div className="ui-modal-eyebrow">Ubah tahap berkas {submissionId}</div>
-      <h3 className="ui-modal-heading">Ubah Tahap &amp; Kabari Pemohon</h3>
+  const form = (
+    <form onSubmit={handleSubmit} className="ui-modal-form">
+      <select
+        className="ui-modal-select"
+        value={selectedStage}
+        onChange={(e) => setSelectedStage(e.target.value)}
+        aria-label="Pilih tahap baru"
+        disabled={busy}
+      >
+        <option value="10">Tahap Baru: Tahap 10 Selesai Review DBG ke FSG</option>
+        {STAGES.map((stage) => (
+          <option key={stage.code} value={stage.order}>
+            Tahap {stage.order}: {stage.name} ({stage.roleLabel})
+          </option>
+        ))}
+      </select>
 
-      <form onSubmit={handleSubmit} className="ui-modal-form">
-        <select
-          className="ui-modal-select"
-          value={selectedStage}
-          onChange={(e) => setSelectedStage(e.target.value)}
-          aria-label="Pilih tahap baru"
+      <input
+        type="text"
+        className="ui-modal-input"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Catatan perubahan tahap untuk pemohon dan tim"
+        aria-label="Catatan perubahan tahap"
+        disabled={busy}
+      />
+
+      <div className="ui-modal-actions">
+        <button
+          type="button"
+          className="ui-modal-btn-cancel"
+          ref={cancelRef}
+          onClick={onClose}
           disabled={busy}
         >
-          <option value="10">Tahap Baru: Tahap 10 Selesai Review DBG ke FSG</option>
-          {STAGES.map((stage) => (
-            <option key={stage.code} value={stage.order}>
-              Tahap {stage.order}: {stage.name} ({stage.roleLabel})
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="text"
-          className="ui-modal-input"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan perubahan tahap untuk pemohon dan tim"
-          aria-label="Catatan perubahan tahap"
-          disabled={busy}
-        />
-
-        <div className="ui-modal-actions">
-          <button
-            type="button"
-            className="ui-modal-btn-cancel"
-            ref={cancelRef}
-            onClick={onClose}
-            disabled={busy}
-          >
-            Batal (Esc)
-          </button>
-          <button type="submit" className="ui-modal-btn-save" disabled={busy}>
-            {busy ? 'Menyimpan…' : 'Simpan & Kirim Email Pemohon'}
-          </button>
-        </div>
-      </form>
-    </div>
+          Batal (Esc)
+        </button>
+        <button type="submit" className="ui-modal-btn-save" disabled={busy}>
+          {busy ? 'Menyimpan…' : 'Simpan & Kirim Email Pemohon'}
+        </button>
+      </div>
+    </form>
   );
 
-  if (inline) return card;
+  if (inline) {
+    return (
+      <div className="ui-modal-card is-primary">
+        <div className="ui-modal-eyebrow">Ubah tahap berkas {submissionId}</div>
+        <h3 className="ui-modal-heading">Ubah Tahap &amp; Kabari Pemohon</h3>
+        {form}
+      </div>
+    );
+  }
 
   return (
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      {card}
-    </div>
+    <Modal
+      eyebrow={`Ubah tahap berkas ${submissionId}`}
+      title="Ubah Tahap & Kabari Pemohon"
+      tone="primary"
+      closeOnBackdrop={false}
+      initialFocusRef={cancelRef}
+      onClose={() => {
+        if (!busy) onClose?.();
+      }}
+    >
+      {form}
+    </Modal>
   );
 }
 
@@ -178,21 +181,16 @@ export function EditDbgSuratModal({
     `${initialApplicant} | Nominal: ${initialAmount} (Koreksi dari Rp 40 jt)`
   );
   const [reason, setReason] = useState(initialReason);
+  const [reasonError, setReasonError] = useState('');
   const cancelRef = useRef(null);
-
-  useEffect(() => {
-    if (inline || !onClose) return undefined;
-    function handleKeyDown(e) {
-      if (e.key === 'Escape' && !busy) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    cancelRef.current?.focus?.({ preventScroll: true });
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inline, onClose, busy]);
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (busy || !reason.trim()) return;
+    if (busy) return;
+    if (!reason.trim()) {
+      setReasonError('Isi alasan koreksi sebelum menyimpan. Alasan ini masuk ke audit log.');
+      return;
+    }
     onSave?.({
       applicant: initialApplicant,
       amount: initialAmount,
@@ -200,68 +198,87 @@ export function EditDbgSuratModal({
     });
   }
 
-  const card = (
-    <div
-      className="ui-modal-card is-primary"
-      role={inline ? undefined : 'dialog'}
-      aria-modal={inline ? undefined : 'true'}
-    >
-      <div className="ui-modal-eyebrow">MODAL EDIT SURAT (TIM DBG - TAHAP 2)</div>
-      <h3 className="ui-modal-heading">Edit Data Input Admin ({letterId})</h3>
+  const form = (
+    <form onSubmit={handleSubmit} className="ui-modal-form">
+      <select
+        className="ui-modal-select"
+        value={selectedPreset}
+        onChange={(e) => setSelectedPreset(e.target.value)}
+        aria-label="Pilih ringkasan koreksi"
+        disabled={busy}
+      >
+        <option value={`${initialApplicant} | Nominal: ${initialAmount} (Koreksi dari Rp 40 jt)`}>
+          {initialApplicant} | Nominal: {initialAmount} (Koreksi dari Rp 40 jt)
+        </option>
+        <option value={`${initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)`}>
+          {initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)
+        </option>
+        <option value={`${initialApplicant} | Koreksi Perihal & Alamat Pemohon`}>
+          {initialApplicant} | Koreksi Perihal &amp; Alamat Pemohon
+        </option>
+      </select>
 
-      <form onSubmit={handleSubmit} className="ui-modal-form">
-        <select
-          className="ui-modal-select"
-          value={selectedPreset}
-          onChange={(e) => setSelectedPreset(e.target.value)}
-          aria-label="Pilih ringkasan koreksi"
-          disabled={busy}
-        >
-          <option value={`${initialApplicant} | Nominal: ${initialAmount} (Koreksi dari Rp 40 jt)`}>
-            {initialApplicant} | Nominal: {initialAmount} (Koreksi dari Rp 40 jt)
-          </option>
-          <option value={`${initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)`}>
-            {initialApplicant} | Unit Tujuan: Unit CAG (Charity Group)
-          </option>
-          <option value={`${initialApplicant} | Koreksi Perihal & Alamat Pemohon`}>
-            {initialApplicant} | Koreksi Perihal &amp; Alamat Pemohon
-          </option>
-        </select>
-
+      <label className="ui-action-reason-field">
+        <span>Alasan koreksi wajib</span>
         <input
           type="text"
-          className="ui-modal-input"
+          className={`ui-modal-input${reasonError ? ' is-invalid' : ''}`}
           value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="Alasan Koreksi Wajib (Audit Log): Koreksi nominal sesuai RAB lampiran surat asli."
-          aria-label="Alasan Koreksi Wajib"
+          onChange={(e) => {
+            setReason(e.target.value);
+            if (reasonError) setReasonError('');
+          }}
+          placeholder="Koreksi nominal sesuai RAB lampiran surat asli."
           required
           disabled={busy}
+          aria-invalid={reasonError ? true : undefined}
         />
+        {reasonError ? (
+          <p className="ui-action-reason-error" role="alert">
+            {reasonError}
+          </p>
+        ) : null}
+      </label>
 
-        <div className="ui-modal-actions">
-          <button
-            type="button"
-            className="ui-modal-btn-cancel"
-            ref={cancelRef}
-            onClick={onClose}
-            disabled={busy}
-          >
-            Batal (Esc)
-          </button>
-          <button type="submit" className="ui-modal-btn-save" disabled={busy || !reason.trim()}>
-            {busy ? 'Menyimpan…' : 'Simpan Koreksi & Catat Log'}
-          </button>
-        </div>
-      </form>
-    </div>
+      <div className="ui-modal-actions">
+        <button
+          type="button"
+          className="ui-modal-btn-cancel"
+          ref={cancelRef}
+          onClick={onClose}
+          disabled={busy}
+        >
+          Batal (Esc)
+        </button>
+        <button type="submit" className="ui-modal-btn-save" disabled={busy}>
+          {busy ? 'Menyimpan…' : 'Simpan Koreksi & Catat Log'}
+        </button>
+      </div>
+    </form>
   );
 
-  if (inline) return card;
+  if (inline) {
+    return (
+      <div className="ui-modal-card is-primary">
+        <div className="ui-modal-eyebrow">MODAL EDIT SURAT (TIM DBG - TAHAP 2)</div>
+        <h3 className="ui-modal-heading">Edit Data Input Admin ({letterId})</h3>
+        {form}
+      </div>
+    );
+  }
 
   return (
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      {card}
-    </div>
+    <Modal
+      eyebrow="MODAL EDIT SURAT (TIM DBG - TAHAP 2)"
+      title={`Edit Data Input Admin (${letterId})`}
+      tone="primary"
+      closeOnBackdrop={false}
+      initialFocusRef={cancelRef}
+      onClose={() => {
+        if (!busy) onClose?.();
+      }}
+    >
+      {form}
+    </Modal>
   );
 }

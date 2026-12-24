@@ -1332,6 +1332,8 @@ export default function UserManagementPage() {
       {showHolidayModal ? (
         <Modal
           title="Tambah tanggal libur"
+          eyebrow="Kalender SLA"
+          tone="primary"
           onClose={requestCloseHoliday}
           closeOnBackdrop={false}
           labelledBy="hol-title"
@@ -1339,6 +1341,7 @@ export default function UserManagementPage() {
           <Form
             errors={holidaySummary}
             summaryTitle="Periksa tanggal libur berikut"
+            submitting={busy}
             onSubmit={requestAddHoliday}
           >
             <p className="users-required-legend">Kolom bertanda * wajib diisi.</p>
@@ -1373,9 +1376,9 @@ export default function UserManagementPage() {
             </FormField>
             <div className="modal-actions">
               <Button variant="secondary" onClick={requestCloseHoliday}>
-                Batal
+                Batal (Esc)
               </Button>
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" loading={busy} pendingLabel="Menyimpan tanggal">
                 Simpan tanggal
               </Button>
             </div>
@@ -1386,6 +1389,8 @@ export default function UserManagementPage() {
       {showCreateModal ? (
         <Modal
           title="Tambah user dan atur peran"
+          eyebrow="Manajemen user"
+          tone="primary"
           onClose={requestCloseCreate}
           closeOnBackdrop={false}
           labelledBy="add-usr-title"
@@ -1552,7 +1557,7 @@ export default function UserManagementPage() {
               </FormField>
               <div className="modal-actions">
                 <Button variant="secondary" onClick={requestCloseCreate}>
-                  Batal
+                  Batal (Esc)
                 </Button>
                 <Button
                   variant="primary"
@@ -1571,7 +1576,9 @@ export default function UserManagementPage() {
       {showEditModal ? (
         <Modal
           title={editingUser.name}
+          eyebrow="Manajemen user"
           subtitle={`${editingUser.email}, ${editingUser.role}, ${editingUser.unitLabel}`}
+          tone="primary"
           onClose={requestCloseEdit}
           closeOnBackdrop={false}
           labelledBy="edit-usr-title"
@@ -1634,7 +1641,7 @@ export default function UserManagementPage() {
               </Button>
               <div className="modal-actions">
                 <Button variant="secondary" onClick={requestCloseEdit}>
-                  Tutup
+                  Batal (Esc)
                 </Button>
                 <Button
                   variant="primary"

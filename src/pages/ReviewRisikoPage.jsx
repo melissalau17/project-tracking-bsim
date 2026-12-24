@@ -576,6 +576,7 @@ export default function ReviewRisikoPage() {
         <Modal
           title={`Review risiko ${reviewTarget.displayNo}`}
           eyebrow="Tahap 7, tim DBG"
+          tone="primary"
           subtitle={
             <>
               {reviewTarget.applicantName} · Unit {reviewTarget.unitCode || "—"}
@@ -718,7 +719,7 @@ export default function ReviewRisikoPage() {
                 onClick={requestCloseReview}
                 disabled={saving}
               >
-                Batal
+                Batal (Esc)
               </Button>
               {canDecideTarget ? (
                 <Button

@@ -2435,6 +2435,7 @@ export default function SubmissionDetailPage() {
           title={`Tolak pengajuan ${item.displayNo}`}
           subtitle={`Tahap ${item.stage}. Penolakan mengarsipkan surat sampai dibuka kembali.`}
           eyebrow="Penolakan"
+          tone="destructive"
           size="narrow"
           closeOnBackdrop={false}
           onClose={() => {
@@ -2508,7 +2509,7 @@ export default function SubmissionDetailPage() {
                   setRejectOpen(false);
                 }}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="destructive"
@@ -2529,6 +2530,7 @@ export default function SubmissionDetailPage() {
           title={`Buka kembali ${item.displayNo}`}
           subtitle="Surat kembali ke Tahap 5, asesmen PIC, bukan ke tahap asal penolakan."
           eyebrow="Buka kembali"
+          tone="primary"
           size="narrow"
           closeOnBackdrop={false}
           onClose={() => {
@@ -2589,7 +2591,7 @@ export default function SubmissionDetailPage() {
                   setReopenOpen(false);
                 }}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button variant="primary" type="submit" loading={busy} pendingLabel="Memproses">
                 Lanjut konfirmasi
@@ -2605,6 +2607,7 @@ export default function SubmissionDetailPage() {
           title={`Koreksi data surat ${item.displayNo}`}
           subtitle="Koreksi hanya berlaku untuk DRAFT atau ACTIVE di Tahap 1–2. Isi unit tujuan agar pengajuan berikutnya lengkap."
           eyebrow="Koreksi DBG"
+          tone="primary"
           size="wide"
           closeOnBackdrop={false}
           onClose={() => {
@@ -2853,7 +2856,7 @@ export default function SubmissionDetailPage() {
                   setEditOpen(false);
                 }}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button variant="primary" type="submit" loading={busy} pendingLabel="Menyimpan">
                 Lanjut konfirmasi
@@ -2869,6 +2872,7 @@ export default function SubmissionDetailPage() {
           title={`Pindahkan tahap ${item.displayNo}`}
           subtitle="Hanya Super Admin. Perpindahan manual tidak melewati mesin transisi."
           eyebrow="Super Admin"
+          tone="destructive"
           size="narrow"
           closeOnBackdrop={false}
           onClose={() => {
@@ -2956,7 +2960,7 @@ export default function SubmissionDetailPage() {
                   setOverrideOpen(false);
                 }}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="destructive"
@@ -2976,6 +2980,7 @@ export default function SubmissionDetailPage() {
           title={`Hapus ${item.displayNo}`}
           subtitle="Hanya Super Admin. Surat disembunyikan dari portal, tetapi jejak audit tetap tersimpan."
           eyebrow="Super Admin"
+          tone="destructive"
           size="narrow"
           closeOnBackdrop={false}
           onClose={() => {
@@ -3036,7 +3041,7 @@ export default function SubmissionDetailPage() {
                   setDeleteOpen(false);
                 }}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="destructive"

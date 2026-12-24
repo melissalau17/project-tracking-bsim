@@ -118,6 +118,7 @@ export default function AppShell() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifBusyId, setNotifBusyId] = useState(null);
+  const [notifMarkAllBusy, setNotifMarkAllBusy] = useState(false);
   const [notifError, setNotifError] = useState(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [confirmTimeout, setConfirmTimeout] = useState(false);
@@ -129,6 +130,24 @@ export default function AppShell() {
       setMobileSearchOpen(false);
     }
   }, [isDashboardRoute]);
+
+  useEffect(() => {
+    if (!notifOpen && !drawerOpen) return undefined;
+    function handleKeyDown(event) {
+      if (event.key !== "Escape") return;
+      if (notifOpen) {
+        event.preventDefault();
+        setNotifOpen(false);
+        return;
+      }
+      if (drawerOpen) {
+        event.preventDefault();
+        setDrawerOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [notifOpen, drawerOpen]);
 
   function requestSimulateTimeout() {
     setUserMenuOpen(false);
@@ -252,6 +271,8 @@ export default function AppShell() {
                 type="button"
                 className="icon-square-btn"
                 aria-label={`Notifikasi staf (${unreadCount} belum dibaca)`}
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
                   setUserMenuOpen(false);
@@ -285,7 +306,10 @@ export default function AppShell() {
                     <button
                       type="button"
                       className="popover-menu-btn notif-mark-all"
+                      disabled={notifMarkAllBusy}
                       onClick={async () => {
+                        if (notifMarkAllBusy) return;
+                        setNotifMarkAllBusy(true);
                         setNotifError(null);
                         try {
                           await markAllNotificationsRead();
@@ -293,10 +317,12 @@ export default function AppShell() {
                           setNotifError(
                             `${staffError(err, "Gagal menandai semua dibaca.")} Daftar notifikasi tidak berubah. Coba lagi.`,
                           );
+                        } finally {
+                          setNotifMarkAllBusy(false);
                         }
                       }}
                     >
-                      Tandai semua dibaca
+                      {notifMarkAllBusy ? "Menandai…" : "Tandai semua dibaca"}
                     </button>
                   ) : null}
                   {notifError ? (
@@ -305,7 +331,10 @@ export default function AppShell() {
                     </p>
                   ) : null}
                   {notifications.length === 0 ? (
-                    <p className="notif-empty">Belum ada notifikasi.</p>
+                    <div className="notif-empty" role="status">
+                      <p>Belum ada notifikasi.</p>
+                      <p>Pemberitahuan tahap, SLA, dan disposisi akan muncul di sini.</p>
+                    </div>
                   ) : (
                     <ul className="notif-list">
                       {notifications.slice(0, 8).map((item) => (

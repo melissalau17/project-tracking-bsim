@@ -626,6 +626,7 @@ export default function DireksiBerkasPage() {
         <Modal
           title={`Keputusan direksi ${boardRow.displayNo}`}
           eyebrow="Tahap 8, direksi"
+          tone="primary"
           subtitle={
             <>
               {boardRow.applicantName} · Unit {boardRow.unitCode || "—"} · usulan{" "}
@@ -782,7 +783,7 @@ export default function DireksiBerkasPage() {
                 onClick={requestCloseBoard}
                 disabled={saving}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant={

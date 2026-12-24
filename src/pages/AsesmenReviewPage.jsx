@@ -811,6 +811,7 @@ export default function AsesmenReviewPage() {
                   ? "Tahap 6, risiko sudah lolos"
                   : "Tahap 6, asmen unit"
           }
+          tone="primary"
           subtitle={
             <>
               {actionRow.applicantName} · Unit {actionRow.unitCode || "—"}
@@ -1140,7 +1141,7 @@ export default function AsesmenReviewPage() {
                 onClick={requestCloseAction}
                 disabled={saving}
               >
-                Batal
+                Batal (Esc)
               </Button>
               {canActOnTarget ? (
                 <Button

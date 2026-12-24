@@ -1175,6 +1175,7 @@ export default function TugasArsipPage() {
           title={`Tolak pengajuan ${rejectTarget.displayNo}`}
           subtitle={`${rejectTarget.applicantName}, ${rejectTarget.amountLabel || formatRupiah(rejectTarget.requestedAmount)}. Status surat akan menjadi Ditolak sampai dibuka kembali.`}
           eyebrow="Penolakan"
+          tone="destructive"
           size="narrow"
           closeOnBackdrop={false}
           onClose={closeReject}
@@ -1261,6 +1262,7 @@ export default function TugasArsipPage() {
           title={`Buka kembali ${reopenTarget.displayNo}`}
           subtitle="Reopen selalu mendarat di Tahap 5 (Asesmen PIC), bukan di tahap asal penolakan."
           eyebrow="Buka kembali"
+          tone="primary"
           size="narrow"
           closeOnBackdrop={false}
           onClose={closeReopen}

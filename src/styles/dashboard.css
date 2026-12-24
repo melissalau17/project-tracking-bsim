@@ -707,7 +707,7 @@
   right: 0;
   top: calc(100% + 8px);
   width: 280px;
-  background-color: #ffffff;
+  background-color: var(--color-surface, #ffffff);
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
   box-shadow: var(--shadow-float);
@@ -728,7 +728,7 @@
 .popover-close {
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--color-text-muted, #64748b);
   cursor: pointer;
   display: inline-flex;
   padding: 4px;
@@ -749,15 +749,23 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
 }
 
 .notif-item.is-unread {
-  background-color: var(--color-bg-raised);
+  background-color: var(--color-mint, #e6f4f1);
 }
 
 .notif-item.is-read {
-  opacity: 0.78;
+  background-color: var(--color-surface, #ffffff);
+}
+
+.notif-item.is-unread .notif-dot {
+  background-color: var(--color-brand, #006b63);
+}
+
+.notif-item.is-read .notif-dot {
+  background-color: var(--color-border, #e2e8f0);
 }
 
 .notif-item-main {
@@ -774,11 +782,17 @@
 .notif-mark-all {
   border: none;
   background: transparent;
-  color: #006b61;
+  color: var(--color-brand, #006b63);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.notif-mark-all:disabled,
+.notif-read-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .notif-empty,
@@ -789,8 +803,16 @@
   color: var(--color-text-muted);
 }
 
+.notif-empty p {
+  margin: 0;
+}
+
+.notif-empty p + p {
+  margin-top: 4px;
+}
+
 .notif-error {
-  color: #b91c1c;
+  color: var(--color-danger, #dc2626);
 }
 
 .notif-dot {
@@ -807,6 +829,18 @@
 
 .notif-dot.is-amber {
   background-color: #d97706;
+}
+
+.notif-item.is-unread .notif-dot,
+.notif-item.is-unread .notif-dot.is-red,
+.notif-item.is-unread .notif-dot.is-amber {
+  background-color: var(--color-brand, #006b63);
+}
+
+.notif-item.is-read .notif-dot,
+.notif-item.is-read .notif-dot.is-red,
+.notif-item.is-read .notif-dot.is-amber {
+  background-color: var(--color-border, #e2e8f0);
 }
 
 .notif-title {

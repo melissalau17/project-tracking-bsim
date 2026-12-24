@@ -981,8 +981,10 @@ export default function PortalPublikPage() {
           title="Unggah berkas pencairan"
           subtitle="PDF, JPG, atau PNG maksimal 15 MB. Berkas diterima hanya pada tahap 9 atau tahap 10 yang dikembalikan."
           eyebrow="Tahap 9"
+          tone="primary"
           size="narrow"
           onClose={requestCloseUpload}
+          closeOnBackdrop={false}
         >
           <Form
             className="modal-form-grid"
@@ -1049,7 +1051,7 @@ export default function PortalPublikPage() {
             ) : null}
             <div className="modal-actions">
               <Button variant="secondary" onClick={requestCloseUpload}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button type="submit" variant="primary" loading={uploadBusy} pendingLabel="Mengirim…">
                 Kirim berkas
@@ -1100,7 +1102,9 @@ export default function PortalPublikPage() {
           title="Laporkan pelanggaran"
           subtitle="Laporan diteruskan ke tim kepatuhan. Sertakan kronologi yang jelas agar mudah ditindaklanjuti."
           eyebrow="Layanan pengaduan"
+          tone="primary"
           onClose={requestCloseWbs}
+          closeOnBackdrop={false}
         >
           <Form
             className="modal-form-grid"
@@ -1176,7 +1180,7 @@ export default function PortalPublikPage() {
             ) : null}
             <div className="modal-actions">
               <Button variant="secondary" onClick={requestCloseWbs}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button type="submit" variant="primary" loading={wbsBusy} pendingLabel="Mengirim…">
                 Kirim laporan

@@ -522,6 +522,7 @@ export default function DisposisiDbgPage() {
         <Modal
           title={`Disposisi unit pelaksana (${dispatchRow.displayNo})`}
           eyebrow="Tahap 2, distribusi"
+          tone="primary"
           subtitle={
             <>
               Pilih unit tujuan untuk{" "}
@@ -631,7 +632,7 @@ export default function DisposisiDbgPage() {
 
             <div className="modal-actions">
               <Button variant="secondary" onClick={closeDispatch} disabled={saving}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="primary"
@@ -777,6 +778,7 @@ function EditLetterModal({
     <Modal
       title={`Edit data surat ${row.displayNo}`}
       eyebrow="Koreksi intake, tahap 2"
+      tone="primary"
       size="wide"
       subtitle="Perubahan dicatat pada audit log."
       closeOnBackdrop={false}
@@ -1019,7 +1021,7 @@ function EditLetterModal({
 
         <div className="modal-actions">
           <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Batal
+            Batal (Esc)
           </Button>
           <Button
             variant="primary"

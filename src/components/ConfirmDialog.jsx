@@ -8,6 +8,7 @@ import Button from './Button';
  */
 export default function ConfirmDialog({
   open = true,
+  eyebrow,
   title,
   impact,
   confirmLabel,
@@ -25,6 +26,7 @@ export default function ConfirmDialog({
 
   return (
     <Modal
+      eyebrow={eyebrow || (tone === 'destructive' ? 'Tindakan berisiko' : 'Konfirmasi tindakan')}
       title={title}
       subtitle={impact}
       onClose={() => {

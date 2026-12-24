@@ -704,11 +704,19 @@ export default function ReviewFsgPage() {
         <Modal
           title="Impor keuangan Baiqcore"
           eyebrow="Tahap 10, FSG"
+          tone="primary"
           subtitle="Unggah CSV Baiqcore, pratinjau baris yang cocok, lalu terapkan baris yang akan diperbarui."
           onClose={requestCloseImport}
           closeOnBackdrop={false}
           footer={
             <>
+              <Button
+                variant="secondary"
+                onClick={requestCloseImport}
+                disabled={importBusy}
+              >
+                Batal (Esc)
+              </Button>
               <Button
                 variant={importPreview?.id ? "secondary" : "primary"}
                 onClick={handlePreviewBaiqcore}

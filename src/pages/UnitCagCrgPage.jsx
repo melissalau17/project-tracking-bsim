@@ -463,6 +463,7 @@ export default function UnitCagCrgPage() {
         <Modal
           title={`Penunjukan PIC asesmen (${assignTarget.displayNo})`}
           eyebrow="Tahap 4, tunjuk PIC"
+          tone="primary"
           subtitle={
             <>
               Pilih PIC untuk <strong>{assignTarget.applicantName}</strong>. Hanya
@@ -579,7 +580,7 @@ export default function UnitCagCrgPage() {
                 onClick={closeAssignModal}
                 disabled={saving}
               >
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="primary"
