@@ -62,7 +62,66 @@ function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 }
 
-function mapStaffUser(user, unitsById) {
+const MATRIX_ROLE_ORDER = [
+  "SUPER_ADMIN",
+  "ADMIN_BSIM",
+  "DBG_OFFICER",
+  "ASMEN",
+  "PIC_ASESMEN",
+  "DIREKSI",
+  "FSG_OFFICER",
+  "EXECUTIVE_VIEWER",
+];
+
+const MATRIX_ROLE_SHORT = {
+  SUPER_ADMIN: "Super Admin",
+  ADMIN_BSIM: "Admin",
+  DBG_OFFICER: "DBG",
+  ASMEN: "Asmen",
+  PIC_ASESMEN: "PIC",
+  DIREKSI: "Direksi",
+  FSG_OFFICER: "FSG",
+  EXECUTIVE_VIEWER: "Eksekutif",
+};
+
+const RESOURCE_LABELS = {
+  INPUT_SURAT: "Input Surat Masuk Baru (Tahap 1)",
+  LETTER_INTAKE: "Input Surat Masuk Baru (Tahap 1)",
+  DISPOSISI_DBG: "Disposisi DBG (T2), Terima Unit & Tunjuk PIC (T3 s.d. T4)",
+  DISPOSITION: "Disposisi DBG (T2), Terima Unit & Tunjuk PIC (T3 s.d. T4)",
+  ASESMEN: "Asesmen PIC (T5), Review Asmen (T6) & Review Risiko DBG (T7)",
+  ASSESSMENT: "Asesmen PIC (T5), Review Asmen (T6) & Review Risiko DBG (T7)",
+  BANK_ACCOUNT: "Lihat Nomor Rekening Penuh (Tanpa Disamarkan)",
+  UNMASKED_BANK: "Lihat Nomor Rekening Penuh (Tanpa Disamarkan)",
+  VIEW_BANK: "Lihat Nomor Rekening Penuh (Tanpa Disamarkan)",
+  DIREKSI: "Update Direksi (T8), Berkas (T9), Review T10 & Status Cair FSG",
+  DIREKSI_BERKAS: "Update Direksi (T8), Berkas (T9), Review T10 & Status Cair FSG",
+  SLA_AUDIT: "Setup SLA Awal (T1-T10), Laporan & Audit Log",
+  ADMIN_SETUP: "Setup SLA Awal (T1-T10), Laporan & Audit Log",
+};
+
+function formatShortDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+function isBankResource(code) {
+  const key = String(code || "").toUpperCase();
+  return (
+    key.includes("BANK") ||
+    key.includes("REKENING") ||
+    key.includes("UNMASK") ||
+    key.includes("ACCOUNT")
+  );
+}
+
+function matrixRoleLabel(code) {
+  return MATRIX_ROLE_SHORT[code] || roleLabel(code);
+}
+
+function mapStaffUser(user, unitsById, picMax = 6) {
   const parts = (user.fullName || "Staf BSIM").split(/\s+/);
   const initials = parts
     .slice(0, 2)
@@ -72,7 +131,20 @@ function mapStaffUser(user, unitsById) {
   const primaryRole = roleCodes[0] || "STAFF";
   const unit = unitsById.get(user.unitId) || null;
   const isLeave = user.availabilityStatus === "ON_LEAVE";
+  const isDelegated = Boolean(user.delegateUserId);
   const roleText = roleCodes.map(roleLabel).join(", ") || roleLabel(primaryRole);
+  const assignmentCount = Number(
+    user.activeAssignments ?? user.assignmentCount ?? user.workload,
+  );
+  const capacity = Number(user.capacity ?? picMax) || picMax;
+  const isPic = roleCodes.some((code) => String(code).includes("PIC"));
+  const hasWorkload = isPic && Number.isFinite(assignmentCount);
+  const leaveShort = formatShortDate(user.leaveUntil);
+  const statusNote = isLeave
+    ? `Cuti s.d. ${leaveShort || user.leaveUntil || "-"}`
+    : hasWorkload
+      ? `Beban ${assignmentCount}/${capacity}`
+      : `${roleText}, ${unit ? unit.code : unitLabel(null, roleCodes)}`;
   return {
     id: user.id,
     name: user.fullName,
@@ -84,13 +156,26 @@ function mapStaffUser(user, unitsById) {
     roleIds: user.roleIds || [],
     unitId: user.unitId || "",
     unitLabel: unitLabel(unit, roleCodes),
+    leaveUntil: user.leaveUntil || "",
     status: isLeave ? "Cuti" : user.isActive ? "Aktif" : "Nonaktif",
-    statusNote: isLeave
-      ? `Cuti sampai ${user.leaveUntil || "-"}`
-      : `${roleText}, ${unit ? unit.code : unitLabel(null, roleCodes)}`,
+    statusNote,
+    pillLabel: isLeave
+      ? statusNote
+      : hasWorkload
+        ? statusNote
+        : user.isActive
+          ? "Aktif"
+          : "Nonaktif",
     tabletLabel: `${user.fullName}, ${roleText}, ${user.email}`,
     tabletBadge: isLeave ? "Cuti" : "Aktif",
-    tone: isLeave ? "leave" : primaryRole.includes("DBG") ? "dbg" : "normal",
+    tone:
+      isLeave || isDelegated
+        ? "leave"
+        : hasWorkload
+          ? "load"
+          : primaryRole.includes("DBG")
+            ? "dbg"
+            : "normal",
   };
 }
 
@@ -105,8 +190,11 @@ function permissionSummary(grant) {
   return flags.join(", ") || "Tidak ada izin";
 }
 
-function grantCellLabel(grant) {
-  if (!grant) return "—";
+function grantCellLabel(grant, resourceCode) {
+  if (!grant) return isBankResource(resourceCode) ? "****" : "—";
+  if (isBankResource(resourceCode)) {
+    return grant.canViewUnmaskedBank ? "Penuh (T10)" : "****";
+  }
   if (grant.canViewUnmaskedBank) return "Penuh";
   if (grant.canApprove || grant.canCreate || grant.canUpdate) return "Ya";
   if (grant.canView) return "Lihat";
@@ -115,16 +203,21 @@ function grantCellLabel(grant) {
 }
 
 function resourceLabel(code) {
+  const mapped = RESOURCE_LABELS[String(code || "").toUpperCase()];
+  if (mapped) return mapped;
+  if (isBankResource(code)) {
+    return "Lihat Nomor Rekening Penuh (Tanpa Disamarkan)";
+  }
   return String(code || "")
     .replace(/_/g, " ")
     .toLowerCase()
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function pillTone(status) {
-  if (status === "Cuti") return "amber";
-  if (status === "Nonaktif") return "red";
-  return "teal";
+function pillTone(user) {
+  if (user.tone === "leave" || user.tone === "load") return "amber";
+  if (user.status === "Nonaktif") return "red";
+  return "mint";
 }
 
 export default function UserManagementPage() {
@@ -189,7 +282,7 @@ export default function UserManagementPage() {
       setApiRoles(nextRoles);
       setUsers(
         (Array.isArray(userList) ? userList : []).map((user) =>
-          mapStaffUser(user, unitMap),
+          mapStaffUser(user, unitMap, settings?.picMaxActiveAssignments || 6),
         ),
       );
       const permEntries = await Promise.all(
@@ -565,10 +658,20 @@ export default function UserManagementPage() {
     }
   }
 
+  const matrixRoles = useMemo(() => {
+    return [...apiRoles].sort((left, right) => {
+      const leftIndex = MATRIX_ROLE_ORDER.indexOf(left.code);
+      const rightIndex = MATRIX_ROLE_ORDER.indexOf(right.code);
+      const leftRank = leftIndex === -1 ? MATRIX_ROLE_ORDER.length : leftIndex;
+      const rightRank = rightIndex === -1 ? MATRIX_ROLE_ORDER.length : rightIndex;
+      return leftRank - rightRank;
+    });
+  }, [apiRoles]);
+
   const matrixResources = useMemo(() => {
     const codes = [];
     const seen = new Set();
-    apiRoles.forEach((role) => {
+    matrixRoles.forEach((role) => {
       (rolePermsById[role.id] || []).forEach((grant) => {
         if (!grant?.resourceCode || seen.has(grant.resourceCode)) return;
         seen.add(grant.resourceCode);
@@ -576,7 +679,7 @@ export default function UserManagementPage() {
       });
     });
     return codes;
-  }, [apiRoles, rolePermsById]);
+  }, [matrixRoles, rolePermsById]);
 
   async function handleSaveRbac() {
     setActionError(null);
@@ -801,8 +904,6 @@ export default function UserManagementPage() {
       <PageHeader
         backTo="/dashboard"
         title="Manajemen User, RBAC & Setup SLA Awal"
-        subtitle="Akun staf disimpan di server. DBG, Asmen, dan PIC memilih unit kerja saat akun dibuat."
-        accessLabel="Admin BSIM dan Super Admin"
         actions={
           <Button variant="primary" onClick={openCreateModal}>
             <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -840,26 +941,32 @@ export default function UserManagementPage() {
 
       <section className="users-kpi-grid" aria-label="Ringkasan akun dan batas PIC">
         <KpiCard
-          variant="highlight"
+          className="users-kpi-card"
           eyebrow="Akun Terdaftar"
           value={`${totalAccounts} Akun Staf`}
           caption="Admin, DBG, Manager, Asmen, PIC"
         />
         <KpiCard
-          className={leaveCount > 0 ? "users-kpi-leave" : ""}
+          className={`users-kpi-card${leaveCount > 0 ? " users-kpi-leave" : ""}`}
           eyebrow="Status Kehadiran"
           value={`${activeCount} Aktif / ${leaveCount} Cuti`}
-          caption="Status cuti disimpan di server"
+          caption={
+            leaveCount > 0
+              ? `${users.find((user) => user.tone === "leave")?.shortName || "Staf"} cuti s.d. ${formatShortDate(users.find((user) => user.tone === "leave")?.leaveUntil) || "tanggal cuti"} (tugas dialihkan)`
+              : "Tidak ada staf cuti"
+          }
         />
         <KpiCard
+          className="users-kpi-card"
           eyebrow="Max Workload PIC"
           value={`${picMax} Berkas / PIC`}
-          caption={`Peringatan muncul saat beban >= ${picWarn} berkas`}
+          caption={`Peringatan kuning muncul saat beban >= ${picWarn} berkas`}
         />
         <KpiCard
+          className="users-kpi-card users-kpi-bank"
           eyebrow="Akses Rekening Penuh"
           value="Hanya Tim DBG (T10)"
-          caption="Peran lain melihat format tersamar"
+          caption="Peran lain melihat format tersamar (****)"
         />
       </section>
 
@@ -929,8 +1036,11 @@ export default function UserManagementPage() {
                     <div className="user-row-name" title={user.name}>
                       {user.name}
                     </div>
-                    <div className="user-row-meta" title={`${user.email}, ${user.role}, ${user.unitLabel}`}>
-                      {user.email}, {user.role}, {user.unitLabel}
+                    <div
+                      className={`user-row-meta${user.tone === "leave" ? " is-leave" : ""}`}
+                      title={`${user.email} | ${user.role}`}
+                    >
+                      {user.email} | {user.role}
                     </div>
                   </div>
 
@@ -948,10 +1058,8 @@ export default function UserManagementPage() {
                   </div>
                 </div>
 
-                <StatusPill tone={pillTone(user.status)} className="user-row-status">
-                  {user.tone === "leave" && user.statusNote
-                    ? user.statusNote
-                    : user.status}
+                <StatusPill tone={pillTone(user)} className="user-row-status">
+                  {user.pillLabel || user.status}
                 </StatusPill>
               </button>
             ))}
@@ -973,33 +1081,38 @@ export default function UserManagementPage() {
             <table className="users-rbac-table">
               <thead>
                 <tr>
-                  <th>Aksi / Modul Portal HCD</th>
-                  {apiRoles.map((role) => (
-                    <th key={role.id}>{roleLabel(role.code)}</th>
+                  <th>Aksi / Modul</th>
+                  {matrixRoles.map((role) => (
+                    <th key={role.id}>{matrixRoleLabel(role.code)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {matrixResources.length === 0 ? (
                   <tr>
-                    <td colSpan={Math.max(apiRoles.length + 1, 1)}>
+                    <td colSpan={Math.max(matrixRoles.length + 1, 1)}>
                       Belum ada baris izin tersimpan dari server.
                     </td>
                   </tr>
                 ) : (
                   matrixResources.map((resourceCode) => (
-                    <tr key={resourceCode}>
+                    <tr
+                      key={resourceCode}
+                      className={isBankResource(resourceCode) ? "is-bank-row" : ""}
+                    >
                       <td className="rbac-module-cell">{resourceLabel(resourceCode)}</td>
-                      {apiRoles.map((role) => {
+                      {matrixRoles.map((role) => {
                         const grant = (rolePermsById[role.id] || []).find(
                           (row) => row.resourceCode === resourceCode,
                         );
-                        const label = grantCellLabel(grant);
+                        const label = grantCellLabel(grant, resourceCode);
                         return (
                           <td
                             key={role.id}
                             className={
-                              label === "Ya" || label === "Penuh"
+                              label === "Ya" ||
+                              label === "Penuh" ||
+                              label === "Penuh (T10)"
                                 ? "users-rbac-yes"
                                 : "users-rbac-muted"
                             }
@@ -1046,21 +1159,21 @@ export default function UserManagementPage() {
           <div className="users-rbac-footer">
             <div>
               <div className="users-rbac-foot-title">
-                Konfigurasi SLA Per Tahap (sla_configs) & Batas PIC
+                Konfigurasi SLA & Batas PIC
               </div>
               <p className="users-rbac-foot-desc">
-                Target tahap 1 sampai 10 diatur di konfigurasi SLA. Batas beban
-                {` ${picMax} `}berkas per PIC. Rekening penuh hanya Tim DBG pada
-                tahap 10.
+                Per tahap (T1-T10) diset di sla_configs (default awal 1 hari
+                kerja, rentang 1-365; melewati Sabtu, Minggu, dan
+                holiday_calendars). Batas beban: {picMax} berkas/PIC.
               </p>
             </div>
             <Button
-              variant="secondary"
+              variant="primary"
               loading={busy}
-              pendingLabel="Menyimpan batas PIC"
+              pendingLabel="Menyimpan RBAC & SLA Awal"
               onClick={handleSaveRbac}
             >
-              Simpan batas PIC
+              Simpan RBAC & SLA Awal
             </Button>
           </div>
         </section>
