@@ -1,0 +1,55 @@
+# Visual Parity Progress
+
+Master: [design-system/bsi-hcd/MASTER.md](bsi-hcd/MASTER.md)
+Mockups: workspace `UI/`. Check a box only after the batch is implemented and visually compared.
+
+## Batch 1 — Global Tokens and Typography
+- [x] `src/styles/base.css` canvas, teal, type scale, tabular data, flat cards
+- [x] `index.html` Plus Jakarta Sans
+- [x] Shared `.ui-table` header 11px uppercase
+
+## Batch 2 — AppShell
+- [ ] `src/components/AppShell.jsx` topbar 64px, search, bell badge, user pill
+- [ ] `src/components/Sidebar.jsx` mint active item, footer user, logout
+- [ ] Shell footer `Portal Penyaluran HCD | BSI Maslahat`
+- [ ] `src/styles/dashboard.css` shell rules
+
+## Batch 3 — Shared Primitives and Web 08
+- [ ] `src/components/Button.jsx`, `Modal.jsx`, `ConfirmDialog.jsx` (`Batal (Esc)`)
+- [ ] `src/components/UiStateCards.jsx`, `InlineAlert.jsx`, `StatusBadge.jsx`
+- [ ] `src/styles/ui-states.css`, `src/styles/modal.css`
+- [ ] Empty / loading / error / correction-reason modal match Web 08
+
+## Batch 4 — Auth and Session
+- [ ] `UI/Web 00 - Login Staff BSIM (1440px).png` → `src/pages/LoginPage.jsx` (`/login`)
+- [ ] `UI/Web 00B - Reset Password & Session Timeout (1440px).png` → `src/pages/ResetPasswordPage.jsx` (`/reset-password`)
+- [ ] Signed-out wall `src/pages/SignedOutPage.jsx` inherits Web 00
+
+## Batch 5 — Mocked Pages
+- [ ] Web 01 Dashboard → `src/pages/DashboardPage.jsx` (`/dashboard`)
+- [ ] Web 03 Disposisi → `src/pages/DisposisiDbgPage.jsx` (`/disposisi-dbg`)
+- [ ] Web 04 Input Surat → `src/pages/CatatSuratPage.jsx` (`/catat-surat`)
+- [ ] Web 05 Review Berkas T10 → `src/pages/ReviewFsgPage.jsx` (`/review-fsg`)
+- [ ] Web 07 Direksi and Berkas → `src/pages/DireksiBerkasPage.jsx` (`/direksi-berkas`)
+- [ ] Web 08 states/modals → shared primitives (Batch 3), not a route
+- [ ] Web 09 User, RBAC, SLA setup → `src/pages/UserManagementPage.jsx` (`/users`)
+- [ ] Web 10 Audit Log → `src/pages/AuditLogPage.jsx` (`/audit-log`)
+- [ ] Web 11 Asesmen T5/T6 → `src/pages/AsesmenReviewPage.jsx` (`/asesmen`)
+- [ ] Web 13 Notifikasi → `src/pages/NotifikasiPage.jsx` (`/notifikasi`)
+- [ ] Web 13B Profil → `src/pages/ProfilPage.jsx` (`/profil`)
+- [ ] Web 14 Review Risiko → `src/pages/ReviewRisikoPage.jsx` (`/review-risiko`)
+- [ ] Web 15 Error pages → `src/pages/ErrorPagesPage.jsx` (`/403`, `/404`, `/session-timeout`)
+
+## Batch 6 — Unmocked Routes
+Inherit layout from the closest mockup. Do not invent a new page chrome.
+- [ ] `/` redirect → inherit Web 01 Dashboard
+- [ ] `/pengajuan` and `/pengajuan/:slug` `SubmissionDetailPage.jsx` → inherit Web 11 work-surface layout
+- [ ] `/tugas` `TugasArsipPage.jsx` → inherit Web 01 table and filter bar
+- [ ] `/unit-cag-crg` `UnitCagCrgPage.jsx` → inherit Web 03 ops table
+- [ ] `/risiko-direksi` alias of DireksiBerkas → inherit Web 07
+- [ ] `/laporan` `LaporanPage.jsx` → inherit Web 01 filter, table, export
+- [ ] `/sla-email` `SlaEmailPage.jsx` → inherit Web 09 admin setup
+- [ ] `/pengiriman-notifikasi` `NotificationDeliveryPage.jsx` → inherit Web 13 list
+- [ ] `/error-pages` catalog → inherit Web 15
+- [ ] `/portal-publik` `PortalPublikPage.jsx` → inherit Web 00 public/auth frame
+- [ ] `*` → `/404` inherit Web 15
