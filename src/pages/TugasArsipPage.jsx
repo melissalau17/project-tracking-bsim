@@ -15,6 +15,7 @@ import KpiCard from "../components/KpiCard";
 import FilterBarCard from "../components/FilterBarCard";
 import DenseDataTable, { TableCell } from "../components/DenseDataTable";
 import StatusPill from "../components/StatusPill";
+import StageProgress10Bar from "../components/StageProgress10Bar";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -84,6 +85,23 @@ function slaTone(status) {
   if (status === "warning") return "warning";
   if (status === "done") return "done";
   return "neutral";
+}
+
+function stageBarSla(status) {
+  const tone = slaTone(status);
+  if (tone === "overdue") return "overdue";
+  if (tone === "warning") return "warning";
+  if (tone === "done") return "done";
+  return "ok";
+}
+
+function unitPills(row) {
+  return (
+    <span className="tugas-unit-pills">
+      <StatusPill tone="neutral">{row.unitCode || "Belum unit"}</StatusPill>
+      {row.unitName ? <StatusPill tone="mint">{row.unitName}</StatusPill> : null}
+    </span>
+  );
 }
 
 export default function TugasArsipPage() {
@@ -672,7 +690,7 @@ export default function TugasArsipPage() {
           caption="Menunggu tindakan tahap berjalan"
         />
         <KpiCard
-          className={overdueCount > 0 ? "tugas-kpi-overdue" : ""}
+          variant={overdueCount > 0 ? "sla" : "default"}
           eyebrow="SLA Overdue"
           value={`${overdueCount} surat`}
           caption="Lewat jatuh tempo tahap"
@@ -755,7 +773,11 @@ export default function TugasArsipPage() {
                               {row.displayNo}
                             </StatusPill>
                           }
-                          caption={`Masuk ${formatDate(row.receivedDate)}`}
+                          caption={
+                            <span className="ui-tabular">
+                              Masuk {formatDate(row.receivedDate)}
+                            </span>
+                          }
                         />
                       ),
                     },
@@ -774,12 +796,10 @@ export default function TugasArsipPage() {
                       header: "Unit & Pengajuan",
                       render: (row) => (
                         <TableCell
-                          primary={
-                            <StatusPill tone="neutral">
-                              {row.unitCode || "Belum unit"}
-                            </StatusPill>
+                          primary={unitPills(row)}
+                          caption={
+                            <span className="ui-tabular">{row.amountLabel}</span>
                           }
-                          caption={row.amountLabel}
                         />
                       ),
                     },
@@ -790,8 +810,18 @@ export default function TugasArsipPage() {
                         const meta = STAGE_BY_ORDER.get(row.stage);
                         return (
                           <TableCell
-                            primary={`Tahap ${row.stage}: ${meta?.name || "—"}`}
-                            caption={meta?.roleLabel}
+                            primary={`Tahap ${row.stage} dari 10: ${meta?.name || "—"}`}
+                            caption={
+                              <span className="tugas-stage-meta">
+                                <StageProgress10Bar
+                                  currentStage={row.stage}
+                                  sla={stageBarSla(row.slaStatus)}
+                                />
+                                {meta?.roleLabel ? (
+                                  <span>{meta.roleLabel}</span>
+                                ) : null}
+                              </span>
+                            }
                           />
                         );
                       },
@@ -821,9 +851,11 @@ export default function TugasArsipPage() {
                             </StatusPill>
                           }
                           caption={
-                            row.stageDueDate
-                              ? `Jatuh tempo ${formatDate(row.stageDueDate)}`
-                              : null
+                            row.stageDueDate ? (
+                              <span className="ui-tabular">
+                                Jatuh tempo {formatDate(row.stageDueDate)}
+                              </span>
+                            ) : null
                           }
                         />
                       ),
@@ -893,10 +925,12 @@ export default function TugasArsipPage() {
                             className="task-id-link"
                             onClick={() => openDetail(row)}
                           >
-                            {row.displayNo}
+                            <StatusPill tone="mint" className="ui-tabular">
+                              {row.displayNo}
+                            </StatusPill>
                           </button>
                           <span className="task-stage-text">
-                            Tahap {row.stage}: {meta.name}
+                            Tahap {row.stage} dari 10: {meta.name}
                           </span>
                           <span className="task-role-text">{meta.roleLabel}</span>
                         </div>
@@ -904,18 +938,32 @@ export default function TugasArsipPage() {
                           {row.slaBadge}
                         </StatusPill>
                       </div>
+                      <StageProgress10Bar
+                        currentStage={row.stage}
+                        sla={stageBarSla(row.slaStatus)}
+                      />
 
                       <h3 className="task-title" title={`${row.applicantName} | ${row.subject}`}>
                         {row.applicantName} | {row.subject}
                       </h3>
 
+                      <div className="task-unit-row">{unitPills(row)}</div>
                       <p className="task-desc">
-                        Unit {row.unitCode || "—"} · {row.amountLabel} · PIC:{" "}
-                        {row.picName || "belum ditunjuk"} · Masuk{" "}
-                        {formatDate(row.receivedDate)}
-                        {row.stageDueDate
-                          ? ` · Jatuh tempo ${formatDate(row.stageDueDate)}`
-                          : ""}
+                        <span className="ui-tabular">{row.amountLabel}</span>
+                        {" · PIC: "}
+                        {row.picName || "belum ditunjuk"}
+                        {" · Masuk "}
+                        <span className="ui-tabular">
+                          {formatDate(row.receivedDate)}
+                        </span>
+                        {row.stageDueDate ? (
+                          <>
+                            {" · Jatuh tempo "}
+                            <span className="ui-tabular">
+                              {formatDate(row.stageDueDate)}
+                            </span>
+                          </>
+                        ) : null}
                         {row.stageEnteredAt
                           ? ` · Tahap berjalan ${relativeTime(row.stageEnteredAt)}`
                           : ""}
@@ -988,7 +1036,7 @@ export default function TugasArsipPage() {
                             {row.displayNo}
                           </StatusPill>
                         }
-                        caption={`Ditolak di Tahap ${row.stage}`}
+                        caption={`Ditolak di Tahap ${row.stage} dari 10`}
                       />
                     ),
                   },
@@ -1007,8 +1055,12 @@ export default function TugasArsipPage() {
                     header: "Unit & Pengajuan",
                     render: (row) => (
                       <TableCell
-                        primary={row.unitCode || "—"}
-                        caption={formatRupiah(row.requestedAmount)}
+                        primary={unitPills(row)}
+                        caption={
+                          <span className="ui-tabular">
+                            {formatRupiah(row.requestedAmount)}
+                          </span>
+                        }
                       />
                     ),
                   },
@@ -1064,7 +1116,9 @@ export default function TugasArsipPage() {
                       className="archive-id-link"
                       onClick={() => openDetail(row)}
                     >
-                      {row.displayNo}
+                      <StatusPill tone="mint" className="ui-tabular">
+                        {row.displayNo}
+                      </StatusPill>
                     </button>
                     <StatusPill tone="overdue">
                       Ditolak di Tahap {row.stage}
@@ -1078,8 +1132,8 @@ export default function TugasArsipPage() {
                     {row.applicantName} | {row.subject}
                   </h3>
 
-                  <p className="archive-reason">
-                    Unit {row.unitCode || "—"} ·{" "}
+                  <div className="task-unit-row">{unitPills(row)}</div>
+                  <p className="archive-reason ui-tabular">
                     {formatRupiah(row.requestedAmount)}
                   </p>
 
@@ -1187,7 +1241,7 @@ export default function TugasArsipPage() {
             </FormField>
             <div className="modal-actions">
               <Button variant="secondary" onClick={closeReject}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="destructive"
@@ -1246,7 +1300,7 @@ export default function TugasArsipPage() {
             </FormField>
             <div className="modal-actions">
               <Button variant="secondary" onClick={closeReopen}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 variant="primary"

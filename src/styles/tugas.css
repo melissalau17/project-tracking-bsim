@@ -17,8 +17,24 @@
   gap: 12px;
 }
 
-.tugas-kpi-overdue .ui-kpi-value {
-  color: var(--color-amber, #d97706);
+.tugas-unit-pills,
+.task-unit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tugas-stage-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.tugas-page .ui-stage-bar {
+  width: 100%;
+  max-width: 132px;
 }
 
 .tugas-row-actions {
@@ -26,7 +42,54 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
-  min-width: 220px;
+  min-width: 0;
+}
+
+.tugas-page .ui-status-pill {
+  white-space: nowrap;
+}
+
+.tugas-page .ui-dense-table {
+  width: 100%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) {
+  table-layout: fixed;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(1),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(1) {
+  width: 14%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(2),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(2) {
+  width: 14%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(3),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(3) {
+  width: 12%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(4),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(4) {
+  width: 14%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(5),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(5) {
+  width: 10%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(6),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(6) {
+  width: 12%;
+}
+
+.tugas-page .ui-dense-table:has(th:nth-child(7)) th:nth-child(7),
+.tugas-page .ui-dense-table:has(th:nth-child(7)) td:nth-child(7) {
+  width: 24%;
 }
 
 .tugas-page .ui-dense-table td {
@@ -246,6 +309,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-primary);
   cursor: pointer;
+  min-height: 24px;
 }
 
 .task-id-link:hover {
@@ -439,6 +503,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-primary);
   cursor: pointer;
+  min-height: 24px;
 }
 
 .archive-badge {
