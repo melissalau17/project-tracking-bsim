@@ -16,9 +16,9 @@
 
 .error-card {
   min-height: 220px;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--color-surface);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -27,12 +27,12 @@
 }
 
 .error-card.is-403 {
-  border-color: var(--color-danger-border, #fecaca);
+  border-color: var(--color-danger-border);
 }
 
 .error-card.is-401 {
-  border-color: var(--color-warning-border, #f59e0b);
-  background-color: var(--color-amber-bg, #fffbeb);
+  border-color: var(--color-warning-border);
+  background-color: var(--color-amber-bg);
 }
 
 .error-card.is-single {
@@ -52,11 +52,11 @@
 }
 
 .error-card.is-403 .error-code-eyebrow {
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
 }
 
 .error-card.is-401 .error-code-eyebrow {
-  color: var(--color-amber, #d97706);
+  color: var(--color-amber);
 }
 
 .error-card h2 {
@@ -81,24 +81,24 @@
 }
 
 .error-pages-page .error-card.is-404 .error-action {
-  border-color: var(--color-brand, #006b63);
-  background-color: var(--color-surface, #ffffff);
-  color: var(--color-brand, #006b63);
+  border-color: var(--color-brand);
+  background-color: var(--color-surface);
+  color: var(--color-brand);
 }
 
 .error-pages-page .error-card.is-404 .error-action:hover {
-  background-color: var(--color-mint, #e6f4f1);
-  color: var(--color-brand, #006b63);
+  background-color: var(--color-mint);
+  color: var(--color-brand);
 }
 
 .error-pages-page .error-action.is-timeout {
   border-color: transparent;
-  background-color: var(--color-amber, #d97706);
-  color: #ffffff;
+  background-color: var(--color-amber);
+  color: var(--color-surface);
 }
 
 .error-pages-page .error-action.is-timeout:hover {
-  background-color: #b45309;
+  background-color: var(--color-amber);
 }
 
 @media (min-width: 768px) {

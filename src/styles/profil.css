@@ -23,8 +23,8 @@
 .prof-card {
   padding: 20px;
   border-radius: 12px;
-  border: 1px solid var(--color-border, #e2e8f0);
-  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -49,8 +49,8 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--color-brand, #006b63);
-  color: #ffffff;
+  background: var(--color-brand);
+  color: var(--color-surface);
   font-size: 16px;
   font-weight: 500;
   display: inline-flex;
@@ -85,8 +85,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 0;
-  border-top: 1px solid var(--color-border, #e2e8f0);
-  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .prof-meta-row {
@@ -112,11 +112,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
 }
 
 .prof-auth svg {
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
   flex-shrink: 0;
 }
 
@@ -142,13 +142,13 @@
   gap: 12px;
   padding: 16px;
   border-radius: 8px;
-  border: 1px solid var(--color-mint, #e6f4f1);
-  background-color: var(--color-mint, #e6f4f1);
+  border: 1px solid var(--color-mint);
+  background-color: var(--color-mint);
 }
 
 .prof-banner-title,
 .prof-banner-sub {
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
 }
 
 .prof-banner-title {
@@ -164,13 +164,13 @@
 }
 
 .prof-status-banner.is-leave {
-  border-color: var(--color-warning-border, #f59e0b);
-  background-color: var(--color-amber-bg, #fffbeb);
+  border-color: var(--color-warning-border);
+  background-color: var(--color-amber-bg);
 }
 
 .prof-status-banner.is-leave .prof-banner-title,
 .prof-status-banner.is-leave .prof-banner-sub {
-  color: var(--color-amber, #d97706);
+  color: var(--color-amber);
 }
 
 .prof-form {
@@ -192,8 +192,8 @@
 .prof-info-box {
   padding: 12px 16px;
   border-radius: 8px;
-  background-color: var(--color-canvas, #f7f9fa);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-border);
   font-size: 12px;
   color: var(--color-text-muted);
   line-height: 16px;
@@ -216,12 +216,12 @@
 
 .prof-status-banner .ui-status-pill.is-teal {
   background-color: var(--color-brand);
-  color: #ffffff;
+  color: var(--color-surface);
 }
 
 .prof-status-banner.is-leave .ui-status-pill.is-amber {
   background-color: var(--color-amber);
-  color: #ffffff;
+  color: var(--color-surface);
 }
 
 @media (min-width: 768px) {

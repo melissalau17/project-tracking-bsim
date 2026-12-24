@@ -53,12 +53,12 @@
   gap: 12px;
   padding: 16px 20px;
   border-radius: 12px;
-  border: 1px solid var(--color-border, #e2e8f0);
-  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
 }
 
 .notif-card.is-read {
-  background-color: var(--color-canvas, #f7f9fa);
+  background-color: var(--color-canvas);
 }
 
 .notif-card-body {
@@ -80,11 +80,11 @@
 }
 
 .notif-dot.is-danger {
-  background-color: var(--color-danger, #dc2626);
+  background-color: var(--color-danger);
 }
 
 .notif-dot.is-teal {
-  background-color: var(--color-brand, #006b63);
+  background-color: var(--color-brand);
 }
 
 .notif-time {
@@ -120,8 +120,8 @@
 .notif-pref-panel {
   padding: 16px 20px;
   border-radius: 12px;
-  border: 1px solid var(--color-border, #e2e8f0);
-  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -153,7 +153,7 @@
 }
 
 .notif-pref-row strong.is-teal {
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
 }
 
 .notif-sla-link {
@@ -165,9 +165,9 @@
   min-height: 36px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   color: var(--color-text-heading);
   font-size: 14px;
   font-weight: 500;
@@ -175,8 +175,8 @@
 }
 
 .notif-sla-link:hover {
-  background-color: var(--color-mint, #e6f4f1);
-  color: var(--color-brand, #006b63);
+  background-color: var(--color-mint);
+  color: var(--color-brand);
 }
 
 @media (min-width: 768px) {

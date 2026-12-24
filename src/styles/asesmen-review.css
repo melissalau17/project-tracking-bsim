@@ -33,8 +33,8 @@
   min-height: 24px;
   padding: 0 8px;
   border-radius: var(--radius-pill, 999px);
-  background-color: var(--color-mint, #e6f4f1);
-  color: var(--color-brand, #006b63);
+  background-color: var(--color-mint);
+  color: var(--color-brand);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -55,16 +55,16 @@
 }
 
 .asesmen-sla.is-overdue {
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
 }
 
 .asesmen-sla.is-warning {
-  color: var(--color-amber, #d97706);
+  color: var(--color-amber);
 }
 
 .asesmen-sla.is-done,
 .asesmen-sla.is-neutral {
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
 }
 
 .asesmen-actions,
@@ -102,8 +102,8 @@
 }
 
 .asesmen-card {
-  background-color: #ffffff;
-  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -112,8 +112,8 @@
 }
 
 .asesmen-card.is-rejected {
-  background-color: var(--color-danger-bg, #fef2f2);
-  border-color: var(--color-danger, #dc2626);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }
 
 .asesmen-card-top {

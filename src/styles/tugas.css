@@ -189,7 +189,7 @@
   width: 100%;
   height: 36px;
   padding: 0 12px 0 36px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-card);
   border-radius: 8px;
   font-size: 14px;
@@ -217,7 +217,7 @@
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--color-border-input);
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   color: var(--color-text-heading);
   font-size: 14px;
   font-weight: 500;
@@ -237,7 +237,7 @@
 }
 
 .tugas-tab.is-archive {
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border-color: var(--color-border-input);
   color: var(--color-text-heading);
 }
@@ -267,7 +267,7 @@
 .tugas-empty-card {
   padding: 20px;
   border-radius: 12px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-card);
   text-align: left;
   font-size: 14px;
@@ -276,7 +276,7 @@
 
 /* Task Cards */
 .task-card {
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
   padding: 20px;
@@ -326,16 +326,16 @@
 
 .task-stage-text.is-normal,
 .task-stage-text.is-done {
-  color: #0f766e;
+  color: var(--color-success-text);
 }
 
 .task-stage-text.is-warning {
-  color: #b45309;
+  color: var(--color-amber);
 }
 
 .task-stage-text.is-overdue,
 .task-stage-text.is-rejected {
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .task-role-text,
@@ -345,12 +345,12 @@
 }
 
 .task-time-note.is-warning {
-  color: #b45309;
+  color: var(--color-amber);
   font-weight: 500;
 }
 
 .task-time-note.is-overdue {
-  color: #b91c1c;
+  color: var(--color-danger);
   font-weight: 500;
 }
 
@@ -402,7 +402,7 @@
 .task-btn-amber {
   border: none;
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-surface);
 }
 
 .task-btn-primary:hover,
@@ -412,7 +412,7 @@
 
 .task-btn-outline {
   border: 1px solid var(--color-border-input);
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   color: var(--color-text-heading);
 }
 
@@ -423,8 +423,8 @@
 
 .task-btn-danger {
   border: 1px solid var(--color-border-input);
-  background-color: #ffffff;
-  color: #b91c1c;
+  background-color: var(--color-surface);
+  color: var(--color-danger);
 }
 
 .task-btn-danger:hover {
@@ -454,7 +454,7 @@
   padding: 0 12px;
   border: 1px solid var(--color-border-input);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-heading);
@@ -467,7 +467,7 @@
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 /* Rejected Archive Cards */
@@ -478,7 +478,7 @@
 }
 
 .archive-card {
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
   padding: 20px;
@@ -510,7 +510,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .archive-title {
@@ -544,7 +544,7 @@
   height: 36px;
   border: 1px solid var(--color-border-input);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   color: var(--color-text-heading);
   font-size: 14px;
   font-weight: 500;

@@ -9,11 +9,11 @@
 }
 
 .delivery-kpi-pending .ui-kpi-value {
-  color: var(--color-amber, #d97706);
+  color: var(--color-amber);
 }
 
 .delivery-kpi-failed .ui-kpi-value {
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
 }
 
 @media (min-width: 768px) {

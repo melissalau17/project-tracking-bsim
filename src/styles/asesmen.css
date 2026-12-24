@@ -16,8 +16,8 @@
   font-size: 12px;
   font-weight: 500;
   text-decoration: none;
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   border-radius: 7px;
   padding: 7px 10px;
 }
@@ -40,11 +40,11 @@
 .asesmen-mobile-copy { display: inline; }
 
 .asesmen-case-badge {
-  border: 1px solid #e2e8f0;
-  background: #e6f4f1;
+  border: 1px solid var(--color-border);
+  background: var(--color-mint);
   border-radius: 10px;
   padding: 10px 12px;
-  color: #0f766e;
+  color: var(--color-success-text);
   font-size: 11.5px;
   line-height: 1.55;
   display: flex;
@@ -55,7 +55,7 @@
 .asesmen-layout { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .asesmen-main-column, .asesmen-side-column { display: flex; flex-direction: column; gap: 12px; }
 .asesmen-card, .decision-card {
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border-card);
   border-radius: 12px;
   padding: 14px;
@@ -71,8 +71,8 @@
 .asesmen-card-header h2 { font-size: 14px; line-height: 1.35; color: var(--color-text-heading); }
 .asesmen-card-header h2 span { font-weight: 500; }
 .asesmen-card-header > strong {
-  color: #0f766e;
-  background: #fff;
+  color: var(--color-success-text);
+  background: var(--color-surface);
   font-size: 11px;
   white-space: nowrap;
   margin-top: 2px;
@@ -81,10 +81,10 @@
 .survey-metrics { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .survey-metric {
   min-height: 44px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #f3fcfa;
-  color: #0f766e;
+  background: var(--color-mint);
+  color: var(--color-success-text);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -95,11 +95,11 @@
 .survey-metric small { display: none; }
 .survey-note {
   margin-top: 10px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border: 1px solid var(--color-border);
+  background: var(--color-canvas);
   border-radius: 8px;
   padding: 11px;
-  color: #52606d;
+  color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -108,9 +108,9 @@
   display: none;
   height: 38px;
   border-radius: 8px;
-  border: 1px solid #67d5c5;
-  background: #e6f4f1;
-  color: #0f766e;
+  border: 1px solid var(--color-brand);
+  background: var(--color-mint);
+  color: var(--color-success-text);
   font-size: 11.5px;
   font-weight: 500;
   align-items: center;
@@ -122,7 +122,7 @@
 
 .checklist-row, .checklist-alert {
   min-height: 48px;
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -135,20 +135,20 @@
   align-items: flex-start;
   gap: 8px;
   line-height: 1.4;
-  color: #006b61;
+  color: var(--color-brand);
   font-weight: 500;
 }
-.checklist-row span svg { flex: none; fill: #006b61; color: #fff; }
+.checklist-row span svg { flex: none; fill: var(--color-brand); color: var(--color-surface); }
 .checklist-row small {
   display: none;
-  color: #006b61;
+  color: var(--color-brand);
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
 }
-.checklist-alert { border: 1px solid #e2e8f0; background: #fffbeb; border-radius: 8px; margin-top: 6px; padding: 9px; }
-.checklist-alert span { color: #d97706; }
-.checklist-alert span svg { fill: #d97706; color: #fff; }
+.checklist-alert { border: 1px solid var(--color-border); background: var(--color-amber-bg); border-radius: 8px; margin-top: 6px; padding: 9px; }
+.checklist-alert span { color: var(--color-amber); }
+.checklist-alert span svg { fill: var(--color-amber); color: var(--color-surface); }
 .checklist-alert small { display: none; }
 .checklist-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .btn-primary-wide, .btn-reject, .btn-reopen, .btn-draft, .mobile-revision-btn {
@@ -159,48 +159,48 @@
   font-weight: 500;
   cursor: pointer;
 }
-.btn-primary-wide { background: #006b61; color: #fff; width: 100%; }
-.btn-draft { display: none; background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+.btn-primary-wide { background: var(--color-brand); color: var(--color-surface); width: 100%; }
+.btn-draft { display: none; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-secondary); }
 
 .decision-card {
   border-width: 1.5px;
   border-radius: 12px;
   padding: 14px;
 }
-.reject-card { border-color: #ef4444; background: #fef2f2; }
-.reopen-card { border-color: #e2e8f0; background: #fffbeb; }
-.decision-card h3 { font-size: 11.5px; text-transform: none; color: #dc2626; margin-bottom: 8px; }
-.reopen-card h3 { color: #d97706; }
-.decision-card p { font-size: 12px; line-height: 1.5; color: #52606d; }
+.reject-card { border-color: var(--color-danger); background: var(--color-danger-bg); }
+.reopen-card { border-color: var(--color-border); background: var(--color-amber-bg); }
+.decision-card h3 { font-size: 11.5px; text-transform: none; color: var(--color-danger); margin-bottom: 8px; }
+.reopen-card h3 { color: var(--color-amber); }
+.decision-card p { font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
 .decision-chips { display: none; }
 .reject-input, .reopen-input {
   width: 100%;
   min-height: 54px;
   margin: 8px 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 9px 10px;
   resize: vertical;
   font: inherit;
   font-size: 11.5px;
-  color: #334155;
+  color: var(--color-text-secondary);
 }
-.reopen-input { border-color: #f6c453; }
-.btn-reject { display: none; background: #dc2626; color: #fff; width: 100%; }
+.reopen-input { border-color: var(--color-amber); }
+.btn-reject { display: none; background: var(--color-danger); color: var(--color-surface); width: 100%; }
 .btn-mobile-reject {
   display: block;
   width: 100%;
   height: 44px;
   border: none;
   border-radius: 8px;
-  background: #dc2626;
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--color-surface);
   font-size: 12.5px;
   font-weight: 500;
 }
-.btn-reopen { display: flex; align-items: center; justify-content: center; gap: 6px; background: #d97706; color: #fff; width: 100%; }
-.mobile-revision-btn { display: block; background: #fffbeb; color: #d97706; border: 1px solid #e2e8f0; }
+.btn-reopen { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--color-amber); color: var(--color-surface); width: 100%; }
+.mobile-revision-btn { display: block; background: var(--color-amber-bg); color: var(--color-amber); border: 1px solid var(--color-border); }
 .draft-toast {
   position: fixed;
   left: 50%;
@@ -209,12 +209,12 @@
   z-index: 60;
   border: none;
   border-radius: 8px;
-  background: #0f766e;
-  color: #fff;
+  background: var(--color-success-text);
+  color: var(--color-surface);
   padding: 10px 14px;
   font-size: 12px;
   font-weight: 500;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+  box-shadow: var(--shadow-float);
 }
 
 @media (min-width: 768px) {
@@ -222,7 +222,7 @@
   .asesmen-back-row { display: block; }
   .asesmen-heading-row { flex-direction: row; align-items: center; justify-content: space-between; }
   .asesmen-title { font-size: 22px; }
-  .asesmen-subtitle { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+  .asesmen-subtitle { display: block; font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
   .asesmen-desktop-copy { display: inline; }
   .asesmen-mobile-copy { display: none; }
   .asesmen-case-badge { min-width: 260px; align-items: flex-end; text-align: right; }
@@ -238,9 +238,9 @@
   .asesmen-side-column .mobile-revision-btn { display: none; }
   .decision-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
   .decision-chips button {
-    border: 1px solid #e2e8f0;
-    background: #fff;
-    color: #dc2626;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-danger);
     border-radius: 6px;
     padding: 5px 8px;
     font-size: 10.5px;
