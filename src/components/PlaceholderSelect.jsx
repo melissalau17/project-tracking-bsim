@@ -64,7 +64,7 @@ export default function PlaceholderSelect({
         aria-expanded={open}
         aria-controls={listId}
         aria-label={ariaLabel}
-        aria-required={required || undefined}
+        data-required={required || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={ariaDescribedBy}
         onBlur={onBlur}
