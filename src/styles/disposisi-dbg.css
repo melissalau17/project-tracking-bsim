@@ -25,16 +25,16 @@
 }
 
 .disposisi-dbg-page .disposisi-sla.is-overdue {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .disposisi-dbg-page .disposisi-sla.is-warning {
-  color: #d97706;
+  color: var(--color-amber);
 }
 
 .disposisi-dbg-page .disposisi-sla.is-done,
 .disposisi-dbg-page .disposisi-sla.is-neutral {
-  color: #006b63;
+  color: var(--color-brand);
 }
 
 .disposisi-dbg-page .disposisi-actions {
@@ -83,7 +83,7 @@
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 16px;
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 @media (max-width: 767px) {
