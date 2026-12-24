@@ -1,34 +1,35 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useHcd } from '../context/HcdContext';
 import { isSuperAdmin, toSubmissionSlug } from '../lib/hcd';
 import Button from '../components/Button';
 import ConfirmDialog from '../components/ConfirmDialog';
 import InlineAlert from '../components/InlineAlert';
-import StatusBadge from '../components/StatusBadge';
+import PageHeader from '../components/PageHeader';
+import FilterBarCard from '../components/FilterBarCard';
+import StatusPill from '../components/StatusPill';
 import {
   EmptyStateCard,
   ErrorStateCard,
   LoadingStateCard,
 } from '../components/UiStateCards';
-import '../styles/ops-pages.css';
 import '../styles/notifikasi.css';
 
 const CATEGORY_LABEL = {
-  'Perubahan Tahap': 'Perubahan tahap',
-  'Disposisi Unit': 'Disposisi unit',
+  'Perubahan Tahap': 'Perubahan Tahap',
+  'Disposisi Unit': 'Disposisi Unit',
   'Update FSG': 'Update FSG',
-  'SLA Overdue': 'SLA overdue',
+  'SLA Overdue': 'SLA Overdue',
   Penolakan: 'Penolakan',
 };
 
 const FILTERS = [
   { id: 'all', label: 'Semua' },
-  { id: 'unread', label: 'Belum dibaca' },
-  { id: 'overdue', label: 'SLA overdue' },
-  { id: 'disposisi', label: 'Disposisi dan FSG' },
+  { id: 'unread', label: 'Belum Dibaca' },
+  { id: 'overdue', label: 'SLA Overdue', tone: 'overdue' },
+  { id: 'disposisi', label: 'Disposisi & Review' },
 ];
 
 function categoryLabel(category) {
@@ -42,12 +43,15 @@ function staffError(err, fallback) {
 }
 
 function statusTone(item) {
-  if (!item.unread) return 'neutral';
-  if (item.tone === 'red' || item.tone === 'danger' || item.category === 'SLA Overdue' || item.category === 'Penolakan') {
-    return 'overdue';
-  }
-  if (item.category === 'Update FSG') return 'done';
-  return 'warning';
+  if (item.category === 'SLA Overdue' || item.category === 'Penolakan') return 'red';
+  if (item.category === 'Update FSG') return 'teal';
+  if (item.category === 'Disposisi Unit') return 'mint';
+  return item.unread ? 'amber' : 'neutral';
+}
+
+function dotTone(item) {
+  if (item.category === 'SLA Overdue' || item.category === 'Penolakan') return 'is-danger';
+  return 'is-teal';
 }
 
 export default function NotifikasiPage() {
@@ -151,27 +155,13 @@ export default function NotifikasiPage() {
   }
 
   return (
-    <div className="ops-page notif-page">
-      <div className="ops-back-row">
-        <button type="button" className="ops-back-pill" onClick={() => navigate('/dashboard')}>
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
-        </button>
-        <span className="ops-access-pill">Kotak masuk staf</span>
-      </div>
-
-      <div className="ops-header-row">
-        <div className="ops-title-block">
-          <h1 className="ops-title">Pusat notifikasi</h1>
-          <p className="ops-subtitle">
-            Notifikasi dibuat oleh server setiap kali ada perpindahan tahap, disposisi, perubahan
-            status FSG, atau peringatan SLA untuk peran Anda.
-          </p>
-          <p className="ops-access-pill ops-only-mobile">Kotak masuk staf</p>
-          <p className="notif-live-count" role="status" aria-atomic="true">
-            {counts.unread} notifikasi belum dibaca dari {counts.all} notifikasi.
-          </p>
-        </div>
-        <div className="ops-header-actions">
+    <main className="notif-page">
+      <PageHeader
+        backTo="/dashboard"
+        title="Pusat Notifikasi"
+        subtitle="Notifikasi dibuat oleh server setiap kali ada perpindahan tahap, disposisi, perubahan status FSG, atau peringatan SLA untuk peran Anda."
+        accessLabel="Kotak masuk staf"
+        actions={
           <Button
             variant="secondary"
             onClick={() => setConfirmAll(true)}
@@ -179,10 +169,14 @@ export default function NotifikasiPage() {
             loading={markingAll}
             pendingLabel="Menandai…"
           >
-            <CheckCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Tandai semua dibaca ({counts.unread})
+            <CheckCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+            Tandai Semua Dibaca ({counts.unread})
           </Button>
-        </div>
-      </div>
+        }
+      />
+      <p className="notif-live-count" role="status" aria-atomic="true">
+        {counts.unread} notifikasi belum dibaca dari {counts.all} notifikasi.
+      </p>
 
       {markError ? (
         <InlineAlert
@@ -196,19 +190,15 @@ export default function NotifikasiPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-chip-row" role="group" aria-label="Filter notifikasi">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`ops-chip ${filter === item.id ? 'is-active' : ''}`}
-            aria-pressed={filter === item.id}
-            onClick={() => setFilter(item.id)}
-          >
-            {item.label} ({counts[item.id]})
-          </button>
-        ))}
-      </div>
+      <FilterBarCard
+        tabs={FILTERS.map((item) => ({
+          id: item.id,
+          label: `${item.label} (${counts[item.id]})`,
+          tone: item.tone,
+        }))}
+        activeTab={filter}
+        onTabChange={setFilter}
+      />
 
       <div className="notif-grid">
         <div className="notif-list">
@@ -250,14 +240,16 @@ export default function NotifikasiPage() {
                 key={item.id}
                 className={`notif-card ${!item.unread ? 'is-read' : ''}`}
               >
-                <div>
+                <div className="notif-card-body">
                   <div className="notif-top">
-                    <StatusBadge tone={item.unread ? 'warning' : 'neutral'}>
-                      {item.unread ? 'Belum dibaca' : 'Sudah dibaca'}
-                    </StatusBadge>
-                    <StatusBadge tone={statusTone(item)}>
+                    {item.unread ? (
+                      <span className={`notif-dot ${dotTone(item)}`} aria-hidden="true" />
+                    ) : (
+                      <StatusPill tone="neutral">Sudah Dibaca</StatusPill>
+                    )}
+                    <StatusPill tone={statusTone(item)}>
                       {categoryLabel(item.category)}
-                    </StatusBadge>
+                    </StatusPill>
                     <span className="notif-time">{item.time}</span>
                   </div>
                   <h2 className="notif-title" title={item.title}>
@@ -265,19 +257,19 @@ export default function NotifikasiPage() {
                   </h2>
                   <p className="notif-desc">{item.detail}</p>
                   {item.submissionId ? (
-                    <p className="notif-desc" title={item.submissionId}>
+                    <p className="notif-desc ui-tabular" title={item.submissionId}>
                       Surat: {item.submissionId}
                     </p>
                   ) : null}
                 </div>
 
-                <div className="ops-actions-cell ui-table-actions">
+                <div className="notif-actions">
                   {item.submissionId ? (
                     <Button
                       variant="secondary"
                       onClick={() => requestOpen(item)}
                     >
-                      Buka detail
+                      Buka Detail
                     </Button>
                   ) : null}
                   {item.unread ? (
@@ -296,8 +288,8 @@ export default function NotifikasiPage() {
           )}
         </div>
 
-        <aside className="rep-panel">
-          <h2 className="rep-panel-title">Ringkasan dan kanal notifikasi</h2>
+        <aside className="notif-pref-panel">
+          <h2 className="notif-pref-title">Preferensi Notifikasi Internal</h2>
 
           <div className="notif-pref-row">
             <span>Total notifikasi</span>
@@ -321,13 +313,13 @@ export default function NotifikasiPage() {
             Sesi staf otomatis berakhir setelah {settings.staffSessionHours || 8} jam.
           </p>
 
-          <Link to="/sla-email" className="ops-btn-outline notif-sla-link">
+          <Link to="/sla-email" className="notif-sla-link">
             <Bell size={16} strokeWidth={1.5} aria-hidden="true" /> Atur SLA dan template email
           </Link>
           {isSuperAdmin(user) ? (
             <Link
               to="/pengiriman-notifikasi"
-              className="ops-btn-outline notif-sla-link"
+              className="notif-sla-link"
             >
               Log pengiriman
             </Link>
@@ -383,6 +375,6 @@ export default function NotifikasiPage() {
           if (!markingAll) setConfirmAll(false);
         }}
       />
-    </div>
+    </main>
   );
 }
