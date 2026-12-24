@@ -4,11 +4,41 @@
 
 .tugas-page {
   padding: 16px;
-  max-width: 1320px;
+  max-width: var(--artboard-desktop, 1440px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.tugas-kpi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.tugas-kpi-overdue .ui-kpi-value {
+  color: var(--color-amber, #d97706);
+}
+
+.tugas-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.tugas-page .ui-dense-table td {
+  vertical-align: top;
+}
+
+.tugas-page .ui-filter-bar {
+  width: 100%;
+}
+
+.tugas-page .ui-filter-search {
+  flex: 1 1 280px;
 }
 
 .tugas-page .only-mobile-inline {
@@ -498,6 +528,18 @@
   .archive-cards-grid {
     grid-template-columns: 1fr 1fr;
   }
+
+  .tugas-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tugas-page .tugas-cards-stack.only-mobile-flex {
+    display: flex;
+  }
+
+  .tugas-page .archive-cards-grid.only-mobile-grid {
+    display: grid;
+  }
 }
 
 /* ==========================================================================
@@ -531,6 +573,15 @@
     display: inline-flex;
   }
 
+  .tugas-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tugas-page .tugas-cards-stack.only-mobile-flex,
+  .tugas-page .archive-cards-grid.only-mobile-grid {
+    display: none;
+  }
+
   .tugas-grid {
     grid-template-columns: 1.55fr 1fr;
     align-items: start;
@@ -562,6 +613,9 @@
     flex-wrap: wrap;
   }
 
+  .tugas-page .ui-page-header-back,
+  .tugas-page .ui-filter-search input,
+  .tugas-page .ui-filter-tab,
   .tugas-search-input,
   .tugas-tab,
   .task-btn-primary,

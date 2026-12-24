@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ExternalLink, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import Modal from "../components/Modal";
@@ -10,7 +10,11 @@ import Button from "../components/Button";
 import Form from "../components/Form";
 import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import KpiCard from "../components/KpiCard";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -163,6 +167,28 @@ export default function TugasArsipPage() {
     () =>
       submissions.filter(
         (row) => row.recordStatus === "ACTIVE" && row.financeStatus !== "PAID",
+      ).length,
+    [submissions],
+  );
+
+  const overdueCount = useMemo(
+    () =>
+      submissions.filter(
+        (row) =>
+          row.recordStatus === "ACTIVE" &&
+          row.financeStatus !== "PAID" &&
+          slaTone(row.slaStatus) === "overdue",
+      ).length,
+    [submissions],
+  );
+
+  const waitingPicCount = useMemo(
+    () =>
+      submissions.filter(
+        (row) =>
+          row.recordStatus === "ACTIVE" &&
+          row.financeStatus !== "PAID" &&
+          (row.stage === 3 || row.stage === 4),
       ).length,
     [submissions],
   );
@@ -627,16 +653,41 @@ export default function TugasArsipPage() {
 
   return (
     <main className="tugas-page">
-      <header className="tugas-header">
-        <h1 className="tugas-title">Antrean tugas dan arsip ditolak</h1>
-        <p className="tugas-subtitle">
-          {activeQueueCount} surat aktif menunggu tindakan. Setiap tindakan
-          meminta konfirmasi sebelum dikirim ke server.
-          {settings.picMaxActiveAssignments
+      <PageHeader
+        backTo="/dashboard"
+        title="Antrean Tugas dan Arsip Ditolak"
+        subtitle={`${activeQueueCount} surat aktif menunggu tindakan. Setiap tindakan meminta konfirmasi sebelum dikirim ke server.${
+          settings.picMaxActiveAssignments
             ? ` Batas PIC aktif ${settings.picMaxActiveAssignments} surat per petugas.`
-            : ""}
-        </p>
-      </header>
+            : ""
+        }`}
+        accessLabel="Sesuai peran tahap"
+      />
+
+      <section className="tugas-kpi-grid" aria-label="Ringkasan antrean tugas">
+        <KpiCard
+          variant="highlight"
+          eyebrow="Tugas Aktif"
+          value={`${activeQueueCount} surat`}
+          caption="Menunggu tindakan tahap berjalan"
+        />
+        <KpiCard
+          className={overdueCount > 0 ? "tugas-kpi-overdue" : ""}
+          eyebrow="SLA Overdue"
+          value={`${overdueCount} surat`}
+          caption="Lewat jatuh tempo tahap"
+        />
+        <KpiCard
+          eyebrow="Unit & PIC"
+          value={`${waitingPicCount} surat`}
+          caption="Tahap 3-4 tunjuk atau terima PIC"
+        />
+        <KpiCard
+          eyebrow="Arsip Ditolak"
+          value={`${archive.length} surat`}
+          caption="Dapat dibuka kembali oleh peran berwenang"
+        />
+      </section>
 
       {actionError && !rejectTarget && !reopenTarget ? (
         <InlineAlert
@@ -648,77 +699,188 @@ export default function TugasArsipPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="tugas-search-wrap">
-        <label className="tugas-search-label" htmlFor="tugas-search">
-          Cari surat
-        </label>
-        <Search
-          size={16}
-          className="tugas-search-icon"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-        <input
-          id="tugas-search"
-          type="search"
-          className="tugas-search-input"
-          value={taskSearch}
-          onChange={(e) => setTaskSearch(e.target.value)}
-          placeholder="Cari nomor atau pemohon"
-        />
-      </div>
+      <FilterBarCard
+        searchValue={taskSearch}
+        onSearchChange={setTaskSearch}
+        searchPlaceholder="Cari nomor surat, pemohon, atau PIC..."
+        searchLabel="Cari nomor surat, pemohon, atau PIC"
+        tabs={[
+          ...TABS.map((tab) => ({
+            id: tab.key,
+            label: `${tab.label} (${countsFor(tab.test)})`,
+          })),
+          {
+            id: "ARCHIVE",
+            label: `Arsip ditolak (${archive.length})`,
+            tone: "overdue",
+          },
+        ]}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
 
-      <div className="tugas-tabs-desktop" role="tablist" aria-label="Filter tugas">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`tugas-tab ${activeTab === tab.key ? "is-active" : ""}`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label} ({countsFor(tab.test)})
-          </button>
-        ))}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "ARCHIVE"}
-          className={`tugas-tab is-archive ${activeTab === "ARCHIVE" ? "is-active-archive" : ""}`}
-          onClick={() => setActiveTab("ARCHIVE")}
-        >
-          Arsip ditolak ({archive.length})
-        </button>
-      </div>
-
-      <div
-        className={`tugas-grid ${activeTab === "ARCHIVE" ? "is-archive-only" : ""}`}
-      >
-        {activeTab !== "ARCHIVE" ? (
-          <section aria-label="Antrean Tugas Aktif">
-            <h2 className="tugas-section-heading">Menunggu tindakan</h2>
-            <div className="tugas-cards-stack">
-              {loading ? (
-                <LoadingStateCard
-                  title="Memuat antrean tugas…"
-                  description="Mengambil surat aktif dari server."
-                  progress={50}
+      {activeTab !== "ARCHIVE" ? (
+        <section aria-label="Antrean Tugas Aktif">
+          <h2 className="tugas-section-heading">Menunggu tindakan</h2>
+          {loading ? (
+            <LoadingStateCard
+              title="Memuat antrean tugas…"
+              description="Mengambil surat aktif dari server."
+              progress={50}
+            />
+          ) : error ? (
+            <ErrorStateCard
+              title="Antrean tugas gagal dimuat"
+              description={staffError(
+                error,
+                "Antrean tugas belum bisa dimuat.",
+              )}
+              actionLabel="Coba lagi"
+              onRetry={refresh}
+            />
+          ) : visible.length === 0 ? (
+            emptyQueue()
+          ) : (
+            <>
+              <div className="only-desktop-block">
+                <DenseDataTable
+                  columns={[
+                    {
+                      key: "surat",
+                      header: "Surat / No. Penyaluran",
+                      render: (row) => (
+                        <TableCell
+                          primary={
+                            <StatusPill tone="mint" className="ui-tabular">
+                              {row.displayNo}
+                            </StatusPill>
+                          }
+                          caption={`Masuk ${formatDate(row.receivedDate)}`}
+                        />
+                      ),
+                    },
+                    {
+                      key: "pemohon",
+                      header: "Pemohon & Program Bantuan",
+                      render: (row) => (
+                        <TableCell
+                          primary={row.applicantName}
+                          caption={row.subject}
+                        />
+                      ),
+                    },
+                    {
+                      key: "unit",
+                      header: "Unit & Pengajuan",
+                      render: (row) => (
+                        <TableCell
+                          primary={
+                            <StatusPill tone="neutral">
+                              {row.unitCode || "Belum unit"}
+                            </StatusPill>
+                          }
+                          caption={row.amountLabel}
+                        />
+                      ),
+                    },
+                    {
+                      key: "tahap",
+                      header: "Tahap (1-10)",
+                      render: (row) => {
+                        const meta = STAGE_BY_ORDER.get(row.stage);
+                        return (
+                          <TableCell
+                            primary={`Tahap ${row.stage}: ${meta?.name || "—"}`}
+                            caption={meta?.roleLabel}
+                          />
+                        );
+                      },
+                    },
+                    {
+                      key: "pic",
+                      header: "PIC Saat Ini",
+                      render: (row) => (
+                        <TableCell
+                          primary={row.picName || "Belum ditunjuk"}
+                          caption={
+                            row.stageEnteredAt
+                              ? relativeTime(row.stageEnteredAt)
+                              : null
+                          }
+                        />
+                      ),
+                    },
+                    {
+                      key: "sla",
+                      header: "Status SLA",
+                      render: (row) => (
+                        <TableCell
+                          primary={
+                            <StatusPill tone={slaTone(row.slaStatus)}>
+                              {row.slaBadge}
+                            </StatusPill>
+                          }
+                          caption={
+                            row.stageDueDate
+                              ? `Jatuh tempo ${formatDate(row.stageDueDate)}`
+                              : null
+                          }
+                        />
+                      ),
+                    },
+                    {
+                      key: "aksi",
+                      header: "Aksi",
+                      render: (row) => {
+                        const canRejectHere =
+                          [1, 6, 8].includes(row.stage) && canWork(row.stage);
+                        return (
+                          <div className="tugas-row-actions">
+                            {rowError[row.id] ? (
+                              <InlineAlert
+                                tone="error"
+                                title="Pilihan belum lengkap"
+                                recovery="Pilih unit atau PIC pada baris ini, lalu lanjutkan."
+                              >
+                                {rowError[row.id]}
+                              </InlineAlert>
+                            ) : null}
+                            {renderActions(row)}
+                            <Button
+                              variant="secondary"
+                              onClick={() => openDetail(row)}
+                            >
+                              Detail
+                            </Button>
+                            {canRejectHere ? (
+                              <Button
+                                variant="destructive"
+                                className="task-reject-btn"
+                                onClick={() => {
+                                  setActionError(null);
+                                  setRejectErrors([]);
+                                  setRejectForm(EMPTY_REJECT);
+                                  setRejectTarget(row);
+                                }}
+                              >
+                                Tolak
+                              </Button>
+                            ) : null}
+                          </div>
+                        );
+                      },
+                    },
+                  ]}
+                  rows={visible}
+                  getRowId={(row) => row.id}
+                  getRowClassName={(row) =>
+                    slaTone(row.slaStatus) === "overdue" ? "is-rejected" : ""
+                  }
+                  summary={`Menampilkan ${visible.length} dari ${activeQueueCount} tugas aktif`}
                 />
-              ) : error ? (
-                <ErrorStateCard
-                  title="Antrean tugas gagal dimuat"
-                  description={staffError(
-                    error,
-                    "Antrean tugas belum bisa dimuat.",
-                  )}
-                  actionLabel="Coba lagi"
-                  onRetry={refresh}
-                />
-              ) : visible.length === 0 ? (
-                emptyQueue()
-              ) : (
-                visible.map((row) => {
+              </div>
+              <div className="tugas-cards-stack only-mobile-flex">
+                {visible.map((row) => {
                   const meta = STAGE_BY_ORDER.get(row.stage);
                   const canRejectHere =
                     [1, 6, 8].includes(row.stage) && canWork(row.stage);
@@ -738,9 +900,9 @@ export default function TugasArsipPage() {
                           </span>
                           <span className="task-role-text">{meta.roleLabel}</span>
                         </div>
-                        <StatusBadge tone={slaTone(row.slaStatus)}>
+                        <StatusPill tone={slaTone(row.slaStatus)}>
                           {row.slaBadge}
-                        </StatusBadge>
+                        </StatusPill>
                       </div>
 
                       <h3 className="task-title" title={`${row.applicantName} | ${row.subject}`}>
@@ -794,25 +956,107 @@ export default function TugasArsipPage() {
                       </div>
                     </article>
                   );
-                })
-              )}
-            </div>
-          </section>
-        ) : null}
+                })}
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
 
-        <section aria-label="Arsip Pengajuan Ditolak">
-          <h2 className="tugas-section-heading">
-            Arsip pengajuan ditolak ({archive.length})
-          </h2>
-          <div className="archive-cards-grid">
-            {archive.length === 0 ? (
-              <EmptyStateCard
-                title="Belum ada pengajuan ditolak"
-                description="Surat yang ditolak akan muncul di arsip ini."
-                recovery="Arsip terisi setelah sebuah surat ditolak."
+      <section aria-label="Arsip Pengajuan Ditolak">
+        <h2 className="tugas-section-heading">
+          Arsip pengajuan ditolak ({archive.length})
+        </h2>
+        {archive.length === 0 ? (
+          <EmptyStateCard
+            title="Belum ada pengajuan ditolak"
+            description="Surat yang ditolak akan muncul di arsip ini."
+            recovery="Arsip terisi setelah sebuah surat ditolak."
+          />
+        ) : (
+          <>
+            <div className="only-desktop-block">
+              <DenseDataTable
+                columns={[
+                  {
+                    key: "surat",
+                    header: "Surat / No. Penyaluran",
+                    render: (row) => (
+                      <TableCell
+                        primary={
+                          <StatusPill tone="mint" className="ui-tabular">
+                            {row.displayNo}
+                          </StatusPill>
+                        }
+                        caption={`Ditolak di Tahap ${row.stage}`}
+                      />
+                    ),
+                  },
+                  {
+                    key: "pemohon",
+                    header: "Pemohon & Program Bantuan",
+                    render: (row) => (
+                      <TableCell
+                        primary={row.applicantName}
+                        caption={row.subject}
+                      />
+                    ),
+                  },
+                  {
+                    key: "unit",
+                    header: "Unit & Pengajuan",
+                    render: (row) => (
+                      <TableCell
+                        primary={row.unitCode || "—"}
+                        caption={formatRupiah(row.requestedAmount)}
+                      />
+                    ),
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    render: (row) => (
+                      <StatusPill tone="overdue">
+                        {recordStatusLabel(row.recordStatus)}
+                      </StatusPill>
+                    ),
+                  },
+                  {
+                    key: "aksi",
+                    header: "Aksi",
+                    render: (row) => (
+                      <div className="tugas-row-actions">
+                        <Button
+                          variant="secondary"
+                          disabled={!hasAnyRole(user, ["ADMIN_BSIM", "ASMEN"])}
+                          onClick={() => {
+                            setActionError(null);
+                            setReopenErrors([]);
+                            setReopenReason("");
+                            setReopenTarget(row);
+                          }}
+                        >
+                          Buka kembali
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          onClick={() => openDetail(row)}
+                        >
+                          <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />{" "}
+                          Lihat rincian
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]}
+                rows={archive}
+                getRowId={(row) => row.id}
+                getRowClassName={() => "is-rejected"}
+                summary={`Menampilkan ${archive.length} pengajuan ditolak`}
               />
-            ) : (
-              archive.map((row) => (
+            </div>
+            <div className="archive-cards-grid only-mobile-grid">
+              {archive.map((row) => (
                 <article key={row.id} className="archive-card">
                   <div className="archive-card-top">
                     <button
@@ -822,9 +1066,9 @@ export default function TugasArsipPage() {
                     >
                       {row.displayNo}
                     </button>
-                    <StatusBadge tone="overdue">
+                    <StatusPill tone="overdue">
                       Ditolak di Tahap {row.stage}
-                    </StatusBadge>
+                    </StatusPill>
                   </div>
 
                   <h3
@@ -866,18 +1110,11 @@ export default function TugasArsipPage() {
                     Lihat rincian
                   </Button>
                 </article>
-              ))
-            )}
-          </div>
-        </section>
-      </div>
-
-      <footer className="dash-footer only-desktop-flex">
-        <div>Portal penyaluran HCD | BSI Maslahat</div>
-        <Link to="/portal-publik" className="dash-footer-link">
-          Buka lacak status pemohon
-        </Link>
-      </footer>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
 
       {rejectTarget && !pendingConfirm && !leaveOpen ? (
         <Modal
