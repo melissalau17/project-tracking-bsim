@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, Lock } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
 import Button from "../components/Button";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -229,21 +229,21 @@ export default function ResetPasswordPage() {
         <div className="reset-topbar-inner">
           <Link
             to="/login"
-            className="reset-back"
-            aria-label="Kembali ke login"
-            onClick={(event) => requestLeave(event, "/login")}
-          >
-            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>Kembali ke login</span>
-          </Link>
-
-          <Link
-            to="/login"
             className="reset-logo-link"
             aria-label="Kembali ke login"
             onClick={(event) => requestLeave(event, "/login")}
           >
             <BrandLogo variant="compact" />
+          </Link>
+
+          <Link
+            to="/login"
+            className="reset-back"
+            aria-label="Kembali ke Login"
+            onClick={(event) => requestLeave(event, "/login")}
+          >
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Kembali ke Login</span>
           </Link>
         </div>
       </header>
@@ -260,16 +260,19 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="reset-body">
-              <p className="reset-eyebrow">Keamanan akun staf</p>
+              <p className="reset-eyebrow">
+                <Lock size={12} strokeWidth={1.5} aria-hidden="true" />
+                KEAMANAN AKUN STAFF BSIM
+              </p>
 
               <h1 id="reset-heading" className="reset-title">
-                Reset password
+                {resetMode ? "Atur Password Baru" : "Reset Password via Email Kantor"}
               </h1>
 
               <p className="reset-description">
                 {resetMode
                   ? "Masukkan token dari email, lalu buat password baru. Token berlaku 15 menit."
-                  : "Masukkan email akun staf. Token reset sekali pakai dikirim ke email itu dan berlaku 15 menit."}
+                  : "Masukkan email kantor untuk menerima link reset password (berlaku 15 menit)."}
               </p>
 
               <Form
@@ -340,7 +343,7 @@ export default function ResetPasswordPage() {
                 ) : (
                   <FormField
                     id="reset-email"
-                    label="Email akun staf"
+                    label="Email Kantor"
                     required
                     helper="Gunakan email kantor yang terdaftar, contoh nama@bsimaslahat.or.id."
                     error={emailError}
@@ -352,7 +355,7 @@ export default function ResetPasswordPage() {
                       value={email}
                       onChange={handleEmailChange}
                       onBlur={() => setEmailError(emailFormatError(email))}
-                      placeholder="Email kantor"
+                      placeholder="nama@bsimaslahat.or.id"
                       autoComplete="email"
                     />
                   </FormField>
@@ -365,7 +368,10 @@ export default function ResetPasswordPage() {
                   loading={busy}
                   pendingLabel="Memproses"
                 >
-                  {resetMode ? "Simpan password baru" : "Kirim token reset"}
+                  {resetMode ? "Simpan password baru" : "Kirim Link Reset Password"}
+                  {resetMode ? null : (
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  )}
                 </Button>
 
                 <button
@@ -394,12 +400,12 @@ export default function ResetPasswordPage() {
                 <Clock size={16} strokeWidth={1.5} />
               </span>
               <div>
-                <p className="reset-timeout-eyebrow">Sesi berakhir setelah 30 menit tidak aktif</p>
+                <p className="reset-timeout-eyebrow">MODAL SESSION TIMEOUT OTOMATIS (IDLE 30 MENIT)</p>
                 <h2 id="timeout-heading" className="reset-timeout-title">
-                  Sesi login telah berakhir
+                  Sesi Login Anda Telah Berakhir
                 </h2>
                 <p className="reset-timeout-copy">
-                  Portal keluar otomatis untuk melindungi data rekening pemohon. Draft terakhir tetap di browser.
+                  Sesi berakhir otomatis setelah 30 menit tidak aktif.
                 </p>
               </div>
             </div>
@@ -410,14 +416,15 @@ export default function ResetPasswordPage() {
                 className={`reset-btn-secondary ${draftSaved ? "is-saved" : ""}`}
                 onClick={handleSaveDraft}
               >
-                {draftSaved ? "Draft tersimpan" : "Simpan draft lokal"}
+                {draftSaved ? "Draft tersimpan" : "Simpan Draft Lokal"}
               </Button>
               <Button
-                variant="secondary"
-                className="reset-btn-secondary"
+                variant="primary"
+                className="reset-btn-relogin"
                 onClick={handleRelogin}
               >
-                Login ulang
+                Login Ulang
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               </Button>
             </div>
           </section>

@@ -143,7 +143,7 @@ export default function SignedOutPage() {
           <p className="hero-access">
             <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
             <span className="only-desktop">
-              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG dan Direksi)
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG & Direksi)
             </span>
           </p>
         </div>
@@ -180,7 +180,7 @@ export default function SignedOutPage() {
 
             <FormField
               id="signed-out-email"
-              label="Email kantor"
+              label="Email Kantor"
               required
               helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
               error={emailError}
@@ -212,7 +212,7 @@ export default function SignedOutPage() {
                   className="forgot-link"
                   onClick={handleForgotClick}
                 >
-                  Lupa password
+                  Lupa Password?
                 </Link>
               </div>
               <div className="password-wrapper">

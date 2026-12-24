@@ -21,9 +21,9 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Empty / loading / error / correction-reason modal match Web 08
 
 ## Batch 4 — Auth and Session
-- [ ] `UI/Web 00 - Login Staff BSIM (1440px).png` → `src/pages/LoginPage.jsx` (`/login`)
-- [ ] `UI/Web 00B - Reset Password & Session Timeout (1440px).png` → `src/pages/ResetPasswordPage.jsx` (`/reset-password`)
-- [ ] Signed-out wall `src/pages/SignedOutPage.jsx` inherits Web 00
+- [x] `UI/Web 00 - Login Staff BSIM (1440px).png` → `src/pages/LoginPage.jsx` (`/login`)
+- [x] `UI/Web 00B - Reset Password & Session Timeout (1440px).png` → `src/pages/ResetPasswordPage.jsx` (`/reset-password`)
+- [x] Signed-out wall `src/pages/SignedOutPage.jsx` inherits Web 00
 
 ## Batch 5 — Mocked Pages
 - [ ] Web 01 Dashboard → `src/pages/DashboardPage.jsx` (`/dashboard`)

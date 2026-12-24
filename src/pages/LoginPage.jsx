@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
 import Button from "../components/Button";
 import Form from "../components/Form";
@@ -200,7 +200,7 @@ export default function LoginPage() {
           <p className="hero-access">
             <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
             <span className="only-desktop">
-              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG dan Direksi)
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG & Direksi)
             </span>
           </p>
         </div>
@@ -219,7 +219,7 @@ export default function LoginPage() {
               </span>
               <span className="only-tablet">Masuk dengan email kantor atau Microsoft 365 SSO</span>
               <span className="only-desktop">
-                Masuk menggunakan email kantor atau akun Microsoft 365 SSO Anda
+                Masuk menggunakan email kantor atau Microsoft 365 SSO.
               </span>
             </p>
           </header>
@@ -253,7 +253,7 @@ export default function LoginPage() {
 
             <FormField
               id="login-email"
-              label="Email kantor"
+              label="Email Kantor"
               required
               helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
               error={emailError}
@@ -285,7 +285,7 @@ export default function LoginPage() {
                   className="forgot-link"
                   onClick={handleForgotClick}
                 >
-                  Lupa password
+                  Lupa Password?
                 </Link>
               </div>
               <div className="password-wrapper">
@@ -363,6 +363,7 @@ export default function LoginPage() {
               disabled={ssoSubmitting}
             >
               Login ke Dashboard
+              <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
             </Button>
 
             <div className="sso-divider" aria-hidden="true">

@@ -91,8 +91,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  background-color: var(--color-bg-page);
+  justify-content: center;
+  background-color: var(--color-surface);
   padding: 24px 24px 32px;
   overflow-y: auto;
 }
@@ -100,10 +100,10 @@
 .form-container {
   width: 100%;
   max-width: 448px;
-  padding: 24px;
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-card);
-  border-radius: var(--radius-card);
+  padding: 8px 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 }
 
 .form-header {
@@ -314,10 +314,10 @@
 }
 
 .sso-divider {
-  display: none;
+  display: flex;
   align-items: center;
   gap: 12px;
-  margin: 16px 0;
+  margin: 0;
   color: var(--color-text-subtle);
   font-size: 12px;
   font-weight: 400;
@@ -333,7 +333,7 @@
 }
 
 .login-page .btn-sso {
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .public-card {
@@ -467,6 +467,7 @@
   .form-panel {
     justify-content: center;
     padding: 32px;
+    background-color: var(--color-surface);
   }
 
   .form-container {
@@ -517,7 +518,7 @@
 
   .form-container {
     max-width: 448px;
-    padding: 32px;
+    padding: 0;
   }
 
   .form-header {
@@ -541,6 +542,10 @@
 }
 
 @media (max-width: 767px) {
+  .hero-panel {
+    display: none;
+  }
+
   .forgot-link,
   .password-toggle,
   .remember-row,
