@@ -98,6 +98,13 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+@media (max-width: 767px) {
+  .ui-state-btn {
+    min-height: 44px;
+    height: 44px;
+  }
+}
 .ui-progress-track {
   height: 8px;
   border-radius: 4px;

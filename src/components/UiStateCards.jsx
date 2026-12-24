@@ -31,12 +31,12 @@ export function EmptyStateCard({
 }
 
 export function LoadingStateCard({
-  title = 'Menyimpan pembaruan status pengajuan',
+  title = 'Menyimpan pembaruan status pengajuan...',
   description = 'Mohon tunggu sebentar, jangan tutup halaman ini.',
   progress = 34
 }) {
   return (
-    <div className="ui-state-card is-loading" role="status" aria-live="polite">
+    <div className="ui-state-card is-loading" role="status" aria-live="polite" aria-busy="true">
       <h3 className="ui-state-title is-teal">{title}</h3>
       <p className="ui-state-desc">{description}</p>
       <div className="ui-progress-track" aria-hidden="true">

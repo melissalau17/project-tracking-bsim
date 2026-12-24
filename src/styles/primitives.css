@@ -436,7 +436,11 @@
   .ui-filter-tab,
   .ui-filter-select,
   .ui-page-btn,
-  .ui-filter-search input {
+  .ui-filter-search input,
+  .ui-action-reason,
+  .ui-btn-primary,
+  .ui-btn-secondary,
+  .ui-btn-danger {
     min-height: 44px;
   }
 }
