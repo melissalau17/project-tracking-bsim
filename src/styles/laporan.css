@@ -10,9 +10,32 @@
   gap: 8px;
 }
 
-.laporan-period .ui-input {
-  min-width: 168px;
+.laporan-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text-heading);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.laporan-period span {
+  white-space: nowrap;
+}
+
+.laporan-period .ui-input {
+  width: auto;
+  min-width: 148px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .laporan-ops-page .laporan-export-btn {
@@ -28,10 +51,55 @@
   gap: 16px;
 }
 
+.laporan-kpi-grid .ui-kpi-card {
+  gap: 8px;
+  padding: 16px 20px;
+}
+
+.laporan-kpi-grid .ui-kpi-value {
+  font-weight: 700;
+}
+
+.laporan-kpi-teal .ui-kpi-value {
+  color: var(--color-brand);
+}
+
+.laporan-kpi-amber .ui-kpi-value {
+  color: var(--color-amber);
+}
+
 .laporan-chart-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+.laporan-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.laporan-bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background-color: var(--color-bg-raised);
+}
+
+.laporan-ops-page .rep-bar-fill {
+  border-radius: 999px;
+}
+
+.laporan-ops-page .rep-bar-fill.is-secondary {
+  background-color: var(--color-success-text);
+}
+
+.laporan-ops-page .rep-bar-fill.is-dbg {
+  background-color: var(--color-amber);
+}
+
+.laporan-dbg-value {
+  color: var(--color-amber);
 }
 
 .laporan-stage-groups {
@@ -47,27 +115,74 @@
   gap: 12px;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--color-surface);
+  background: var(--color-bg-raised);
   font-size: 14px;
   color: var(--color-text-heading);
 }
 
+.laporan-stage-row span {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .laporan-stage-row strong {
-  font-weight: 500;
+  flex: none;
+  font-weight: 600;
   color: var(--color-brand);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .laporan-stage-row.is-watch {
-  border-color: var(--color-amber);
+  border-color: var(--color-warning-border);
   background: var(--color-amber-bg);
 }
 
 .laporan-stage-row.is-watch strong {
-  color: var(--color-warning-eyebrow);
+  color: var(--color-amber);
+}
+
+.laporan-summary-card {
+  overflow: hidden;
+}
+
+.laporan-summary-table th {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+}
+
+.laporan-summary-table td {
+  vertical-align: middle;
+}
+
+.laporan-summary-table th:last-child,
+.laporan-summary-table td:last-child {
+  white-space: nowrap;
+}
+
+.laporan-unit-code,
+.laporan-days,
+.laporan-handoff {
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.laporan-total-row td {
+  background-color: var(--color-mint);
+  color: var(--color-brand);
+  font-weight: 600;
+  border-bottom: 0;
+}
+
+.laporan-total-row:hover td,
+.laporan-total-row:focus-within td {
+  background-color: var(--color-mint);
 }
 
 .laporan-mobile-cards {
