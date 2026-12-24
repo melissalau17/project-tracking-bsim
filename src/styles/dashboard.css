@@ -2598,6 +2598,7 @@
 .dashboard-page .dash-sla-callout .ui-kpi-value {
   grid-column: 1;
   font-size: 16px;
+  font-weight: 500;
   line-height: 22px;
   color: var(--color-text-primary);
 }

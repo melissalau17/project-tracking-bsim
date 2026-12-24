@@ -56,10 +56,6 @@
   padding: 16px 20px;
 }
 
-.laporan-kpi-grid .ui-kpi-value {
-  font-weight: 700;
-}
-
 .laporan-kpi-teal .ui-kpi-value {
   color: var(--color-brand);
 }

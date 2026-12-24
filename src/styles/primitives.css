@@ -109,7 +109,7 @@
 .ui-kpi-value {
   margin: 0;
   font-size: var(--text-kpi);
-  font-weight: 500;
+  font-weight: 700;
   line-height: var(--leading-kpi);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
