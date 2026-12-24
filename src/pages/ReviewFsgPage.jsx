@@ -188,7 +188,11 @@ export default function ReviewFsgPage() {
   }
 
   async function runConfirmedAction() {
-    if (!confirm?.item && confirm?.type !== "commit-import" && confirm?.type !== "discard-import") {
+    if (
+      !confirm?.item &&
+      confirm?.type !== "commit-import" &&
+      confirm?.type !== "discard-import"
+    ) {
       return;
     }
     if (confirm.type === "discard-import") {
@@ -296,7 +300,9 @@ export default function ReviewFsgPage() {
 
   function renderEmptyState() {
     if (filtersActive) {
-      return <EmptyStateCard actionLabel="Reset filter" onReset={resetFilters} />;
+      return (
+        <EmptyStateCard actionLabel="Reset filter" onReset={resetFilters} />
+      );
     }
     return (
       <EmptyStateCard
@@ -421,7 +427,10 @@ export default function ReviewFsgPage() {
             >
               {item.displayNo}
             </button>
-            <div className="ui-cell-primary fsg-ellipsis" title={item.applicantName}>
+            <div
+              className="ui-cell-primary fsg-ellipsis"
+              title={item.applicantName}
+            >
               {item.applicantName}
             </div>
           </div>
@@ -449,7 +458,9 @@ export default function ReviewFsgPage() {
       header: "Hasil Review DBG (T10)",
       render: (item) => (
         <TableCell
-          primary={<StatusPill tone={reviewTone(item)}>{reviewLabel(item)}</StatusPill>}
+          primary={
+            <StatusPill tone={reviewTone(item)}>{reviewLabel(item)}</StatusPill>
+          }
           caption={
             item.disbursementNo
               ? `Nomor penyaluran ${item.disbursementNo}`
@@ -482,14 +493,22 @@ export default function ReviewFsgPage() {
     const fsg = item.financeStatus || "NONE";
     const rowBusy = busyId === item.id;
     return (
-      <div className={compact ? "fsg-mc-actions" : "fsg-action-group ui-table-actions"}>
+      <div
+        className={
+          compact ? "fsg-mc-actions" : "fsg-action-group ui-table-actions"
+        }
+      >
         {fsg === "NONE" && item.stage === 10 ? (
           <>
             <Button
               variant="primary"
               className="fsg-row-btn"
               disabled={!canReviewDocs || rowBusy}
-              loading={rowBusy && confirm?.item?.id === item.id && confirm?.type === "handoff"}
+              loading={
+                rowBusy &&
+                confirm?.item?.id === item.id &&
+                confirm?.type === "handoff"
+              }
               pendingLabel="Memproses…"
               onClick={() => setConfirm({ type: "handoff", item })}
             >
@@ -507,7 +526,7 @@ export default function ReviewFsgPage() {
         ) : fsg === "PAID" ? (
           <Button
             variant="secondary"
-            className="fsg-row-btn"
+            className="fsg-row-btn ui-table-action"
             onClick={() => openDetail(item)}
           >
             Lihat Riwayat
@@ -528,20 +547,20 @@ export default function ReviewFsgPage() {
             ) : null}
             <Button
               variant="secondary"
-              className="fsg-row-btn"
+              className="fsg-row-btn ui-table-action"
               onClick={() => openDetail(item)}
             >
-              Detail
+              Buka Detail
             </Button>
           </>
         )}
         {fsg === "NONE" && item.stage === 10 ? (
           <Button
             variant="secondary"
-            className="fsg-row-btn"
+            className="fsg-row-btn ui-table-action"
             onClick={() => openDetail(item)}
           >
-            Detail
+            Buka Detail
           </Button>
         ) : null}
       </div>
@@ -645,9 +664,9 @@ export default function ReviewFsgPage() {
       {!loading && !error && rows.length > 0 ? (
         <div className="fsg-table-footer fsg-only-desktop-flex">
           <p className="fsg-footer-note">
-            Pembaruan status Ajukan ke FSG (HAND_OFF_FSG), Proses Pencairan (PROCESSING),
-            dan Sudah Cair (MARK_DISBURSED) dilakukan manual di portal. Status keuangan
-            tidak memiliki target SLA.
+            Pembaruan status Ajukan ke FSG (HAND_OFF_FSG), Proses Pencairan
+            (PROCESSING), dan Sudah Cair (MARK_DISBURSED) dilakukan manual di
+            portal. Status keuangan tidak memiliki target SLA.
           </p>
           <Link to="/dashboard" className="fsg-btn-primary">
             Kembali ke Dashboard
@@ -670,7 +689,8 @@ export default function ReviewFsgPage() {
                     <span className="ui-tabular">{item.displayNo}</span>
                     <span className="fsg-mc-sep">|</span>
                     <span className="fsg-mc-meta">
-                      {item.unitCode || "—"} · {formatRupiah(item.requestedAmount)}
+                      {item.unitCode || "—"} ·{" "}
+                      {formatRupiah(item.requestedAmount)}
                     </span>
                   </div>
                   <StatusPill tone={fsgTone(item)}>{badge.pill}</StatusPill>
@@ -797,7 +817,8 @@ export default function ReviewFsgPage() {
               tone="info"
               recovery="Jalankan pratinjau dulu. Terapkan impor tetap terkunci sampai pratinjau berhasil."
             >
-              Pratinjau tidak mengubah surat. Hanya baris yang akan diperbarui yang diterapkan.
+              Pratinjau tidak mengubah surat. Hanya baris yang akan diperbarui
+              yang diterapkan.
             </InlineAlert>
           )}
 

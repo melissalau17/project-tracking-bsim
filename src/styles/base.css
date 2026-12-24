@@ -545,8 +545,9 @@ select option[value=""][disabled] {
   vertical-align: top;
 }
 
-.ui-table tbody tr:hover td {
-  background-color: var(--color-bg-raised);
+.ui-table tbody tr:hover td,
+.ui-table tbody tr:focus-within td {
+  background-color: var(--color-amber-bg);
 }
 
 .ui-table .is-overdue {

@@ -234,7 +234,11 @@ export default function DisposisiDbgPage() {
     if (row.recordStatus === "DRAFT")
       return { key: "draft", label: "Draft", tone: "warning" };
     if (row.stage === 2)
-      return { key: "pending", label: "Pilih Unit (CAG / CRG)", tone: "warning" };
+      return {
+        key: "pending",
+        label: "Pilih Unit (CAG / CRG)",
+        tone: "warning",
+      };
     return {
       key: "done",
       label: `Sudah Didisposisi (Unit ${row.unitCode || "—"})`,
@@ -288,13 +292,14 @@ export default function DisposisiDbgPage() {
     return (
       <Button
         variant="secondary"
+        className="ui-table-action"
         onClick={() => navigate(`/pengajuan/${row.slug}`)}
       >
         {state.key === "rejected"
           ? "Riwayat"
           : state.key === "draft"
             ? "Lengkapi draft"
-            : "Detail"}
+            : "Buka Detail"}
       </Button>
     );
   }
@@ -313,7 +318,10 @@ export default function DisposisiDbgPage() {
         <TableCell>
           <div className="ui-cell-stack">
             <div className="disposisi-id ui-tabular">{row.displayNo}</div>
-            <div className="ui-cell-primary disposisi-ellipsis" title={row.applicantName}>
+            <div
+              className="ui-cell-primary disposisi-ellipsis"
+              title={row.applicantName}
+            >
               {row.applicantName}
             </div>
           </div>
@@ -326,7 +334,9 @@ export default function DisposisiDbgPage() {
       render: (row) => (
         <TableCell>
           <div className="ui-cell-stack">
-            <div className="ui-cell-caption">Masuk: {formatDate(row.receivedDate)}</div>
+            <div className="ui-cell-caption">
+              Masuk: {formatDate(row.receivedDate)}
+            </div>
             <div className="ui-cell-primary ui-tabular disposisi-amount">
               {formatRupiah(row.requestedAmount)}
             </div>
@@ -483,7 +493,8 @@ export default function DisposisiDbgPage() {
                         {row.displayNo} · {formatDate(row.receivedDate)}
                       </div>
                       <div className="ops-strong">
-                        {row.applicantName} · {formatRupiah(row.requestedAmount)}
+                        {row.applicantName} ·{" "}
+                        {formatRupiah(row.requestedAmount)}
                       </div>
                     </div>
                     <StatusPill tone={state.tone}>{state.label}</StatusPill>
@@ -497,7 +508,9 @@ export default function DisposisiDbgPage() {
                     </span>
                     <span>{row.slaDetail}</span>
                   </div>
-                  <div className="ops-mobile-actions">{rowActions(row, state)}</div>
+                  <div className="ops-mobile-actions">
+                    {rowActions(row, state)}
+                  </div>
                 </div>
               );
             })}
@@ -626,12 +639,17 @@ export default function DisposisiDbgPage() {
                 title="Dampak disposisi"
                 recovery="Konfirmasi berikutnya menyebut berkas, nominal, dan unit tujuan."
               >
-                Surat pindah ke Tahap 3, terima unit, setelah Anda mengonfirmasi.
+                Surat pindah ke Tahap 3, terima unit, setelah Anda
+                mengonfirmasi.
               </InlineAlert>
             )}
 
             <div className="modal-actions">
-              <Button variant="secondary" onClick={closeDispatch} disabled={saving}>
+              <Button
+                variant="secondary"
+                onClick={closeDispatch}
+                disabled={saving}
+              >
                 Batal (Esc)
               </Button>
               <Button
@@ -738,16 +756,30 @@ function EditLetterModal({
       next[field] = message;
       nextSummary.push({ id: `edit-${field}`, message });
     };
-    if (!form.applicantName.trim()) add("applicantName", "Nama pemohon wajib diisi.");
+    if (!form.applicantName.trim())
+      add("applicantName", "Nama pemohon wajib diisi.");
     if (!form.subject.trim()) add("subject", "Perihal wajib diisi.");
-    if (!form.applicantEmail.trim()) add("applicantEmail", "Email pemohon wajib diisi.");
+    if (!form.applicantEmail.trim())
+      add("applicantEmail", "Email pemohon wajib diisi.");
     const amount = parseAmount(form.requestedAmount);
-    if (!amount) add("requestedAmount", "Nominal pengajuan wajib berupa angka lebih besar dari 0.");
-    if (!form.unitId) add("unitId", "Unit tujuan wajib dipilih agar surat dapat disubmit.");
+    if (!amount)
+      add(
+        "requestedAmount",
+        "Nominal pengajuan wajib berupa angka lebih besar dari 0.",
+      );
+    if (!form.unitId)
+      add("unitId", "Unit tujuan wajib dipilih agar surat dapat disubmit.");
     if (!reason.trim()) {
-      add("reason", "Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.");
+      add(
+        "reason",
+        "Alasan koreksi wajib diisi agar perubahan tercatat pada audit log.",
+      );
     }
-    if (form.letterDate && form.receivedDate && form.letterDate > form.receivedDate) {
+    if (
+      form.letterDate &&
+      form.receivedDate &&
+      form.letterDate > form.receivedDate
+    ) {
       add("letterDate", "Tanggal surat tidak boleh setelah tanggal diterima.");
     }
     setErrors(next);
@@ -800,7 +832,9 @@ function EditLetterModal({
             {actionError}
           </InlineAlert>
         ) : null}
-        <p className="disposisi-required-legend">Kolom bertanda * wajib diisi.</p>
+        <p className="disposisi-required-legend">
+          Kolom bertanda * wajib diisi.
+        </p>
         <div className="modal-grid-2">
           <FormField
             id="edit-applicantName"
@@ -833,7 +867,12 @@ function EditLetterModal({
           </FormField>
         </div>
 
-        <FormField id="edit-subject" label="Perihal / program bantuan" required error={errors.subject}>
+        <FormField
+          id="edit-subject"
+          label="Perihal / program bantuan"
+          required
+          error={errors.subject}
+        >
           <input
             className="ui-input"
             type="text"
@@ -962,7 +1001,9 @@ function EditLetterModal({
           <select
             className="ui-select"
             value={form.documentsComplete ? "yes" : "no"}
-            onChange={(e) => update("documentsComplete", e.target.value === "yes")}
+            onChange={(e) =>
+              update("documentsComplete", e.target.value === "yes")
+            }
             disabled={!canEdit}
           >
             <option value="no">Tidak</option>
@@ -1001,7 +1042,9 @@ function EditLetterModal({
               onDirtyChange?.(true);
               if (errors.reason) {
                 setErrors((prev) => ({ ...prev, reason: undefined }));
-                setSummary((prev) => prev.filter((item) => item.id !== "edit-reason"));
+                setSummary((prev) =>
+                  prev.filter((item) => item.id !== "edit-reason"),
+                );
               }
             }}
             disabled={!canEdit}

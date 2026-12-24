@@ -23,7 +23,10 @@ import "../styles/ops-pages.css";
 import "../styles/direksi-berkas.css";
 
 const BOARD_REASONS = [
-  { value: "TIDAK_SESUAI_KEBIJAKAN", label: "Tidak sesuai kebijakan penyaluran" },
+  {
+    value: "TIDAK_SESUAI_KEBIJAKAN",
+    label: "Tidak sesuai kebijakan penyaluran",
+  },
   { value: "ANGGARAN_TIDAK_TERSEDIA", label: "Anggaran tidak tersedia" },
   { value: "DOKUMEN_TIDAK_LENGKAP", label: "Dokumen pendukung tidak lengkap" },
 ];
@@ -86,7 +89,9 @@ function berkasTone(row) {
 function berkasLabel(row) {
   if (row.recordStatus === "REJECTED") return "SLA Berhenti (REJECTED)";
   if (row.stage === 9) {
-    return row.documentsComplete ? "Berkas T9: Lengkap" : "Berkas T9: Belum Lengkap";
+    return row.documentsComplete
+      ? "Berkas T9: Lengkap"
+      : "Berkas T9: Belum Lengkap";
   }
   return row.slaBadge || "Sesuai SLA";
 }
@@ -152,10 +157,7 @@ export default function DireksiBerkasPage() {
 
   const boardDirty = Boolean(
     boardRow &&
-      (decision ||
-        reasonCode ||
-        note.trim() ||
-        approvedAmount !== initialAmount),
+    (decision || reasonCode || note.trim() || approvedAmount !== initialAmount),
   );
 
   function showToast(message) {
@@ -208,7 +210,12 @@ export default function DireksiBerkasPage() {
         return "Nominal disetujui wajib lebih besar dari 0.";
       }
     }
-    if (field === "reason" && forSubmit && decision === "REJECTED" && !reasonCode) {
+    if (
+      field === "reason" &&
+      forSubmit &&
+      decision === "REJECTED" &&
+      !reasonCode
+    ) {
       return "Pilih kode alasan penolakan.";
     }
     if (field === "note" && decision === "REJECTED") {
@@ -269,7 +276,9 @@ export default function DireksiBerkasPage() {
         if (note.trim()) {
           await addNote(boardRow.id, `Ditunda direksi: ${note.trim()}`);
         }
-        showToast(`${boardRow.displayNo} ditunda direksi. Surat tetap di tahap 8.`);
+        showToast(
+          `${boardRow.displayNo} ditunda direksi. Surat tetap di tahap 8.`,
+        );
       } else if (decision === "RETURNED") {
         await boardDecide(boardRow.id, "RETURNED");
         if (note.trim()) {
@@ -314,7 +323,9 @@ export default function DireksiBerkasPage() {
     try {
       await uploadDocs(row.id);
       setConfirm(null);
-      showToast(`${row.displayNo} dikirim ke review berkas pencairan, tahap 10.`);
+      showToast(
+        `${row.displayNo} dikirim ke review berkas pencairan, tahap 10.`,
+      );
     } catch (err) {
       setConfirm(null);
       setActionError(
@@ -384,7 +395,9 @@ export default function DireksiBerkasPage() {
   })();
 
   const showBoardModal = Boolean(boardRow) && !confirm && !leaveGuard;
-  const rejectedCount = rows.filter((r) => r.recordStatus === "REJECTED").length;
+  const rejectedCount = rows.filter(
+    (r) => r.recordStatus === "REJECTED",
+  ).length;
 
   function rowBusy(row) {
     return busyId === row.id;
@@ -417,9 +430,10 @@ export default function DireksiBerkasPage() {
         ) : null}
         <Button
           variant="secondary"
+          className="ui-table-action"
           onClick={() => navigate(`/pengajuan/${row.slug}`)}
         >
-          {isRejected ? "Riwayat" : "Detail"}
+          {isRejected ? "Riwayat" : "Buka Detail"}
         </Button>
       </div>
     );
@@ -436,7 +450,10 @@ export default function DireksiBerkasPage() {
               {row.displayNo}
               {boardRow?.id === row.id ? " · Terpilih" : ""}
             </div>
-            <div className="ui-cell-primary direksi-ellipsis" title={row.applicantName}>
+            <div
+              className="ui-cell-primary direksi-ellipsis"
+              title={row.applicantName}
+            >
               {row.applicantName}
             </div>
           </div>
@@ -465,7 +482,9 @@ export default function DireksiBerkasPage() {
       header: "Keputusan Direksi (T8)",
       render: (row) => (
         <TableCell
-          primary={<StatusPill tone={statusTone(row)}>{statusLabel(row)}</StatusPill>}
+          primary={
+            <StatusPill tone={statusTone(row)}>{statusLabel(row)}</StatusPill>
+          }
           caption={statusCaption(row)}
         />
       ),
@@ -475,7 +494,9 @@ export default function DireksiBerkasPage() {
       header: "Berkas (T9) & SLA (WIB)",
       render: (row) => (
         <TableCell
-          primary={<StatusPill tone={berkasTone(row)}>{berkasLabel(row)}</StatusPill>}
+          primary={
+            <StatusPill tone={berkasTone(row)}>{berkasLabel(row)}</StatusPill>
+          }
           caption={
             row.recordStatus === "REJECTED"
               ? "Jam tahap tidak berjalan"
@@ -555,7 +576,9 @@ export default function DireksiBerkasPage() {
               ? "Tunggu asmen unit meneruskan berkas, atau muat ulang antrean."
               : "Ubah kata kunci atau reset filter untuk melihat semua surat."
           }
-          actionLabel={rows.length > 0 && filtersActive ? "Reset filter" : "Muat ulang"}
+          actionLabel={
+            rows.length > 0 && filtersActive ? "Reset filter" : "Muat ulang"
+          }
           onReset={
             rows.length > 0 && filtersActive
               ? () => {
@@ -587,7 +610,10 @@ export default function DireksiBerkasPage() {
                       <div className="ops-code" title={row.displayNo}>
                         {row.displayNo}
                       </div>
-                      <div className="ops-strong direksi-ellipsis" title={row.applicantName}>
+                      <div
+                        className="ops-strong direksi-ellipsis"
+                        title={row.applicantName}
+                      >
                         {row.applicantName}
                       </div>
                     </div>
@@ -629,8 +655,8 @@ export default function DireksiBerkasPage() {
           tone="primary"
           subtitle={
             <>
-              {boardRow.applicantName} · Unit {boardRow.unitCode || "—"} · usulan{" "}
-              {formatRupiah(boardRow.requestedAmount)}
+              {boardRow.applicantName} · Unit {boardRow.unitCode || "—"} ·
+              usulan {formatRupiah(boardRow.requestedAmount)}
             </>
           }
           onClose={requestCloseBoard}
@@ -643,7 +669,9 @@ export default function DireksiBerkasPage() {
             submitting={saving}
             onSubmit={requestBoardDecision}
           >
-            <p className="direksi-required-legend">Kolom bertanda * wajib diisi.</p>
+            <p className="direksi-required-legend">
+              Kolom bertanda * wajib diisi.
+            </p>
             <FormField
               id={FIELD_IDS.decision}
               label="Keputusan direksi"
@@ -762,7 +790,9 @@ export default function DireksiBerkasPage() {
               <div className="modal-summary-item">
                 <dt>Jatuh tempo tahap 8</dt>
                 <dd>
-                  {boardRow.stageDueDate ? formatDate(boardRow.stageDueDate) : "—"}
+                  {boardRow.stageDueDate
+                    ? formatDate(boardRow.stageDueDate)
+                    : "—"}
                 </dd>
               </div>
             </div>

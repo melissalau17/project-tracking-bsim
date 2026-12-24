@@ -24,11 +24,7 @@ import DenseDataTable, {
 } from "../components/DenseDataTable";
 import StatusPill from "../components/StatusPill";
 import StageProgress10Bar from "../components/StageProgress10Bar";
-import {
-  STAGES,
-  financeStatusLabel,
-  unitOptionLabel,
-} from "../lib/hcd";
+import { STAGES, financeStatusLabel, unitOptionLabel } from "../lib/hcd";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -84,7 +80,10 @@ function stageTitleClass(item) {
 }
 
 function stageHeading(item) {
-  if (item.financeStatus === "PROCESSING" || item.financeStatus === "HANDED_OFF") {
+  if (
+    item.financeStatus === "PROCESSING" ||
+    item.financeStatus === "HANDED_OFF"
+  ) {
     return `Status Keuangan FSG: ${financeStatusLabel(item.financeStatus)}`;
   }
   if (item.isRejected) return item.stageTitle;
@@ -94,10 +93,6 @@ function stageHeading(item) {
 function picCaption(item) {
   const role = item.stageMeta?.roleLabel || "PIC";
   return `${role} (Tahap ${item.stage})`;
-}
-
-function isUrgentRow(item) {
-  return item.slaStatus === "overdue" && !item.isRejected && !item.isCompleted;
 }
 
 export default function DashboardPage() {
@@ -323,9 +318,7 @@ export default function DashboardPage() {
     return (
       <EmptyStateCard
         title={
-          noData
-            ? "Belum ada pengajuan HCD"
-            : "Tidak ada pengajuan yang cocok"
+          noData ? "Belum ada pengajuan HCD" : "Tidak ada pengajuan yang cocok"
         }
         description={
           noData
@@ -359,9 +352,7 @@ export default function DashboardPage() {
   }
 
   const rangeStart =
-    filteredSubmissions.length === 0
-      ? 0
-      : (safePage - 1) * ITEMS_PER_PAGE + 1;
+    filteredSubmissions.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
   const rangeEnd = Math.min(
     safePage * ITEMS_PER_PAGE,
     filteredSubmissions.length,
@@ -447,7 +438,10 @@ export default function DashboardPage() {
       render: (item) => (
         <TableCell
           primary={
-            <span className="dash-ellipsis" title={item.picName || "Belum ada PIC"}>
+            <span
+              className="dash-ellipsis"
+              title={item.picName || "Belum ada PIC"}
+            >
               {item.picName || "Belum ada PIC"}
             </span>
           }
@@ -460,7 +454,11 @@ export default function DashboardPage() {
       header: "Status SLA",
       render: (item) => (
         <TableCell
-          primary={<StatusPill tone={slaTone(item.slaStatus)}>{item.slaBadge}</StatusPill>}
+          primary={
+            <StatusPill tone={slaTone(item.slaStatus)}>
+              {item.slaBadge}
+            </StatusPill>
+          }
           caption={item.slaDetail}
         />
       ),
@@ -470,11 +468,11 @@ export default function DashboardPage() {
       header: "Aksi",
       render: (item) => (
         <Button
-          variant={isUrgentRow(item) ? "primary" : "secondary"}
-          className={`dash-row-action${isUrgentRow(item) ? " dash-action-urgent" : ""}`}
+          variant="secondary"
+          className="dash-row-action ui-table-action"
           onClick={() => openDetail(item)}
         >
-          {isUrgentRow(item) ? "Buka Detail" : "Detail"}
+          Detail
         </Button>
       ),
     },
@@ -508,7 +506,10 @@ export default function DashboardPage() {
         }
       />
 
-      <section className="kpi-grid kpi-grid-desktop dash-kpi-grid" aria-label="Ringkasan KPI">
+      <section
+        className="kpi-grid kpi-grid-desktop dash-kpi-grid"
+        aria-label="Ringkasan KPI"
+      >
         <KpiCard
           variant="highlight"
           eyebrow="Total Pengajuan Aktif"
@@ -686,7 +687,8 @@ export default function DashboardPage() {
                     <h3 className="sub-card-title">{item.applicantName}</h3>
                     {isPreNumbered ? (
                       <p className="sub-card-program">
-                        {item.applicantLetterNo || "Draft"} · No. penyaluran belum terbit
+                        {item.applicantLetterNo || "Draft"} · No. penyaluran
+                        belum terbit
                       </p>
                     ) : (
                       <p className="sub-card-program">
@@ -696,11 +698,13 @@ export default function DashboardPage() {
 
                     {isFsgProcessing ? (
                       <p className="sub-card-stage">
-                        Status keuangan FSG: {financeStatusLabel(item.financeStatus)}
+                        Status keuangan FSG:{" "}
+                        {financeStatusLabel(item.financeStatus)}
                       </p>
                     ) : (
                       <p className="sub-card-stage">
-                        {item.stageTitle} (PIC: {item.picName || "belum ditunjuk"})
+                        {item.stageTitle} (PIC:{" "}
+                        {item.picName || "belum ditunjuk"})
                       </p>
                     )}
 
@@ -768,7 +772,9 @@ export default function DashboardPage() {
                 Peran Anda tidak memiliki izin export laporan.
               </InlineAlert>
             ) : null}
-            <p className="dash-required-legend">Kolom bertanda * wajib diisi.</p>
+            <p className="dash-required-legend">
+              Kolom bertanda * wajib diisi.
+            </p>
             <div className="modal-grid-2">
               <FormField id="dash-export-format" label="Format" required>
                 <select
@@ -862,7 +868,8 @@ export default function DashboardPage() {
               title="Dampak unduhan"
               recovery="Konfirmasi berikutnya menyebut format, unit, tahap, SLA, dan tanggal."
             >
-              File laporan diunduh ke perangkat ini. Status berkas tidak berubah.
+              File laporan diunduh ke perangkat ini. Status berkas tidak
+              berubah.
             </InlineAlert>
 
             <div className="modal-actions">

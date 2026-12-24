@@ -58,7 +58,9 @@ export default function UnitCagCrgPage() {
   const unitRows = useMemo(() => {
     return submissions
       .filter((s) => s.recordStatus === "ACTIVE")
-      .filter((s) => s.unitCode === "CAG" || s.unitCode === "CRG" || !s.unitCode)
+      .filter(
+        (s) => s.unitCode === "CAG" || s.unitCode === "CRG" || !s.unitCode,
+      )
       .filter((s) => s.stage === 3 || s.stage === 4)
       .filter((s) => !s.isCompleted);
   }, [submissions]);
@@ -149,7 +151,9 @@ export default function UnitCagCrgPage() {
 
   const candidatesForTarget = useMemo(() => {
     if (!assignTarget) return picCandidates;
-    const sameUnit = picCandidates.filter((p) => p.unitId === assignTarget.unitId);
+    const sameUnit = picCandidates.filter(
+      (p) => p.unitId === assignTarget.unitId,
+    );
     return sameUnit.length ? sameUnit : picCandidates;
   }, [assignTarget, picCandidates]);
 
@@ -177,9 +181,10 @@ export default function UnitCagCrgPage() {
         )}
         <Button
           variant="secondary"
+          className="ui-table-action"
           onClick={() => navigate(`/pengajuan/${row.slug}`)}
         >
-          Detail
+          Buka Detail
         </Button>
       </>
     );
@@ -402,8 +407,8 @@ export default function UnitCagCrgPage() {
               )
               .join(" · ")}
         {" · "}
-        Batas aktif {settings.picMaxActiveAssignments} berkas per PIC, peringatan
-        pada {settings.picWarningThreshold} berkas.
+        Batas aktif {settings.picMaxActiveAssignments} berkas per PIC,
+        peringatan pada {settings.picWarningThreshold} berkas.
       </div>
 
       {assignTarget && !pendingConfirm && !leaveOpen ? (
@@ -413,9 +418,9 @@ export default function UnitCagCrgPage() {
           tone="primary"
           subtitle={
             <>
-              Pilih PIC untuk <strong>{assignTarget.applicantName}</strong>. Hanya
-              PIC unit {assignTarget.unitCode || "terkait"} yang tersedia yang
-              dapat ditugaskan.
+              Pilih PIC untuk <strong>{assignTarget.applicantName}</strong>.
+              Hanya PIC unit {assignTarget.unitCode || "terkait"} yang tersedia
+              yang dapat ditugaskan.
             </>
           }
           closeOnBackdrop={false}
@@ -440,7 +445,9 @@ export default function UnitCagCrgPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="unit-required-legend">Kolom bertanda * wajib diisi.</p>
+            <p className="unit-required-legend">
+              Kolom bertanda * wajib diisi.
+            </p>
             <div className="modal-summary">
               <div className="modal-summary-item">
                 <dt>Surat asal</dt>
@@ -449,7 +456,8 @@ export default function UnitCagCrgPage() {
               <div className="modal-summary-item">
                 <dt>Unit tujuan</dt>
                 <dd>
-                  {assignTarget.unitCode || "—"} · {assignTarget.unitName || "—"}
+                  {assignTarget.unitCode || "—"} ·{" "}
+                  {assignTarget.unitName || "—"}
                 </dd>
               </div>
               <div className="modal-summary-item">

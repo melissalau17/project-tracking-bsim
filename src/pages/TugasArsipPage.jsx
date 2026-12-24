@@ -880,9 +880,10 @@ export default function TugasArsipPage() {
                             {renderActions(row)}
                             <Button
                               variant="secondary"
+                              className="ui-table-action"
                               onClick={() => openDetail(row)}
                             >
-                              Detail
+                              Buka Detail
                             </Button>
                             {canRejectHere ? (
                               <Button
@@ -985,7 +986,7 @@ export default function TugasArsipPage() {
                           variant="secondary"
                           onClick={() => openDetail(row)}
                         >
-                          Detail
+                          Buka Detail
                         </Button>
                         {canRejectHere ? (
                           <Button
@@ -1092,6 +1093,7 @@ export default function TugasArsipPage() {
                         </Button>
                         <Button
                           variant="secondary"
+                          className="ui-table-action"
                           onClick={() => openDetail(row)}
                         >
                           <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />{" "}

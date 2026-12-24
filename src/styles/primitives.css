@@ -270,16 +270,37 @@
   background-color: var(--color-danger-bg);
 }
 
-.ui-dense-table tbody tr:hover td {
-  background-color: var(--color-bg-raised);
+.ui-dense-table tbody tr:hover td,
+.ui-dense-table tbody tr:focus-within td {
+  background-color: var(--color-amber-bg);
 }
 
-.ui-dense-table tbody tr.is-selected:hover td {
+.ui-dense-table tbody tr.is-selected:hover td,
+.ui-dense-table tbody tr.is-selected:focus-within td {
   background-color: var(--color-mint);
 }
 
-.ui-dense-table tbody tr.is-rejected:hover td {
+.ui-dense-table tbody tr.is-rejected:hover td,
+.ui-dense-table tbody tr.is-rejected:focus-within td {
   background-color: var(--color-danger-bg);
+}
+
+.ui-dense-table .ui-table-action.ui-btn-secondary {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+}
+
+.ui-dense-table tbody tr:hover .ui-table-action.ui-btn-secondary,
+.ui-dense-table tbody tr:focus-within .ui-table-action.ui-btn-secondary {
+  border-color: transparent;
+  background-color: var(--color-brand);
+  color: var(--color-surface);
+}
+
+.ui-dense-table tbody tr:hover .ui-table-action.ui-btn-secondary:hover,
+.ui-dense-table tbody tr:focus-within .ui-table-action.ui-btn-secondary:hover {
+  background-color: var(--color-primary-hover);
 }
 
 .ui-cell-stack {

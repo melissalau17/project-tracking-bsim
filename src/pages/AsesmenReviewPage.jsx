@@ -543,9 +543,10 @@ export default function AsesmenReviewPage() {
       <div className={stacked ? "asesmen-mobile-actions" : "asesmen-actions"}>
         <Button
           variant="secondary"
+          className="ui-table-action"
           onClick={() => navigate(`/pengajuan/${row.slug}`)}
         >
-          Detail
+          Buka Detail
         </Button>
         {rowKind === "reopen" ? (
           <Button

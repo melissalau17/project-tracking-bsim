@@ -251,8 +251,9 @@
   cursor: pointer;
 }
 
-.ops-table tbody tr:hover {
-  background-color: var(--color-canvas);
+.ops-table tbody tr:hover,
+.ops-table tbody tr:focus-within {
+  background-color: var(--color-amber-bg);
 }
 
 .ops-table tbody tr.is-selected {

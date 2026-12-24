@@ -140,7 +140,9 @@ export default function ReviewRisikoPage() {
   }, [rows, search, chipFilter]);
 
   const pendingCount = rows.filter((r) => r.stage === 7).length;
-  const passedCount = rows.filter((r) => r.riskReviewStatus === "PASSED").length;
+  const passedCount = rows.filter(
+    (r) => r.riskReviewStatus === "PASSED",
+  ).length;
   const returnedCount = rows.filter(
     (r) => r.riskReviewStatus === "RETURNED",
   ).length;
@@ -310,9 +312,10 @@ export default function ReviewRisikoPage() {
         )}
         <Button
           variant="secondary"
+          className="ui-table-action"
           onClick={() => navigate(`/pengajuan/${row.slug}`)}
         >
-          Detail
+          Buka Detail
         </Button>
       </div>
     );
@@ -348,7 +351,9 @@ export default function ReviewRisikoPage() {
         <TableCell
           primary={`Unit ${row.unitCode || "—"} · ${row.picName || "PIC belum tercatat"}`}
           caption={
-            <span className="ui-tabular">{formatRupiah(row.requestedAmount)}</span>
+            <span className="ui-tabular">
+              {formatRupiah(row.requestedAmount)}
+            </span>
           }
         />
       ),
@@ -372,7 +377,9 @@ export default function ReviewRisikoPage() {
       render: (row) => (
         <TableCell
           primary={
-            <span className={`risiko-sla is-${slaTone(row)}`}>{row.slaBadge}</span>
+            <span className={`risiko-sla is-${slaTone(row)}`}>
+              {row.slaBadge}
+            </span>
           }
           caption={row.slaDetail}
         />
@@ -566,7 +573,7 @@ export default function ReviewRisikoPage() {
               variant="secondary"
               onClick={() => navigate(`/pengajuan/${selectedRow.slug}`)}
             >
-              Detail
+              Buka Detail
             </Button>
           </div>
         </section>

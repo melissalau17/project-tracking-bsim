@@ -272,8 +272,9 @@
   border-bottom: none;
 }
 
-.users-rbac-table tbody tr:hover {
-  background-color: var(--color-canvas);
+.users-rbac-table tbody tr:hover,
+.users-rbac-table tbody tr:focus-within {
+  background-color: var(--color-amber-bg);
 }
 
 .rbac-module-cell {

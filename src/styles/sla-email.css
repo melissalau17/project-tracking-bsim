@@ -211,8 +211,9 @@
   vertical-align: middle;
 }
 
-.sla-table tbody tr:hover {
-  background-color: var(--color-canvas);
+.sla-table tbody tr:hover,
+.sla-table tbody tr:focus-within {
+  background-color: var(--color-amber-bg);
 }
 
 .sla-table tr.is-selected td {
