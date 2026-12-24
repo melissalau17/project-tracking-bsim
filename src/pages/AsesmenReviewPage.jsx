@@ -28,7 +28,10 @@ const DECISION_OPTIONS = [
 ];
 
 const REJECTION_REASONS = [
-  { value: "SYARAT_TIDAK_TERPENUHI", label: "Persyaratan administrasi tidak terpenuhi" },
+  {
+    value: "SYARAT_TIDAK_TERPENUHI",
+    label: "Persyaratan administrasi tidak terpenuhi",
+  },
   { value: "DOKUMEN_TIDAK_VALID", label: "Dokumen pendukung tidak valid" },
   { value: "PROPOSAL_GANDA", label: "Proposal ganda pada tahun berjalan" },
   { value: "TIDAK_SESUAI_PROGRAM", label: "Tidak sesuai kriteria program" },
@@ -112,7 +115,8 @@ function asesmenStateOf(row) {
 }
 
 function slaTone(row) {
-  if (row.recordStatus === "REJECTED" || row.slaStatus === "overdue") return "overdue";
+  if (row.recordStatus === "REJECTED" || row.slaStatus === "overdue")
+    return "overdue";
   if (row.slaStatus === "warning") return "warning";
   if (row.slaStatus === "done") return "done";
   return "neutral";
@@ -177,16 +181,26 @@ export default function AsesmenReviewPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => {
-      if (chipFilter === "T4" && !(row.stage === 4 && row.recordStatus === "ACTIVE")) {
+      if (
+        chipFilter === "T4" &&
+        !(row.stage === 4 && row.recordStatus === "ACTIVE")
+      ) {
         return false;
       }
-      if (chipFilter === "T5" && !(row.stage === 5 && row.recordStatus === "ACTIVE")) {
+      if (
+        chipFilter === "T5" &&
+        !(row.stage === 5 && row.recordStatus === "ACTIVE")
+      ) {
         return false;
       }
-      if (chipFilter === "T6" && !(row.stage === 6 && row.recordStatus === "ACTIVE")) {
+      if (
+        chipFilter === "T6" &&
+        !(row.stage === 6 && row.recordStatus === "ACTIVE")
+      ) {
         return false;
       }
-      if (chipFilter === "rejected" && row.recordStatus !== "REJECTED") return false;
+      if (chipFilter === "rejected" && row.recordStatus !== "REJECTED")
+        return false;
       if (chipFilter === "overdue" && row.slaStatus !== "overdue") return false;
       if (!q) return true;
       const hay = `${row.displayNo} ${row.disbursementNo || ""} ${row.applicantName} ${row.picName || ""} ${row.subject}`;
@@ -200,16 +214,16 @@ export default function AsesmenReviewPage() {
     if (kind === "score") {
       return Boolean(
         score !== "" ||
-          categoryId !== (actionRow.programCategoryId || "") ||
-          note.trim(),
+        categoryId !== (actionRow.programCategoryId || "") ||
+        note.trim(),
       );
     }
     if (kind === "review") {
       return Boolean(
         decision ||
-          disbursementNo.trim() !== (actionRow.disbursementNo || "") ||
-          reasonCode ||
-          note.trim(),
+        disbursementNo.trim() !== (actionRow.disbursementNo || "") ||
+        reasonCode ||
+        note.trim(),
       );
     }
     return false;
@@ -224,10 +238,10 @@ export default function AsesmenReviewPage() {
     reasonCode,
   ]);
 
-  const canActOnTarget = Boolean(actionRow) && (
-    (kind === "accept" || kind === "score" ? canAssess : false) ||
-    ((kind === "review" || kind === "forward") && canReview)
-  );
+  const canActOnTarget =
+    Boolean(actionRow) &&
+    ((kind === "accept" || kind === "score" ? canAssess : false) ||
+      ((kind === "review" || kind === "forward") && canReview));
 
   function showToast(message) {
     setToast(message);
@@ -283,7 +297,9 @@ export default function AsesmenReviewPage() {
       if (forSubmit && score === "") return "Isi skor asesmen 0 sampai 100.";
       if (
         score !== "" &&
-        (!Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100)
+        (!Number.isFinite(numericScore) ||
+          numericScore < 0 ||
+          numericScore > 100)
       ) {
         return "Skor asesmen wajib berupa angka 0 sampai 100.";
       }
@@ -436,8 +452,13 @@ export default function AsesmenReviewPage() {
     setSaving(true);
     setBusyId(reopenTarget.id);
     try {
-      await reopenApplication(reopenTarget.id, "Dokumen dilengkapi oleh pemohon.");
-      showToast(`${reopenTarget.displayNo} dibuka kembali ke tahap 5, asesmen PIC.`);
+      await reopenApplication(
+        reopenTarget.id,
+        "Dokumen dilengkapi oleh pemohon.",
+      );
+      showToast(
+        `${reopenTarget.displayNo} dibuka kembali ke tahap 5, asesmen PIC.`,
+      );
       setReopenTarget(null);
     } catch (err) {
       setReopenTarget(null);
@@ -505,8 +526,7 @@ export default function AsesmenReviewPage() {
     };
   })();
 
-  const showActionModal =
-    Boolean(actionRow) && !confirmOpen && !leaveGuard;
+  const showActionModal = Boolean(actionRow) && !confirmOpen && !leaveGuard;
   const submitLabel =
     kind === "accept"
       ? "Terima tugas"
@@ -540,14 +560,16 @@ export default function AsesmenReviewPage() {
             }
             onClick={() => setReopenTarget(row)}
           >
-            Reopen T4
+            Buka kembali
           </Button>
         ) : (
           <Button
             variant="primary"
             disabled={
               Boolean(busyId) ||
-              (rowKind === "accept" || rowKind === "score" ? !canAssess : !canReview)
+              (rowKind === "accept" || rowKind === "score"
+                ? !canAssess
+                : !canReview)
             }
             loading={busy}
             pendingLabel="Menyimpan"
@@ -558,7 +580,7 @@ export default function AsesmenReviewPage() {
               : rowKind === "score"
                 ? "Input Hasil"
                 : rowKind === "forward"
-                  ? "Lanjut T8-9"
+                  ? "Teruskan ke direksi"
                   : "Review asesmen"}
           </Button>
         )}
@@ -618,7 +640,9 @@ export default function AsesmenReviewPage() {
       render: (row) => (
         <TableCell
           primary={
-            <span className={`asesmen-sla is-${slaTone(row)}`}>{slaLabel(row)}</span>
+            <span className={`asesmen-sla is-${slaTone(row)}`}>
+              {slaLabel(row)}
+            </span>
           }
           caption={row.slaDetail}
         />
@@ -762,7 +786,10 @@ export default function AsesmenReviewPage() {
                 >
                   <div className="asesmen-card-top">
                     <div>
-                      <div className="asesmen-id-pill ui-tabular" title={row.displayNo}>
+                      <div
+                        className="asesmen-id-pill ui-tabular"
+                        title={row.displayNo}
+                      >
                         {row.displayNo}
                       </div>
                       <div
@@ -1079,7 +1106,9 @@ export default function AsesmenReviewPage() {
                   <FormField
                     id={FIELD_IDS.note}
                     label="Catatan review"
-                    required={decision === "REJECTED" || decision === "REVISION"}
+                    required={
+                      decision === "REJECTED" || decision === "REVISION"
+                    }
                     optional={decision === "APPROVED"}
                     helper={
                       decision === "REJECTED"
@@ -1097,7 +1126,8 @@ export default function AsesmenReviewPage() {
                       onChange={(e) => setNote(e.target.value)}
                       onBlur={() => {
                         if (
-                          (decision === "REJECTED" || decision === "REVISION") &&
+                          (decision === "REJECTED" ||
+                            decision === "REVISION") &&
                           (note.trim() || attempted)
                         ) {
                           const message = fieldMessage("note", true);
