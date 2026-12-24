@@ -124,7 +124,7 @@ export default function SignedOutPage() {
         aria-label="Informasi Portal BSI Maslahat"
       >
         <img
-          src="/assets/hero-bg.jpg"
+          src="/assets/hero-bg.webp"
           alt="Tim BSI Maslahat meninjau dokumen penyaluran bantuan HCD bersama pemohon"
           className="hero-image"
         />

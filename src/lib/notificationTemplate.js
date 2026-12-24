@@ -58,7 +58,7 @@ export function renderEmailPreviewHtml(subject, body) {
   return `<!DOCTYPE html><html lang="id"><body style="margin:0;background:#F7F9FA;padding:16px;font-family:Arial,Helvetica,sans-serif;">
     <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
       <div style="padding:16px 20px;border-bottom:1px solid #E2E8F0;">
-        <img src="/assets/bsi-maslahat-logo.png" alt="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional" width="208" height="54" style="display:block;width:208px;height:auto;border:0;" />
+        <img src="/assets/bsi-maslahat-logo.webp" alt="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional" width="208" height="54" style="display:block;width:208px;height:auto;border:0;" />
       </div>
       <div style="padding:18px 20px 20px;">
         <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#E6F4F1;color:#006B63;font-size:11px;font-weight:500;">Notifikasi portal HCD</div>

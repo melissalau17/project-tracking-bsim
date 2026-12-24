@@ -8,7 +8,7 @@ export default function BrandLogo({ variant = 'default', centered = false, subla
     >
       <img
         className="brand-logo-image"
-        src="/assets/bsi-maslahat-logo.png"
+        src="/assets/bsi-maslahat-logo.webp"
         alt="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional"
       />
       {sublabel ? <div className="brand-sublabel">{sublabel}</div> : null}

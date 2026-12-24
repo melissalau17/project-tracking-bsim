@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Download, FileText, Upload } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
-import { useAuth } from '../context/AuthContext';
 import { publicApi } from '../services/api';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
@@ -29,6 +28,8 @@ const EMPTY_WBS = {
   relatedRegistrationNo: '',
   chronology: ''
 };
+const OFFICIAL_SITE_URL = 'https://bsimaslahat.or.id';
+const OFFICIAL_SERVICE_URL = 'https://bsimaslahat.or.id/kantor-layanan/';
 const HOW_IT_WORKS = [
   {
     title: 'Siapkan nomor dan kontak',
@@ -146,7 +147,6 @@ export default function PortalPublikPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const linkUid = searchParams.get('uid') || '';
-  const { isAuthenticated } = useAuth();
   const allowLeaveRef = useRef(false);
 
   const [regNumber, setRegNumber] = useState('');
@@ -157,7 +157,6 @@ export default function PortalPublikPage() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [record, setRecord] = useState(null);
   const [verifiedQuery, setVerifiedQuery] = useState(null);
-  const [contactUrl, setContactUrl] = useState('');
 
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState(null);
@@ -229,15 +228,6 @@ export default function PortalPublikPage() {
       })
       .finally(() => setLookupBusy(false));
   }, [linkUid, applyRecord]);
-
-  useEffect(() => {
-    publicApi
-      .getPublicContact()
-      .then((res) => {
-        if (res?.url) setContactUrl(res.url);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     loadTrackingLink();
@@ -377,12 +367,8 @@ export default function PortalPublikPage() {
     setWbsForm(EMPTY_WBS);
     setWbsBaseline(EMPTY_WBS);
     if (target === 'back') {
-      if (contactUrl) {
-        window.open(contactUrl, '_blank', 'noopener,noreferrer');
-        allowLeaveRef.current = false;
-        return;
-      }
-      navigate(isAuthenticated ? '/dashboard' : '/login');
+      window.open(OFFICIAL_SITE_URL, '_blank', 'noopener,noreferrer');
+      allowLeaveRef.current = false;
       return;
     }
     if (typeof target === 'string' && target.startsWith('/')) {
@@ -391,10 +377,6 @@ export default function PortalPublikPage() {
   }
 
   function handleBackToMain() {
-    if (contactUrl) {
-      window.open(contactUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
     requestLeave('back');
   }
 
@@ -721,7 +703,7 @@ export default function PortalPublikPage() {
 
           <div className="publik-hero-media">
             <img
-              src="/assets/portal-publik-hero.jpg"
+              src="/assets/portal-publik-hero.webp"
               alt="Tim BSI Maslahat mendampingi pemohon bantuan"
               className="publik-hero-img"
             />
@@ -1087,15 +1069,9 @@ export default function PortalPublikPage() {
           <InlineAlert
             tone="info"
             title="Kanal resmi"
-            recovery={
-              contactUrl
-                ? 'Tekan Buka kontak resmi untuk membuka halaman kontak di tab baru.'
-                : 'Coba lagi nanti, atau gunakan tautan pelacakan dari email resmi.'
-            }
+            recovery="Tekan Buka kontak resmi untuk membuka kantor layanan BSI Maslahat di tab baru."
           >
-            {contactUrl
-              ? 'Halaman kontak resmi siap dibuka.'
-              : 'Halaman kontak resmi belum dikonfigurasi pada server ini.'}
+            Halaman kantor layanan resmi siap dibuka.
           </InlineAlert>
           <div className="modal-actions">
             <Button variant="secondary" onClick={() => setSupportOpen(false)}>
@@ -1103,8 +1079,7 @@ export default function PortalPublikPage() {
             </Button>
             <Button
               variant="primary"
-              disabled={!contactUrl}
-              onClick={() => window.open(contactUrl, '_blank', 'noopener,noreferrer')}
+              onClick={() => window.open(OFFICIAL_SERVICE_URL, '_blank', 'noopener,noreferrer')}
             >
               Buka kontak resmi
             </Button>

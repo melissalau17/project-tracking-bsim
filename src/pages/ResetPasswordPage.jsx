@@ -253,7 +253,7 @@ export default function ResetPasswordPage() {
           <section className="reset-card" aria-labelledby="reset-heading">
             <div className="reset-media">
               <img
-                src="/assets/reset-security.jpg"
+                src="/assets/reset-security.webp"
                 alt="Ilustrasi keamanan akun BSI Maslahat dengan perisai, amplop, dan kunci"
                 className="reset-illustration"
               />
