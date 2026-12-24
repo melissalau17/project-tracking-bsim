@@ -175,7 +175,7 @@ export default function AuditLogPage() {
         {before}
         <button
           type="button"
-          className="audit-inline-link"
+          className="audit-inline-link ui-tabular ui-mono"
           onClick={() =>
             navigate(`/pengajuan/${toSubmissionSlug(submissionId)}`)
           }
@@ -259,7 +259,7 @@ export default function AuditLogPage() {
       render: (log) => (
         <TableCell
           primary={<StatusPill tone={resultTone(log.result)}>{log.result}</StatusPill>}
-          caption={<span className="ui-tabular">{log.ip}</span>}
+          caption={<span className="ui-tabular ui-mono">{log.ip}</span>}
         />
       ),
     },
