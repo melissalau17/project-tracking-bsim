@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Search, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import { financeApi } from "../services/api";
@@ -13,7 +13,10 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Button from "../components/Button";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
 import "../styles/review-fsg.css";
 
@@ -257,30 +260,21 @@ export default function ReviewFsgPage() {
     });
   }, [submissions, query, unitFilter, slaFilter, statusTab]);
 
-  const filterPills = useMemo(
+  const queueCount = submissions.filter(
+    (s) =>
+      s.recordStatus === "ACTIVE" &&
+      (s.stage === 10 || (s.financeStatus && s.financeStatus !== "NONE")),
+  ).length;
+
+  const filterTabs = useMemo(
     () => [
-      {
-        key: "ALL",
-        label: `Semua (${submissions.filter((s) => s.recordStatus === "ACTIVE" && (s.stage === 10 || s.financeStatus !== "NONE")).length})`,
-      },
-      {
-        key: "WAIT",
-        label: `Menunggu review (${submissions.filter((s) => s.recordStatus === "ACTIVE" && s.stage === 10 && s.financeStatus === "NONE").length})`,
-      },
-      {
-        key: "HANDED_OFF",
-        label: `Diajukan ke FSG (${submissions.filter((s) => s.financeStatus === "HANDED_OFF").length})`,
-      },
-      {
-        key: "PROCESSING",
-        label: `Proses pencairan (${submissions.filter((s) => s.financeStatus === "PROCESSING").length})`,
-      },
-      {
-        key: "PAID",
-        label: `Sudah cair (${submissions.filter((s) => s.financeStatus === "PAID").length})`,
-      },
+      { id: "ALL", label: `Semua (${queueCount})` },
+      { id: "WAIT", label: "Menunggu Review" },
+      { id: "HANDED_OFF", label: "Diajukan ke FSG" },
+      { id: "PROCESSING", label: "Proses Pencairan" },
+      { id: "PAID", label: "Sudah Cair (PAID)" },
     ],
-    [submissions],
+    [queueCount],
   );
 
   function openDetail(item) {
@@ -315,37 +309,50 @@ export default function ReviewFsgPage() {
 
   function fsgTone(item) {
     const fsg = item.financeStatus || "NONE";
-    if (fsg === "PAID") return "done";
-    if (fsg === "PROCESSING") return "warning";
-    if (item.slaStatus === "overdue" && fsg === "NONE") return "overdue";
+    if (fsg === "PAID") return "teal";
+    if (fsg === "PROCESSING") return "amber";
+    if (fsg === "HANDED_OFF") return "mint";
+    if (item.slaStatus === "overdue") return "overdue";
     return "neutral";
+  }
+
+  function reviewTone(item) {
+    const fsg = item.financeStatus || "NONE";
+    if (item.stage === 10 && fsg === "NONE") return "amber";
+    return "teal";
+  }
+
+  function reviewLabel(item) {
+    const fsg = item.financeStatus || "NONE";
+    if (item.stage === 10 && fsg === "NONE") return "Menunggu Review";
+    return "Lolos Review DBG";
   }
 
   function renderFsgBadge(item) {
     const fsg = item.financeStatus || "NONE";
     if (fsg === "PAID") {
       return {
-        pill: "Sudah cair",
+        pill: "Sudah Cair (PAID)",
         sub: "Pencairan tercatat. SLA berhenti.",
         subClass: "is-green-text",
       };
     }
     if (fsg === "PROCESSING") {
       return {
-        pill: "Proses pencairan",
+        pill: "Proses Pencairan (PROCESSING)",
         sub: "Status keuangan, tanpa SLA.",
         subClass: "",
       };
     }
     if (fsg === "HANDED_OFF") {
       return {
-        pill: "Diajukan ke FSG",
+        pill: "Diajukan ke FSG (HANDED_OFF)",
         sub: "SLA berhenti setelah serah terima FSG.",
         subClass: "",
       };
     }
     return {
-      pill: "Belum diajukan",
+      pill: "Belum Diajukan (NONE)",
       sub: item.stageDueDate
         ? `Jatuh tempo ${formatDate(item.stageDueDate)}`
         : "Belum diajukan ke FSG",
@@ -400,6 +407,77 @@ export default function ReviewFsgPage() {
 
   const dialog = confirmCopy();
 
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "No. Penyaluran & Pemohon",
+      render: (item) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <button
+              type="button"
+              className="fsg-id-link ui-tabular"
+              onClick={() => openDetail(item)}
+            >
+              {item.displayNo}
+            </button>
+            <div className="ui-cell-primary fsg-ellipsis" title={item.applicantName}>
+              {item.applicantName}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Unit & Nominal",
+      render: (item) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <div className="ui-cell-caption">
+              Unit {item.unitCode || "—"} · {formatDate(item.receivedDate)}
+            </div>
+            <div className="ui-cell-primary ui-tabular fsg-amount">
+              {formatRupiah(item.requestedAmount)}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "review",
+      header: "Hasil Review DBG (T10)",
+      render: (item) => (
+        <TableCell
+          primary={<StatusPill tone={reviewTone(item)}>{reviewLabel(item)}</StatusPill>}
+          caption={
+            item.disbursementNo
+              ? `Nomor penyaluran ${item.disbursementNo}`
+              : "Nomor penyaluran belum tersimpan"
+          }
+        />
+      ),
+    },
+    {
+      key: "fsg",
+      header: "Status Pencairan FSG",
+      render: (item) => {
+        const badge = renderFsgBadge(item);
+        return (
+          <TableCell
+            primary={<StatusPill tone={fsgTone(item)}>{badge.pill}</StatusPill>}
+            caption={<span className={badge.subClass}>{badge.sub}</span>}
+          />
+        );
+      },
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (item) => renderRowActions(item, false),
+    },
+  ];
+
   function renderRowActions(item, compact) {
     const fsg = item.financeStatus || "NONE";
     const rowBusy = busyId === item.id;
@@ -432,7 +510,7 @@ export default function ReviewFsgPage() {
             className="fsg-row-btn"
             onClick={() => openDetail(item)}
           >
-            Lihat riwayat
+            Lihat Riwayat
           </Button>
         ) : (
           <>
@@ -445,7 +523,7 @@ export default function ReviewFsgPage() {
                 pendingLabel="Memproses…"
                 onClick={() => setConfirm({ type: "mark-paid", item })}
               >
-                Tandai sudah cair
+                Tandai Sudah Cair
               </Button>
             ) : null}
             <Button
@@ -472,15 +550,10 @@ export default function ReviewFsgPage() {
 
   return (
     <main className="fsg-page">
-      <header className="fsg-header-row">
-        <div>
-          <h1 className="fsg-title">Antrean review berkas dan pencairan FSG</h1>
-          <p className="fsg-lead">
-            Tinjau berkas, ajukan ke FSG, atau tandai sudah cair. Setiap perubahan status meminta konfirmasi.
-          </p>
-          <p className="fsg-access">Tim DBG dan FSG, tahap 10</p>
-        </div>
-        <div className="fsg-header-actions">
+      <PageHeader
+        title="Review Berkas (Tahap 10) & Pencairan FSG"
+        accessLabel="Tim DBG (Tahap 10 & FSG)"
+        actions={
           <Button
             variant="secondary"
             onClick={() => {
@@ -491,8 +564,8 @@ export default function ReviewFsgPage() {
           >
             Impor keuangan Baiqcore
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       {actionError ? (
         <InlineAlert
@@ -506,212 +579,101 @@ export default function ReviewFsgPage() {
         </InlineAlert>
       ) : null}
 
-      <section
-        className="fsg-filter-card"
-        aria-label="Filter review berkas tahap 10"
-      >
-        <div className="fsg-search-row">
-          <div className="fsg-search-wrap">
-            <label className="fsg-field-label" htmlFor="fsg-search">
-              Cari berkas
-            </label>
-            <Search size={16} className="fsg-search-icon" strokeWidth={1.5} aria-hidden="true" />
-            <input
-              id="fsg-search"
-              type="search"
-              className="fsg-search-input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nomor, pemohon, atau unit"
-            />
-          </div>
+      <FilterBarCard
+        searchValue={query}
+        onSearchChange={setQuery}
+        searchPlaceholder="Cari No. Penyaluran, lembaga pemohon, atau unit..."
+        searchLabel="Cari nomor penyaluran, lembaga pemohon, atau unit"
+        filters={[
+          {
+            id: "unit",
+            label: "Unit",
+            value: unitFilter,
+            onChange: setUnitFilter,
+            options: [
+              { value: "ALL", label: "Unit: Semua" },
+              { value: "CAG", label: "Unit: CAG" },
+              { value: "CRG", label: "Unit: CRG" },
+            ],
+          },
+          {
+            id: "sla",
+            label: "SLA (slaStatus)",
+            value: slaFilter,
+            onChange: setSlaFilter,
+            options: [
+              { value: "ALL", label: "SLA (slaStatus): Semua" },
+              { value: "OVERDUE", label: "SLA (slaStatus): Overdue" },
+              { value: "STOPPED", label: "SLA (slaStatus): Berhenti" },
+            ],
+          },
+        ]}
+        tabs={filterTabs}
+        activeTab={statusTab}
+        onTabChange={setStatusTab}
+      />
 
-          <div className="fsg-select-wrap">
-            <label className="fsg-field-label" htmlFor="fsg-unit">
-              Unit
-            </label>
-            <select
-              id="fsg-unit"
-              value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-            >
-              <option value="ALL">Semua unit</option>
-              <option value="CAG">CAG</option>
-              <option value="CRG">CRG</option>
-            </select>
-            <ChevronDown size={16} className="fsg-sel-chevron" strokeWidth={1.5} aria-hidden="true" />
-          </div>
+      {loading ? (
+        <LoadingStateCard
+          title="Memuat berkas tahap 10"
+          description="Mengambil surat tahap 10 dan status pencairan FSG."
+          progress={44}
+        />
+      ) : error ? (
+        <ErrorStateCard
+          title="Berkas gagal dimuat"
+          description={error}
+          actionLabel="Coba lagi"
+          onRetry={refresh}
+        />
+      ) : rows.length === 0 ? (
+        renderEmptyState()
+      ) : (
+        <section
+          className="fsg-table-card fsg-only-desktop-block"
+          aria-label="Tabel review berkas tahap 10"
+        >
+          <DenseDataTable
+            columns={tableColumns}
+            rows={rows}
+            getRowId={(item) => item.id}
+            summary={`Menampilkan ${rows.length} dari ${queueCount} berkas`}
+          />
+        </section>
+      )}
 
-          <div className="fsg-select-wrap">
-            <label className="fsg-field-label" htmlFor="fsg-sla">
-              SLA
-            </label>
-            <select
-              id="fsg-sla"
-              value={slaFilter}
-              onChange={(e) => setSlaFilter(e.target.value)}
-            >
-              <option value="ALL">Semua SLA</option>
-              <option value="OVERDUE">SLA overdue</option>
-              <option value="STOPPED">SLA berhenti</option>
-            </select>
-            <ChevronDown size={16} className="fsg-sel-chevron" strokeWidth={1.5} aria-hidden="true" />
-          </div>
-        </div>
-
-        <div className="fsg-pills-row">
-          <span className="fsg-pills-label fsg-only-desktop-inline">
-            Hasil review dan FSG
-          </span>
-          {filterPills.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              className={`fsg-filter-pill ${statusTab === p.key ? "is-active" : ""}`}
-              aria-pressed={statusTab === p.key}
-              onClick={() => setStatusTab(p.key)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section
-        className="fsg-table-card fsg-only-desktop-block"
-        aria-label="Tabel review berkas tahap 10"
-      >
-        {loading ? (
-          <div className="fsg-state-pad">
-            <LoadingStateCard
-              title="Memuat berkas tahap 10"
-              description="Mengambil surat tahap 10 dan status pencairan FSG."
-              progress={44}
-            />
-          </div>
-        ) : error ? (
-          <div className="fsg-state-pad">
-            <ErrorStateCard
-              title="Berkas gagal dimuat"
-              description={error}
-              actionLabel="Coba lagi"
-              onRetry={refresh}
-            />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="fsg-state-pad">
-            {renderEmptyState()}
-          </div>
-        ) : (
-          <div className="fsg-table-scroll">
-            <table className="fsg-table">
-              <thead>
-                <tr>
-                  <th>Nomor penyaluran dan pemohon</th>
-                  <th>Unit dan nominal</th>
-                  <th>Hasil review DBG</th>
-                  <th>Status pencairan FSG</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((item) => {
-                  const badge = renderFsgBadge(item);
-
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <button
-                          type="button"
-                          className="fsg-id-link"
-                          onClick={() => openDetail(item)}
-                        >
-                          {item.displayNo}
-                        </button>
-                        <div className="fsg-applicant-name" title={item.applicantName}>
-                          {item.applicantName}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="fsg-unit-sub">
-                          Unit {item.unitCode || "—"} · {formatDate(item.receivedDate)}
-                        </div>
-                        <div className="fsg-amount">
-                          {formatRupiah(item.requestedAmount)}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={item.stage === 10 ? "warning" : "done"}>
-                          {item.stage === 10
-                            ? "Di tahap 10, review berkas"
-                            : "Lolos review DBG"}
-                        </StatusBadge>
-                        <div className="fsg-sub-note">
-                          {item.disbursementNo
-                            ? `Nomor penyaluran ${item.disbursementNo}`
-                            : "Nomor penyaluran belum tersimpan"}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={fsgTone(item)}>{badge.pill}</StatusBadge>
-                        <div className={`fsg-sub-note ${badge.subClass}`}>
-                          {badge.sub}
-                        </div>
-                      </td>
-                      <td>{renderRowActions(item, false)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div className="fsg-table-footer">
+      {!loading && !error && rows.length > 0 ? (
+        <div className="fsg-table-footer fsg-only-desktop-flex">
           <p className="fsg-footer-note">
-            Ajukan ke FSG, proses pencairan, dan tandai sudah cair dilakukan manual di portal.
-            Status keuangan tidak memiliki target SLA.
+            Pembaruan status Ajukan ke FSG (HAND_OFF_FSG), Proses Pencairan (PROCESSING),
+            dan Sudah Cair (MARK_DISBURSED) dilakukan manual di portal. Status keuangan
+            tidak memiliki target SLA.
           </p>
-          <Link to="/dashboard" className="fsg-back-link">
-            Kembali ke dashboard
+          <Link to="/dashboard" className="fsg-btn-primary">
+            Kembali ke Dashboard
           </Link>
         </div>
-      </section>
+      ) : null}
 
-      <section
-        className="fsg-cards-responsive fsg-only-mobile-tablet"
-        aria-label="Daftar kartu FSG"
-      >
-        {loading ? (
-          <LoadingStateCard
-            title="Memuat berkas tahap 10"
-            description="Mengambil surat tahap 10 dan status pencairan FSG."
-            progress={44}
-          />
-        ) : error ? (
-          <ErrorStateCard
-            title="Berkas gagal dimuat"
-            description={error}
-            actionLabel="Coba lagi"
-            onRetry={refresh}
-          />
-        ) : rows.length === 0 ? (
-          renderEmptyState()
-        ) : (
-          rows.map((item) => {
+      {!loading && !error && rows.length > 0 ? (
+        <section
+          className="fsg-cards-responsive fsg-only-mobile-tablet"
+          aria-label="Daftar kartu FSG"
+        >
+          {rows.map((item) => {
             const fsg = item.financeStatus || "NONE";
             const badge = renderFsgBadge(item);
             return (
               <article key={item.id} className="fsg-mobile-card">
                 <div className="fsg-mc-top">
                   <div className="fsg-mc-id">
-                    <span>{item.displayNo}</span>
+                    <span className="ui-tabular">{item.displayNo}</span>
                     <span className="fsg-mc-sep">|</span>
                     <span className="fsg-mc-meta">
                       {item.unitCode || "—"} · {formatRupiah(item.requestedAmount)}
                     </span>
                   </div>
-                  <StatusBadge tone={fsgTone(item)}>{badge.pill}</StatusBadge>
+                  <StatusPill tone={fsgTone(item)}>{badge.pill}</StatusPill>
                 </div>
 
                 <h3 className="fsg-mc-title" title={item.applicantName}>
@@ -730,17 +692,13 @@ export default function ReviewFsgPage() {
                 {renderRowActions(item, true)}
               </article>
             );
-          })
-        )}
+          })}
 
-        <Link to="/dashboard" className="fsg-mc-back-btn">
-          Kembali ke dashboard
-        </Link>
-      </section>
-
-      <footer className="dash-footer only-desktop-flex">
-        <div>Portal Penyaluran HCD | BSI Maslahat</div>
-      </footer>
+          <Link to="/dashboard" className="fsg-mc-back-btn">
+            Kembali ke Dashboard
+          </Link>
+        </section>
+      ) : null}
 
       {importModalOpen && !confirm ? (
         <Modal

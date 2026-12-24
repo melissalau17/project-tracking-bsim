@@ -29,7 +29,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Web 01 Dashboard → `src/pages/DashboardPage.jsx` (`/dashboard`)
 - [x] Web 03 Disposisi → `src/pages/DisposisiDbgPage.jsx` (`/disposisi-dbg`)
 - [x] Web 04 Input Surat → `src/pages/CatatSuratPage.jsx` (`/catat-surat`)
-- [ ] Web 05 Review Berkas T10 → `src/pages/ReviewFsgPage.jsx` (`/review-fsg`)
+- [x] Web 05 Review Berkas T10 → `src/pages/ReviewFsgPage.jsx` (`/review-fsg`)
 - [ ] Web 07 Direksi and Berkas → `src/pages/DireksiBerkasPage.jsx` (`/direksi-berkas`)
 - [ ] Web 08 states/modals → shared primitives (Batch 3), not a route
 - [ ] Web 09 User, RBAC, SLA setup → `src/pages/UserManagementPage.jsx` (`/users`)
