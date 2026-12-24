@@ -55,15 +55,15 @@ function escapeHtml(value) {
 export function renderEmailPreviewHtml(subject, body) {
   const safeSubject = escapeHtml(subject);
   const safeBody = escapeHtml(body).replaceAll('\n', '<br>');
-  return `<!DOCTYPE html><html lang="id"><body style="margin:0;background:#f8fafc;padding:16px;font-family:Arial,Helvetica,sans-serif;">
-    <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-      <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;">
+  return `<!DOCTYPE html><html lang="id"><body style="margin:0;background:#F7F9FA;padding:16px;font-family:Arial,Helvetica,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid #E2E8F0;">
         <img src="/assets/bsi-maslahat-logo.png" alt="BSI Maslahat, Amil Zakat dan Nazhir Wakaf Nasional" width="208" height="54" style="display:block;width:208px;height:auto;border:0;" />
       </div>
       <div style="padding:18px 20px 20px;">
-        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e6f4f1;color:#0f766e;font-size:11px;font-weight:500;">Notifikasi portal HCD</div>
-        <h1 style="margin:10px 0 8px;font-size:18px;color:#0f172a;">${safeSubject || '—'}</h1>
-        <p style="margin:0;line-height:1.55;color:#334155;font-size:13px;">${safeBody || '—'}</p>
+        <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#E6F4F1;color:#006B63;font-size:11px;font-weight:500;">Notifikasi portal HCD</div>
+        <h1 style="margin:10px 0 8px;font-size:18px;color:#111827;">${safeSubject || '—'}</h1>
+        <p style="margin:0;line-height:1.55;color:#52606D;font-size:13px;">${safeBody || '—'}</p>
       </div>
     </div>
   </body></html>`;
