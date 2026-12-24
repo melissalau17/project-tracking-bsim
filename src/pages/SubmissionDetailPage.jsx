@@ -21,7 +21,8 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import StatusPill from "../components/StatusPill";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -1199,6 +1200,11 @@ export default function SubmissionDetailPage() {
   if (!slug) {
     return (
       <main className="detail-page">
+        <PageHeader
+          backTo="/dashboard"
+          backLabel="Kembali ke Daftar Pengajuan"
+          title="Detail & Riwayat Pengajuan"
+        />
         <section className="detail-card">
           <h2 className="detail-card-title">Pilih pengajuan</h2>
           <p className="detail-meta-line">
@@ -1231,6 +1237,11 @@ export default function SubmissionDetailPage() {
   if (!item && (loading || refreshing)) {
     return (
       <main className="detail-page">
+        <PageHeader
+          backTo="/dashboard"
+          backLabel="Kembali ke Daftar Pengajuan"
+          title="Detail & Riwayat Pengajuan"
+        />
         <LoadingStateCard
           title="Memuat detail pengajuan"
           description="Mengambil data surat dari server HCD."
@@ -1242,6 +1253,11 @@ export default function SubmissionDetailPage() {
   if (!item) {
     return (
       <main className="detail-page">
+        <PageHeader
+          backTo="/dashboard"
+          backLabel="Kembali ke Daftar Pengajuan"
+          title="Detail & Riwayat Pengajuan"
+        />
         {error ? (
           <ErrorStateCard
             title="Detail pengajuan gagal dimuat"
@@ -1296,20 +1312,20 @@ export default function SubmissionDetailPage() {
             <span className="detail-id-badge" title={item.displayNo}>
               {item.displayNo}
             </span>
-            <StatusBadge
+            <StatusPill
               tone={
                 item.isRejected || item.slaStatus === "overdue"
-                  ? "overdue"
+                  ? "amber"
                   : item.slaStatus === "warning"
                     ? "warning"
                     : item.slaStatus === "done"
                       ? "done"
-                      : "neutral"
+                      : "amber"
               }
             >
               {item.stageTitle}
-            </StatusBadge>
-            <StatusBadge
+            </StatusPill>
+            <StatusPill
               tone={
                 item.slaStatus === "overdue"
                   ? "overdue"
@@ -1321,16 +1337,16 @@ export default function SubmissionDetailPage() {
               }
             >
               {item.slaBadge} · {item.slaDetail}
-            </StatusBadge>
+            </StatusPill>
             {item.isRejected ? (
-              <StatusBadge tone="overdue">Ditolak</StatusBadge>
+              <StatusPill tone="overdue">Ditolak</StatusPill>
             ) : null}
             {item.riskReviewStatus ? (
-              <StatusBadge
+              <StatusPill
                 tone={item.riskReviewStatus === "PASSED" ? "done" : "warning"}
               >
                 Risiko: {item.riskReviewStatus === "PASSED" ? "Lolos" : "Revisi"}
-              </StatusBadge>
+              </StatusPill>
             ) : null}
           </div>
 
@@ -2111,7 +2127,7 @@ export default function SubmissionDetailPage() {
               <input
                 type="text"
                 className="note-input"
-                placeholder="Tulis catatan untuk tim internal"
+                placeholder="Tulis catatan untuk PIC, Asisten Manajer, Tim DBG, atau Direksi..."
                 value={noteInput}
                 onChange={(e) => {
                   setNoteInput(e.target.value);
