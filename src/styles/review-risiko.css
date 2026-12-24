@@ -1,8 +1,91 @@
-.risiko-review-page .risiko-ellipsis {
+.risiko-review-page {
+  padding: 16px;
+  max-width: var(--artboard-desktop, 1440px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.risiko-review-page .ui-filter-bar {
+  width: 100%;
+}
+
+.risiko-review-page .ui-filter-search {
+  flex: 1 1 280px;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.risiko-review-page .ui-filter-tabs {
+  flex: 1 1 auto;
+  margin-left: auto;
+}
+
+.risiko-review-page .ui-status-pill,
+.risiko-review-page .ui-filter-tab {
+  white-space: nowrap;
+}
+
+.risiko-id-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill, 999px);
+  background-color: var(--color-mint, #e6f4f1);
+  color: var(--color-brand, #006b63);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.risiko-ellipsis {
+  display: inline-block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 240px;
+}
+
+.risiko-sla {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.risiko-sla.is-overdue {
+  color: var(--color-danger, #dc2626);
+}
+
+.risiko-sla.is-warning {
+  color: var(--color-amber, #d97706);
+}
+
+.risiko-sla.is-done,
+.risiko-sla.is-neutral {
+  color: var(--color-brand, #006b63);
+}
+
+.risiko-actions,
+.risiko-mobile-actions,
+.risiko-editor-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.risiko-review-page .ui-dense-table th:nth-child(5),
+.risiko-review-page .ui-dense-table td:nth-child(5) {
+  width: 220px;
+  white-space: nowrap;
+}
+
+.risiko-review-page .ui-btn-primary,
+.risiko-review-page .ui-btn-secondary,
+.risiko-review-page .ui-btn-danger {
+  min-height: 36px;
 }
 
 .risiko-required-legend,
@@ -13,16 +96,102 @@
   color: var(--color-text-muted);
 }
 
-.risiko-review-page .ops-actions-cell,
-.risiko-review-page .ops-mobile-actions,
-.risiko-review-page .ops-editor-buttons {
+.risiko-editor-card {
+  padding: 20px;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.risiko-editor-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-text-heading);
+}
+
+.risiko-editor-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.risiko-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.risiko-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.risiko-card.is-selected {
+  background-color: var(--color-mint, #e6f4f1);
+  border-color: var(--color-brand, #006b63);
+}
+
+.risiko-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.risiko-review-page .ui-btn-primary,
-.risiko-review-page .ui-btn-secondary,
-.risiko-review-page .ui-btn-danger {
-  min-height: 36px;
+.risiko-card-title {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+
+.risiko-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.risiko-only-desktop {
+  display: none;
+}
+
+.risiko-only-mobile {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .risiko-review-page {
+    padding: 24px 24px 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .risiko-review-page {
+    padding: 24px 32px 32px;
+  }
+
+  .risiko-only-desktop {
+    display: block;
+  }
+
+  .risiko-only-mobile {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -31,7 +200,11 @@
   .risiko-review-page .ui-btn-danger,
   .risiko-review-page .placeholder-select-trigger,
   .risiko-review-page .ui-input,
-  .risiko-review-page .ui-textarea {
+  .risiko-review-page .ui-textarea,
+  .risiko-review-page .ui-page-header-back,
+  .risiko-review-page .ui-filter-search input,
+  .risiko-review-page .ui-filter-tab,
+  .risiko-review-page .ui-state-btn {
     min-height: 44px;
   }
 
@@ -43,7 +216,20 @@
     height: 44px;
   }
 
-  .risiko-review-page .risiko-ellipsis {
+  .risiko-ellipsis {
     max-width: 200px;
+  }
+
+  .risiko-mobile-actions,
+  .risiko-editor-buttons {
+    justify-content: stretch;
+    flex-wrap: wrap;
+  }
+
+  .risiko-mobile-actions .ui-btn-primary,
+  .risiko-mobile-actions .ui-btn-secondary,
+  .risiko-editor-buttons .ui-btn-primary,
+  .risiko-editor-buttons .ui-btn-secondary {
+    flex: 1 1 auto;
   }
 }

@@ -37,7 +37,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Web 11 Asesmen T5/T6 → `src/pages/AsesmenReviewPage.jsx` (`/asesmen`)
 - [x] Web 13 Notifikasi → `src/pages/NotifikasiPage.jsx` (`/notifikasi`)
 - [x] Web 13B Profil → `src/pages/ProfilPage.jsx` (`/profil`)
-- [ ] Web 14 Review Risiko → `src/pages/ReviewRisikoPage.jsx` (`/review-risiko`)
+- [x] Web 14 Review Risiko → `src/pages/ReviewRisikoPage.jsx` (`/review-risiko`)
 - [ ] Web 15 Error pages → `src/pages/ErrorPagesPage.jsx` (`/403`, `/404`, `/session-timeout`)
 
 ## Batch 6 — Unmocked Routes

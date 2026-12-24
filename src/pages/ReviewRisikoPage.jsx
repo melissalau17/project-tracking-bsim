@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -15,9 +14,11 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
-import "../styles/ops-pages.css";
 import "../styles/review-risiko.css";
 
 const DECISION_OPTIONS = [
@@ -49,23 +50,23 @@ function riskStateOf(row) {
   if (row.stage === 7) {
     return {
       key: "pending",
-      label: "Menunggu keputusan DBG",
-      sub: "Asesmen PIC dan Asmen sudah disetujui",
+      label: "Menunggu Keputusan DBG",
+      sub: "Asesmen PIC & Asmen OK",
       tone: "warning",
     };
   }
   if (row.riskReviewStatus === "PASSED") {
     return {
       key: "passed",
-      label: "Lolos, kembali ke asmen tahap 6",
-      sub: "Siap diajukan ke direksi, tahap 8",
+      label: "Lolos · Kembali ke Asmen (T6)",
+      sub: "Lanjut pengajuan Direksi (T8)",
       tone: "done",
     };
   }
   if (row.riskReviewStatus === "RETURNED") {
     return {
       key: "returned",
-      label: "Revisi ke unit",
+      label: "Revisi ke Unit",
       sub: "Menahan pengajuan ke direksi",
       tone: "warning",
     };
@@ -272,11 +273,21 @@ export default function ReviewRisikoPage() {
 
   const showReviewModal = Boolean(reviewTarget) && !confirmOpen && !leaveGuard;
 
+  function slaTone(row) {
+    if (row.slaStatus === "overdue") return "overdue";
+    if (row.slaStatus === "warning") return "warning";
+    if (row.slaStatus === "done") return "done";
+    return "neutral";
+  }
+
   function renderActions(row, stacked) {
     const state = riskStateOf(row);
     const busy = busyId === row.id;
     return (
-      <div className={stacked ? "ops-mobile-actions" : "ops-actions-cell"}>
+      <div
+        className={stacked ? "risiko-mobile-actions" : "risiko-actions"}
+        onClick={(event) => event.stopPropagation()}
+      >
         {state.key === "pending" ? (
           <Button
             variant="primary"
@@ -307,28 +318,82 @@ export default function ReviewRisikoPage() {
     );
   }
 
-  return (
-    <div className="ops-page risiko-review-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </button>
-        <span className="ops-access-pill">Tim DBG, tahap 7</span>
-      </div>
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "No. Penyaluran & Pemohon",
+      render: (row) => {
+        const selected = selectedRow?.id === row.id;
+        return (
+          <TableCell
+            primary={
+              <span className="risiko-id-pill ui-tabular" title={row.displayNo}>
+                {row.displayNo}
+                {selected ? " · Terpilih" : ""}
+              </span>
+            }
+            caption={
+              <span className="risiko-ellipsis" title={row.applicantName}>
+                {row.applicantName}
+              </span>
+            }
+          />
+        );
+      },
+    },
+    {
+      key: "unit",
+      header: "Unit & Nominal",
+      render: (row) => (
+        <TableCell
+          primary={`Unit ${row.unitCode || "—"} · ${row.picName || "PIC belum tercatat"}`}
+          caption={
+            <span className="ui-tabular">{formatRupiah(row.requestedAmount)}</span>
+          }
+        />
+      ),
+    },
+    {
+      key: "result",
+      header: "Hasil Review DBG (T7)",
+      render: (row) => {
+        const state = riskStateOf(row);
+        return (
+          <TableCell
+            primary={<StatusPill tone={state.tone}>{state.label}</StatusPill>}
+            caption={state.sub}
+          />
+        );
+      },
+    },
+    {
+      key: "sla",
+      header: "SLA Tahap 7 (WIB)",
+      render: (row) => (
+        <TableCell
+          primary={
+            <span className={`risiko-sla is-${slaTone(row)}`}>{row.slaBadge}</span>
+          }
+          caption={row.slaDetail}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => renderActions(row, false),
+    },
+  ];
 
-      <div className="ops-title-block">
-        <h1 className="ops-title">Antrean review risiko</h1>
-        <p className="ops-subtitle">
-          Tim DBG meninjau risiko pengajuan. Hasil lolos kembali ke asmen unit di
-          tahap 6, lalu jam SLA tahap 6 dihitung ulang.
-        </p>
-        <p className="ops-access-pill ops-only-mobile">Tim DBG, tahap 7</p>
-      </div>
+  return (
+    <main className="risiko-review-page">
+      <PageHeader
+        backTo="/dashboard"
+        backLabel="Kembali ke Dashboard Penyaluran"
+        title="Review Risiko Tim DBG (Tahap 7)"
+        subtitle="Kajian risiko pengajuan oleh Tim DBG. Hasil lulus dikembalikan ke Asmen Unit (jam SLA T6 dihitung ulang)."
+        accessLabel="Tim DBG (Tahap 7)"
+      />
 
       {actionError ? (
         <InlineAlert
@@ -340,55 +405,29 @@ export default function ReviewRisikoPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="ops-search-box">
-          <Search
-            size={16}
-            className="ops-search-icon"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className="ops-search-input"
-            placeholder="Cari nomor atau pemohon"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Cari berkas review risiko"
-          />
-        </div>
-
-        <div className="ops-chip-row">
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("all")}
-          >
-            Semua ({rows.length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "pending" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("pending")}
-          >
-            Menunggu review DBG ({pendingCount})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "passed" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("passed")}
-          >
-            Lolos ({passedCount})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "returned" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("returned")}
-          >
-            Dikembalikan ({returnedCount})
-          </button>
-        </div>
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari No. Penyaluran, lembaga pemohon, atau unit..."
+        searchLabel="Cari nomor penyaluran, lembaga pemohon, atau unit"
+        tabs={[
+          { id: "all", label: `Semua (${rows.length})` },
+          {
+            id: "pending",
+            label: `Menunggu Review DBG (${pendingCount})`,
+          },
+          {
+            id: "passed",
+            label: `Lolos (Kembali Asmen) (${passedCount})`,
+          },
+          {
+            id: "returned",
+            label: `Revisi (${returnedCount})`,
+          },
+        ]}
+        activeTab={chipFilter}
+        onTabChange={setChipFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
@@ -434,136 +473,75 @@ export default function ReviewRisikoPage() {
         />
       ) : (
         <>
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>Nomor penyaluran dan pemohon</th>
-                  <th>Unit dan nominal</th>
-                  <th>Hasil review DBG</th>
-                  <th>SLA tahap 7</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const state = riskStateOf(row);
-                  const isSel = selectedRow?.id === row.id;
-                  return (
-                    <tr
-                      key={row.id}
-                      className={`is-selectable ${isSel ? "is-selected" : ""}`}
-                      onClick={() => setSelectedId(row.id)}
-                    >
-                      <td>
-                        <div className="ops-code" title={row.displayNo}>
-                          {row.displayNo}
-                          {isSel ? " · Terpilih" : ""}
-                        </div>
-                        <div
-                          className="ops-strong risiko-ellipsis"
-                          title={row.applicantName}
-                        >
-                          {row.applicantName}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="ops-subline">
-                          Unit {row.unitCode || "—"} ·{" "}
-                          {row.picName || "PIC belum tercatat"}
-                        </div>
-                        <div className="ops-strong">
-                          {formatRupiah(row.requestedAmount)}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-                        <div className="ops-subline">{state.sub}</div>
-                      </td>
-                      <td>
-                        <div
-                          className={`ops-sla${
-                            row.slaStatus === "overdue"
-                              ? " is-overdue"
-                              : row.slaStatus === "warning"
-                                ? " is-warning"
-                                : row.slaStatus === "done"
-                                  ? " is-done"
-                                  : ""
-                          }`}
-                        >
-                          {row.slaBadge}
-                        </div>
-                        <div className="ops-subline">{row.slaDetail}</div>
-                      </td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        {renderActions(row, false)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <section
+            className="risiko-table-card risiko-only-desktop"
+            aria-label="Tabel antrean review risiko"
+          >
+            <DenseDataTable
+              columns={tableColumns}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              selectedId={selectedRow?.id}
+              onRowSelect={(id) => setSelectedId(id)}
+              summary={`Menampilkan ${filtered.length} dari ${rows.length} berkas`}
+            />
+          </section>
 
-          <div className="ops-mobile-cards">
+          <section
+            className="risiko-cards risiko-only-mobile"
+            aria-label="Daftar kartu review risiko"
+          >
             {filtered.map((row) => {
               const state = riskStateOf(row);
+              const selected = selectedRow?.id === row.id;
               return (
-                <div
+                <article
                   key={row.id}
-                  className={`ops-mobile-card ${selectedRow?.id === row.id ? "is-selected" : ""}`}
+                  className={`risiko-card${selected ? " is-selected" : ""}`}
                   onClick={() => setSelectedId(row.id)}
                 >
-                  <div className="ops-mobile-top">
+                  <div className="risiko-card-top">
                     <div>
-                      <div className="ops-code" title={row.displayNo}>
+                      <div
+                        className="risiko-id-pill ui-tabular"
+                        title={row.displayNo}
+                      >
                         {row.displayNo}
+                        {selected ? " · Terpilih" : ""}
                       </div>
                       <div
-                        className="ops-strong risiko-ellipsis"
+                        className="risiko-card-title risiko-ellipsis"
                         title={row.applicantName}
                       >
                         {row.applicantName}
                       </div>
                     </div>
-                    <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
+                    <StatusPill tone={state.tone}>{state.label}</StatusPill>
                   </div>
-                  <div className="ops-mobile-meta">
+                  <div className="risiko-card-meta">
                     <span>
                       Unit {row.unitCode || "—"} ·{" "}
                       {formatRupiah(row.requestedAmount)}
                     </span>
-                    <span
-                      className={`ops-sla${
-                        row.slaStatus === "overdue"
-                          ? " is-overdue"
-                          : row.slaStatus === "warning"
-                            ? " is-warning"
-                            : row.slaStatus === "done"
-                              ? " is-done"
-                              : ""
-                      }`}
-                    >
+                    <span className={`risiko-sla is-${slaTone(row)}`}>
                       {row.slaBadge}
                     </span>
                   </div>
-                  <div onClick={(e) => e.stopPropagation()}>
-                    {renderActions(row, true)}
-                  </div>
-                </div>
+                  {renderActions(row, true)}
+                </article>
               );
             })}
-          </div>
+          </section>
         </>
       )}
 
       {selectedRow ? (
-        <section className="ops-editor-card">
-          <h2 className="ops-editor-title">
-            Berkas terpilih {selectedRow.displayNo}, {selectedRow.applicantName}
+        <section className="risiko-editor-card" aria-label="Berkas terpilih">
+          <h2 className="risiko-editor-title">
+            Keputusan Review Risiko DBG: {selectedRow.displayNo} (
+            {selectedRow.applicantName})
           </h2>
-          <p className="ops-editor-note">
+          <p className="risiko-editor-note">
             Unit {selectedRow.unitCode || "—"} ·{" "}
             {formatRupiah(selectedRow.requestedAmount)}.{" "}
             {selectedRow.stage === 7
@@ -576,7 +554,7 @@ export default function ReviewRisikoPage() {
                       : ""
                 }. Hanya surat tahap 7 yang dapat diputuskan di layar ini.`}
           </p>
-          <div className="ops-editor-buttons">
+          <div className="risiko-editor-buttons">
             <Button
               variant={selectedRow.stage === 7 ? "primary" : "secondary"}
               disabled={selectedRow.stage === 7 && !canReview}
@@ -789,6 +767,6 @@ export default function ReviewRisikoPage() {
           {toast}
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }
