@@ -23,6 +23,8 @@ for (const target of pages) {
             `${BASE_URL}${target.path}`
         );
 
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
         await page.evaluate(() => document.fonts.ready);
 
         const results = await new AxeBuilder({ page })
