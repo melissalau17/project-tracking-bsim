@@ -55,8 +55,32 @@
   flex-wrap: wrap;
 }
 
-.delivery-page .ui-status-pill {
+.delivery-page .ui-status-pill,
+.delivery-page .ui-tabular {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery-desktop-table {
+  display: none;
+}
+
+.delivery-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1024px) {
+  .delivery-desktop-table {
+    display: block;
+  }
+
+  .delivery-page .delivery-mobile-cards {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {

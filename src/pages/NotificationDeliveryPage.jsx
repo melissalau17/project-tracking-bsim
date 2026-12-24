@@ -161,7 +161,7 @@ export default function NotificationDeliveryPage() {
 
   if (!canManage) {
     return (
-      <div className="ops-page delivery-page">
+      <main className="ops-page delivery-page">
         <ErrorStateCard
           title="Akses ditolak"
           description="Hanya Super Admin yang dapat membuka log pengiriman notifikasi."
@@ -169,12 +169,12 @@ export default function NotificationDeliveryPage() {
           actionLabel="Kembali"
           onRetry={() => navigate('/dashboard')}
         />
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="ops-page delivery-page">
+    <main className="ops-page delivery-page">
       <PageHeader
         backTo="/sla-email"
         backLabel="Kembali ke SLA dan Template Email"
@@ -279,8 +279,8 @@ export default function NotificationDeliveryPage() {
           onReset={filter === 'all' ? () => navigate('/sla-email') : () => setFilter('all')}
         />
       ) : (
-        <div className="ops-table-card">
-          <div className="ops-table-wrap">
+        <>
+          <div className="delivery-desktop-table">
             <DenseDataTable
               columns={[
                 {
@@ -288,20 +288,41 @@ export default function NotificationDeliveryPage() {
                   header: 'Waktu',
                   render: (row) => (
                     <TableCell
-                      primary={whenLabel(row.createdAt)}
-                      caption={row.registrationNo}
+                      primary={
+                        <span className="ui-tabular">{whenLabel(row.createdAt)}</span>
+                      }
+                      caption={
+                        row.registrationNo ? (
+                          <StatusPill tone="mint" className="ui-tabular">
+                            {row.registrationNo}
+                          </StatusPill>
+                        ) : null
+                      }
                     />
                   ),
                 },
                 {
                   key: 'channel',
                   header: 'Kanal',
-                  render: (row) => channelLabel(row.channel),
+                  render: (row) => (
+                    <StatusPill tone={row.channel === 'TEAMS' ? 'mint' : 'neutral'}>
+                      {channelLabel(row.channel)}
+                    </StatusPill>
+                  ),
                 },
                 {
                   key: 'event',
                   header: 'Kejadian',
-                  render: (row) => deliveryEventLabel(row.eventType),
+                  render: (row) => (
+                    <TableCell
+                      primary={deliveryEventLabel(row.eventType)}
+                      caption={
+                        row.eventType ? (
+                          <span className="ui-tabular">{row.eventType}</span>
+                        ) : null
+                      }
+                    />
+                  ),
                 },
                 {
                   key: 'recipient',
@@ -333,9 +354,17 @@ export default function NotificationDeliveryPage() {
                     const retryAt = nextRetryAt(row);
                     return (
                       <TableCell
-                        primary={`${row.retryCount}/${MAX_DELIVERY_ATTEMPTS}`}
+                        primary={
+                          <span className="ui-tabular">
+                            {row.retryCount}/{MAX_DELIVERY_ATTEMPTS}
+                          </span>
+                        }
                         caption={
-                          retryAt ? `Ulang berikutnya ${whenLabel(retryAt)}` : null
+                          retryAt ? (
+                            <span className="ui-tabular">
+                              Ulang berikutnya {whenLabel(retryAt)}
+                            </span>
+                          ) : null
                         }
                       />
                     );
@@ -345,11 +374,15 @@ export default function NotificationDeliveryPage() {
                   key: 'detail',
                   header: 'Detail',
                   render: (row) =>
-                    row.lastError
-                      ? row.lastError
-                      : row.sentAt
-                        ? `Terkirim ${whenLabel(row.sentAt)}`
-                        : 'Tidak ada',
+                    row.lastError ? (
+                      row.lastError
+                    ) : row.sentAt ? (
+                      <span className="ui-tabular">
+                        Terkirim {whenLabel(row.sentAt)}
+                      </span>
+                    ) : (
+                      'Tidak ada'
+                    ),
                 },
                 {
                   key: 'action',
@@ -372,18 +405,33 @@ export default function NotificationDeliveryPage() {
               ]}
               rows={filtered}
               getRowId={(row) => row.id}
+              getRowClassName={(row) =>
+                row.status === 'FAILED' ? 'is-rejected' : ''
+              }
               summary={`Menampilkan ${filtered.length} dari ${counts.all} pengiriman`}
             />
           </div>
-          <div className="ops-mobile-cards">
+          <div className="ops-mobile-cards delivery-mobile-cards">
             {filtered.map((row) => (
               <article key={row.id} className="ops-mobile-card">
-                <div className="ops-strong">{channelLabel(row.channel)}</div>
-                <StatusPill tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusPill>
-                <p className="ops-subline">{whenLabel(row.createdAt)}</p>
-                {row.registrationNo ? <p className="ops-subline">{row.registrationNo}</p> : null}
+                <div className="delivery-card-top">
+                  <StatusPill tone={row.channel === 'TEAMS' ? 'mint' : 'neutral'}>
+                    {channelLabel(row.channel)}
+                  </StatusPill>
+                  <StatusPill tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusPill>
+                </div>
+                <p className="ops-subline ui-tabular">{whenLabel(row.createdAt)}</p>
+                {row.registrationNo ? (
+                  <StatusPill tone="mint" className="ui-tabular">
+                    {row.registrationNo}
+                  </StatusPill>
+                ) : null}
                 <p className="ops-subline">
-                  {deliveryEventLabel(row.eventType)}, {row.retryCount}/{MAX_DELIVERY_ATTEMPTS} percobaan
+                  {deliveryEventLabel(row.eventType)},{' '}
+                  <span className="ui-tabular">
+                    {row.retryCount}/{MAX_DELIVERY_ATTEMPTS}
+                  </span>{' '}
+                  percobaan
                 </p>
                 <p className="ops-subline">{recipientPrimary(row)}</p>
                 {row.recipientEmail && row.recipientRole ? (
@@ -391,7 +439,7 @@ export default function NotificationDeliveryPage() {
                 ) : null}
                 {row.lastError ? <p className="ops-subline is-danger">{row.lastError}</p> : null}
                 {row.sentAt && !row.lastError ? (
-                  <p className="ops-subline">Terkirim {whenLabel(row.sentAt)}</p>
+                  <p className="ops-subline ui-tabular">Terkirim {whenLabel(row.sentAt)}</p>
                 ) : null}
                 {row.status === 'FAILED' ? (
                   <Button
@@ -407,7 +455,7 @@ export default function NotificationDeliveryPage() {
               </article>
             ))}
           </div>
-        </div>
+        </>
       )}
 
       <p className="ops-subtitle">
@@ -435,6 +483,6 @@ export default function NotificationDeliveryPage() {
           {toast}
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }
