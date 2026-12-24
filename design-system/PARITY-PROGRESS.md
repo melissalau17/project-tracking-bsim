@@ -38,7 +38,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Web 13 Notifikasi → `src/pages/NotifikasiPage.jsx` (`/notifikasi`)
 - [x] Web 13B Profil → `src/pages/ProfilPage.jsx` (`/profil`)
 - [x] Web 14 Review Risiko → `src/pages/ReviewRisikoPage.jsx` (`/review-risiko`)
-- [ ] Web 15 Error pages → `src/pages/ErrorPagesPage.jsx` (`/403`, `/404`, `/session-timeout`)
+- [x] Web 15 Error pages → `src/pages/ErrorPagesPage.jsx` (`/403`, `/404`, `/session-timeout`)
 
 ## Batch 6 — Unmocked Routes
 Inherit layout from the closest mockup. Do not invent a new page chrome.

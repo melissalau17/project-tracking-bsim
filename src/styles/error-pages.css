@@ -4,100 +4,70 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  max-width: 1320px;
+  max-width: var(--artboard-desktop, 1440px);
   margin: 0 auto;
-}
-
-@media (min-width: 768px) {
-  .error-pages-page {
-    padding: 24px 24px 32px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .error-pages-page {
-    padding: 24px 32px 32px;
-  }
-}
-
-.error-pages-back-row {
-  display: flex;
-}
-
-.error-pages-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border-input);
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--color-text-heading);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.error-pages-back-link:hover {
-  background: var(--color-bg-raised);
-}
-
-.error-pages-title h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.15;
-  color: var(--color-text-heading);
-  letter-spacing: 0;
 }
 
 .error-pages-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 .error-card {
   min-height: 220px;
-  border: 1px solid var(--color-border-card);
+  border: 1px solid var(--color-border, #e2e8f0);
   border-radius: 12px;
   background: #ffffff;
   padding: 20px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
-.error-code-pill {
-  display: block;
-  margin: 0 0 12px;
-  padding: 0;
-  background: none;
-  border-radius: 0;
-  font-size: 12px;
+.error-card.is-403 {
+  border-color: var(--color-danger-border, #fecaca);
+}
+
+.error-card.is-401 {
+  border-color: var(--color-warning-border, #f59e0b);
+  background-color: var(--color-amber-bg, #fffbeb);
+}
+
+.error-card.is-single {
+  min-height: 0;
+  max-width: 640px;
+}
+
+.error-code-eyebrow {
+  margin: 0;
+  font-size: 11px;
   font-weight: 500;
   line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
-.error-code-pill.is-403 {
-  color: #b91c1c;
+.error-card.is-403 .error-code-eyebrow {
+  color: var(--color-danger, #dc2626);
 }
 
-.error-code-pill.is-401 {
-  color: #b45309;
+.error-card.is-401 .error-code-eyebrow {
+  color: var(--color-amber, #d97706);
 }
 
 .error-card h2 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 16px;
   font-weight: 500;
   line-height: 22px;
   color: var(--color-text-heading);
 }
 
-.error-card > p:not(.error-code-pill) {
-  margin: 0 0 16px;
+.error-card p:not(.error-code-eyebrow) {
+  margin: 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--color-text-muted);
@@ -105,41 +75,26 @@
 
 .error-action {
   width: 100%;
-  height: 36px;
   margin-top: auto;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
 }
 
-.error-action.is-primary {
-  border: none;
-  background: var(--color-primary);
+.error-pages-page .error-action.is-timeout {
+  border-color: transparent;
+  background-color: var(--color-amber, #d97706);
   color: #ffffff;
 }
 
-.error-action.is-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.error-action.is-outline {
-  border: 1px solid var(--color-border-input);
-  background: #ffffff;
-  color: var(--color-text-heading);
-}
-
-.error-action.is-outline:hover {
-  background: var(--color-bg-raised);
+.error-pages-page .error-action.is-timeout:hover {
+  background-color: #b45309;
 }
 
 @media (min-width: 768px) {
+  .error-pages-page {
+    padding: 24px 24px 32px;
+  }
+
   .error-pages-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .error-card {
@@ -152,8 +107,12 @@
 }
 
 @media (min-width: 1024px) {
+  .error-pages-page {
+    padding: 24px 32px 32px;
+  }
+
   .error-pages-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .error-card.is-403 {
@@ -164,15 +123,21 @@
     min-height: 272px;
     padding: 24px;
   }
+
+  .error-card.is-single {
+    min-height: 0;
+    padding: 24px;
+  }
 }
 
 @media (max-width: 767px) {
-  .error-pages-title h1 {
+  .error-pages-page .ui-page-header-title {
     font-size: 20px;
   }
 
-  .error-pages-back-link,
-  .error-action {
+  .error-pages-page .ui-page-header-back,
+  .error-pages-page .ui-btn-primary,
+  .error-pages-page .ui-btn-secondary {
     min-height: 44px;
     height: 44px;
   }
