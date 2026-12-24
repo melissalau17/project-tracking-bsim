@@ -282,7 +282,9 @@ export default function SubmissionDetailPage() {
       .catch((err) => {
         if (!alive) return;
         setNotes([]);
-        setNotesError(err?.message || "Gagal memuat catatan internal.");
+        setNotesError(
+          staffError(err, "Gagal memuat catatan internal."),
+        );
       })
       .finally(() => {
         if (alive) setNotesLoading(false);
@@ -336,7 +338,9 @@ export default function SubmissionDetailPage() {
       .catch((err) => {
         if (!alive) return;
         setDocuments([]);
-        setDocumentsError(err?.message || "Gagal memuat berkas pengajuan.");
+        setDocumentsError(
+          staffError(err, "Gagal memuat berkas pengajuan."),
+        );
       })
       .finally(() => {
         if (alive) setDocumentsLoading(false);
@@ -475,7 +479,7 @@ export default function SubmissionDetailPage() {
       setBankState({ status: "revealed", number, message: null });
       showToast("Nomor rekening ditampilkan. Akses ini tercatat di audit log.");
     } catch (err) {
-      const message = err?.message || "Gagal membuka nomor rekening.";
+      const message = staffError(err, "Gagal membuka nomor rekening.");
       if (/tidak ditemukan|not found/i.test(message)) {
         setBankState({
           status: "empty",
@@ -490,7 +494,11 @@ export default function SubmissionDetailPage() {
             "Peran Anda tidak memiliki izin melihat rekening penuh (canViewUnmaskedBank).",
         });
       } else {
-        setBankState({ status: "error", number: null, message });
+        setBankState({
+          status: "error",
+          number: null,
+          message: `${message} Nomor rekening tetap tersembunyi. Coba lihat lagi.`,
+        });
       }
     }
   }
@@ -2064,9 +2072,19 @@ export default function SubmissionDetailPage() {
 
             <div className="notes-list">
               {notesError ? (
-                <p className="notes-empty">
-                  Gagal memuat catatan: {notesError}
-                </p>
+                <div className="notes-empty">
+                  <p>
+                    Gagal memuat catatan: {notesError} Catatan yang sudah ada
+                    tidak diubah. Muat ulang catatan.
+                  </p>
+                  <button
+                    type="button"
+                    className="detail-mini-btn"
+                    onClick={() => setNotesVersion((v) => v + 1)}
+                  >
+                    Muat ulang
+                  </button>
+                </div>
               ) : notes.length === 0 ? (
                 <p className="notes-empty">
                   {notesLoading
@@ -2213,7 +2231,10 @@ export default function SubmissionDetailPage() {
               <p className="detail-mini-note">Memuat berkas pengajuan…</p>
             ) : documentsError ? (
               <div className="detail-doc-empty">
-                <p className="detail-mini-note">{documentsError}</p>
+                <p className="detail-mini-note">
+                  {documentsError} Daftar berkas tidak berubah. Muat ulang
+                  berkas.
+                </p>
                 <button
                   type="button"
                   className="detail-mini-btn"

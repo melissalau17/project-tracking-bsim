@@ -551,6 +551,7 @@ export default function DashboardPage() {
         <ErrorStateCard
           title="Daftar pengajuan gagal dimuat"
           description={staffError(error, "Daftar pengajuan belum bisa dimuat.")}
+          recovery="Periksa koneksi, lalu muat ulang daftar pengajuan."
           actionLabel="Coba lagi"
           onRetry={refresh}
         />

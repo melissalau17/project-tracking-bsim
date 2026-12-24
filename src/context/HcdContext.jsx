@@ -28,6 +28,12 @@ import {
 
 const HcdContext = createContext(null);
 
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
 const EMPTY_SUMMARY = {
   active: 0,
   assessment: 0,
@@ -338,7 +344,7 @@ export function HcdProvider({ children }) {
           setApplications((prev) => prev);
         }
       } catch (err) {
-        setError(err?.message || "Gagal memuat data dari server.");
+        setError(staffError(err, "Gagal memuat data dari server."));
       } finally {
         setLoading(false);
         setRefreshing(false);

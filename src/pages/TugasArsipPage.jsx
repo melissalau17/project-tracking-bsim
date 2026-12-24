@@ -952,7 +952,12 @@ export default function TugasArsipPage() {
               <Button variant="secondary" onClick={closeReject}>
                 Batal
               </Button>
-              <Button variant="destructive" type="submit">
+              <Button
+                variant="destructive"
+                type="submit"
+                loading={busyId === rejectTarget.id}
+                pendingLabel="Menyiapkan konfirmasi"
+              >
                 Lanjut konfirmasi
               </Button>
             </div>
@@ -1006,7 +1011,12 @@ export default function TugasArsipPage() {
               <Button variant="secondary" onClick={closeReopen}>
                 Batal
               </Button>
-              <Button variant="primary" type="submit">
+              <Button
+                variant="primary"
+                type="submit"
+                loading={busyId === reopenTarget.id}
+                pendingLabel="Menyiapkan konfirmasi"
+              >
                 Lanjut konfirmasi
               </Button>
             </div>

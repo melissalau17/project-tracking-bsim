@@ -43,6 +43,12 @@ const HOLIDAY_IDS = {
   label: "users-holiday-label",
 };
 
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
 function roleLabel(code) {
   return ROLE_LABELS[code] || code || "Staf";
 }
@@ -174,7 +180,7 @@ export default function UserManagementPage() {
         setRolePerms(Array.isArray(perms) ? perms : []);
       }
     } catch (err) {
-      setLoadError(err?.message || "Gagal memuat data user dari server.");
+      setLoadError(staffError(err, "Gagal memuat data user dari server."));
     } finally {
       if (!silent) setDirectoryLoading(false);
     }
@@ -184,7 +190,7 @@ export default function UserManagementPage() {
     let active = true;
     loadDirectory().catch((err) => {
       if (!active) return;
-      setLoadError(err?.message || "Gagal memuat data user dari server.");
+      setLoadError(staffError(err, "Gagal memuat data user dari server."));
       setDirectoryLoading(false);
     });
     return () => {
@@ -399,8 +405,10 @@ export default function UserManagementPage() {
     } catch (err) {
       setConfirm(null);
       setActionError(
-        err?.message ||
+        staffError(
+          err,
           "Gagal menambah akun (hanya SUPER_ADMIN yang diizinkan).",
+        ),
       );
     } finally {
       setBusy(false);
@@ -458,7 +466,7 @@ export default function UserManagementPage() {
       showToast(`Peran dan unit ${editingUser.name} diperbarui.`);
     } catch (err) {
       setConfirm(null);
-      setActionError(err?.message || "Gagal memperbarui peran dan unit.");
+      setActionError(staffError(err, "Gagal memperbarui peran dan unit."));
     } finally {
       setBusy(false);
     }
@@ -486,7 +494,9 @@ export default function UserManagementPage() {
       await loadDirectory({ silent: true });
     } catch (err) {
       setConfirm(null);
-      setActionError(err?.message || "Gagal memperbarui status cuti di server.");
+      setActionError(
+        staffError(err, "Gagal memperbarui status cuti di server."),
+      );
       setBusy(false);
       return;
     }
@@ -513,7 +523,7 @@ export default function UserManagementPage() {
       setRolePerms(Array.isArray(perms) ? perms : []);
     } catch (err) {
       setRolePerms([]);
-      setActionError(err?.message || "Gagal memuat izin peran.");
+      setActionError(staffError(err, "Gagal memuat izin peran."));
     }
   }
 
@@ -531,8 +541,10 @@ export default function UserManagementPage() {
       showToast(`Batas PIC ${picMax} berkas disimpan.`);
     } catch (err) {
       setActionError(
-        err?.message ||
+        staffError(
+          err,
           "Hanya SUPER_ADMIN yang dapat mengubah pengaturan RBAC.",
+        ),
       );
     } finally {
       setBusy(false);

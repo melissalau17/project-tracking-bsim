@@ -21,12 +21,19 @@ import {
 import Sidebar from "./Sidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import BrandLogo from "./BrandLogo";
+import ConfirmDialog from "./ConfirmDialog";
 import { useAuth } from "../context/AuthContext";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
 import { fromSubmissionSlug, toSubmissionSlug } from "../lib/hcd";
 import { staffUnitLabel } from "../lib/staffAccount";
 import "../styles/dashboard.css";
+
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
 
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -112,6 +119,9 @@ export default function AppShell() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifBusyId, setNotifBusyId] = useState(null);
   const [notifError, setNotifError] = useState(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmTimeout, setConfirmTimeout] = useState(false);
+  const [sessionBusy, setSessionBusy] = useState(false);
 
   useEffect(() => {
     if (!isDashboardRoute) {
@@ -120,24 +130,51 @@ export default function AppShell() {
     }
   }, [isDashboardRoute]);
 
-  function handleSimulateTimeout() {
+  function requestSimulateTimeout() {
     setUserMenuOpen(false);
-    logout("timeout");
-    // The reset-password page carries the "session ended" card; its primary
-    // button sends the user back to the login / signed-out screen.
-    navigate("/reset-password");
+    setConfirmTimeout(true);
   }
 
-  function handleLogout() {
+  function requestLogout() {
     setUserMenuOpen(false);
-    // Auth enabled: session cleared, ProtectedShell redirects to /login.
-    // Auth disabled: provider shows the signed-out screen in place.
-    logout();
+    setDrawerOpen(false);
+    setConfirmLogout(true);
+  }
+
+  async function handleSimulateTimeout() {
+    if (sessionBusy) return;
+    setSessionBusy(true);
+    try {
+      await logout("timeout");
+      // The reset-password page carries the "session ended" card; its primary
+      // button sends the user back to the login / signed-out screen.
+      navigate("/reset-password");
+    } finally {
+      setSessionBusy(false);
+      setConfirmTimeout(false);
+    }
+  }
+
+  async function handleLogout() {
+    if (sessionBusy) return;
+    setSessionBusy(true);
+    try {
+      // Auth enabled: session cleared, ProtectedShell redirects to /login.
+      // Auth disabled: provider shows the signed-out screen in place.
+      await logout();
+    } finally {
+      setSessionBusy(false);
+      setConfirmLogout(false);
+    }
   }
 
   return (
     <div className="app-shell">
-      <Sidebar isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <Sidebar
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onLogout={requestLogout}
+      />
 
       <div className="shell-main-wrapper">
         {/* Responsive Top Header */}
@@ -147,7 +184,7 @@ export default function AppShell() {
           {hasMobileBackHeader ? (
             <div className="mobile-detail-topbar-left">
               <Link to="/dashboard" className="mobile-detail-back">
-                <ArrowLeft size={16} strokeWidth={1.5} />
+                <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Kembali</span>
               </Link>
               <span className="mobile-detail-id">{mobileBackTitle}</span>
@@ -193,7 +230,7 @@ export default function AppShell() {
               aria-label="Cari pengajuan"
               onClick={() => setMobileSearchOpen((prev) => !prev)}
             >
-              <Search size={16} strokeWidth={1.5} />
+              <Search size={16} strokeWidth={1.5} aria-hidden="true" />
             </button>
             ) : null}
 
@@ -203,7 +240,7 @@ export default function AppShell() {
                 className="topbar-cta-btn"
                 onClick={() => navigate("/catat-surat")}
               >
-                <Plus size={16} strokeWidth={1.5} />
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span className="cta-label-desktop">Input Surat</span>
                 <span className="cta-label-tablet">Catat</span>
               </button>
@@ -221,7 +258,7 @@ export default function AppShell() {
                   setNotifError(null);
                 }}
               >
-                <Bell size={16} strokeWidth={1.5} />
+                <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
                 {unreadCount > 0 ? (
                   <span className="notif-badge">{unreadCount}</span>
                 ) : null}
@@ -241,7 +278,7 @@ export default function AppShell() {
                       onClick={() => setNotifOpen(false)}
                       aria-label="Tutup notifikasi"
                     >
-                      <X size={16} strokeWidth={1.5} />
+                      <X size={16} strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   </div>
                   {unreadCount > 0 ? (
@@ -253,7 +290,9 @@ export default function AppShell() {
                         try {
                           await markAllNotificationsRead();
                         } catch (err) {
-                          setNotifError(err?.message || "Gagal menandai semua dibaca.");
+                          setNotifError(
+                            `${staffError(err, "Gagal menandai semua dibaca.")} Daftar notifikasi tidak berubah. Coba lagi.`,
+                          );
                         }
                       }}
                     >
@@ -274,7 +313,7 @@ export default function AppShell() {
                           key={item.id}
                           className={`notif-item ${item.unread ? "is-unread" : "is-read"}`}
                         >
-                          <span className={`notif-dot is-${item.tone}`} />
+                          <span className={`notif-dot is-${item.tone}`} aria-hidden="true" />
                           <button
                             type="button"
                             className="notif-item-main"
@@ -282,7 +321,9 @@ export default function AppShell() {
                               setNotifOpen(false);
                               if (item.unread) {
                                 markNotificationRead(item.id).catch((err) => {
-                                  setNotifError(err?.message || "Gagal menandai dibaca.");
+                                  setNotifError(
+                                    `${staffError(err, "Gagal menandai dibaca.")} Status notifikasi tidak berubah. Coba lagi.`,
+                                  );
                                 });
                               }
                               navigate(
@@ -310,7 +351,9 @@ export default function AppShell() {
                                 try {
                                   await markNotificationRead(item.id);
                                 } catch (err) {
-                                  setNotifError(err?.message || "Gagal menandai dibaca.");
+                                  setNotifError(
+                                    `${staffError(err, "Gagal menandai dibaca.")} Status notifikasi tidak berubah. Coba lagi.`,
+                                  );
                                 } finally {
                                   setNotifBusyId(null);
                                 }
@@ -399,7 +442,7 @@ export default function AppShell() {
                       navigate("/profil");
                     }}
                   >
-                    <User size={16} strokeWidth={1.5} />
+                    <User size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Profil Staff &amp; Alih Tugas</span>
                   </button>
                   <button
@@ -410,23 +453,23 @@ export default function AppShell() {
                       navigate("/notifikasi");
                     }}
                   >
-                    <Bell size={16} strokeWidth={1.5} />
+                    <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Pusat Notifikasi ({unreadCount})</span>
                   </button>
                   <button
                     type="button"
                     className="popover-menu-btn"
-                    onClick={handleSimulateTimeout}
+                    onClick={requestSimulateTimeout}
                   >
-                    <Clock size={16} strokeWidth={1.5} />
+                    <Clock size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Simulasi Session Timeout / Reset</span>
                   </button>
                   <button
                     type="button"
                     className="popover-menu-btn is-danger"
-                    onClick={handleLogout}
+                    onClick={requestLogout}
                   >
-                    <LogOut size={16} strokeWidth={1.5} />
+                    <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>Logout</span>
                   </button>
                 </div>
@@ -447,7 +490,7 @@ export default function AppShell() {
               {drawerOpen ? (
                 <span className="topbar-tutup-text">Tutup</span>
               ) : (
-                <Menu size={16} strokeWidth={1.5} />
+                <Menu size={16} strokeWidth={1.5} aria-hidden="true" />
               )}
             </button>
           </div>
@@ -456,7 +499,7 @@ export default function AppShell() {
         {/* Expandable Mobile/Tablet Search Bar */}
         {isDashboardRoute && mobileSearchOpen ? (
           <div className="mobile-search-bar">
-            <Search size={16} strokeWidth={1.5} className="topbar-search-icon" />
+            <Search size={16} strokeWidth={1.5} className="topbar-search-icon" aria-hidden="true" />
             <input
               type="search"
               className="mobile-search-input"
@@ -492,6 +535,32 @@ export default function AppShell() {
       </div>
 
       <MobileBottomNav onOpenDrawer={() => setDrawerOpen(true)} />
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Keluar dari portal?"
+        impact={`Sesi ${user?.name || "staf"} akan diakhiri. Anda perlu masuk ulang untuk membuka portal.`}
+        confirmLabel="Logout"
+        tone="destructive"
+        busy={sessionBusy}
+        onCancel={() => {
+          if (!sessionBusy) setConfirmLogout(false);
+        }}
+        onConfirm={handleLogout}
+      />
+
+      <ConfirmDialog
+        open={confirmTimeout}
+        title="Akhiri sesi sekarang?"
+        impact="Sesi kerja akan diakhiri karena simulasi timeout. Anda perlu masuk ulang untuk membuka portal."
+        confirmLabel="Akhiri sesi"
+        tone="destructive"
+        busy={sessionBusy}
+        onCancel={() => {
+          if (!sessionBusy) setConfirmTimeout(false);
+        }}
+        onConfirm={handleSimulateTimeout}
+      />
     </div>
   );
 }

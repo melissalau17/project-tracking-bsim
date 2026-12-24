@@ -22,6 +22,12 @@ const EARLY_REJECTION_REASONS = [
   { value: "DOKUMEN_TIDAK_LENGKAP", label: "Dokumen tidak lengkap" },
 ];
 
+function staffError(err, fallback) {
+  const message = String(err?.message || err || "").trim();
+  if (!message || /\/api\/|https?:\/\//i.test(message)) return fallback;
+  return message;
+}
+
 const FIELD_IDS = {
   applicantName: "catat-applicant-name",
   applicantEmail: "catat-applicant-email",
@@ -113,7 +119,7 @@ export default function CatatSuratPage() {
       setUnitsError(
         err?.statusCode === 401 || err?.statusCode === 403
           ? "Gagal memuat unit. Masuk dengan akun staf Admin atau DBG."
-          : err?.message || "Gagal memuat daftar unit. Coba muat ulang.",
+          : staffError(err, "Gagal memuat daftar unit. Coba muat ulang."),
       );
     } finally {
       setUnitsLoading(false);
@@ -448,7 +454,9 @@ export default function CatatSuratPage() {
       });
       showToast(`Draft tersimpan di server (${String(id).slice(0, 8)}).`);
     } catch (err) {
-      setServerError(err?.message || "Gagal menyimpan draft ke server. Coba lagi.");
+      setServerError(
+        staffError(err, "Gagal menyimpan draft ke server. Coba lagi."),
+      );
     } finally {
       setBusy(false);
     }
@@ -500,7 +508,9 @@ export default function CatatSuratPage() {
       navigate(`/pengajuan/${submitted.registrationNo.replace(/\//g, "-")}`);
     } catch (err) {
       setConfirmKind(null);
-      setServerError(err?.message || "Gagal mengirim pengajuan ke Tim DBG. Coba lagi.");
+      setServerError(
+        staffError(err, "Gagal mengirim pengajuan ke Tim DBG. Coba lagi."),
+      );
     } finally {
       setBusy(false);
     }

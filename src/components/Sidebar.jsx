@@ -49,8 +49,8 @@ const DESKTOP_SECTIONS = [
   },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
-  const { user, logout } = useAuth();
+export default function Sidebar({ isOpen, onClose, onLogout }) {
+  const { user } = useAuth();
   const { ready, canOpen } = useAccess();
   const { notifications } = useHcd();
   const location = useLocation();
@@ -63,10 +63,7 @@ export default function Sidebar({ isOpen, onClose }) {
 
   function handleLogout() {
     onClose?.();
-    // When auth is enabled `logout()` clears the session and ProtectedShell
-    // redirects to /login. When auth is disabled the provider flips into its
-    // signed-out state, so we stay on /dashboard and render the signed-out screen.
-    logout();
+    onLogout?.();
   }
 
   return (
@@ -114,7 +111,7 @@ export default function Sidebar({ isOpen, onClose }) {
                             }`
                           }
                         >
-                          <Icon size={16} strokeWidth={1.5} className="sidebar-link-icon" />
+                          <Icon size={16} strokeWidth={1.5} className="sidebar-link-icon" aria-hidden="true" />
                           <span className="sidebar-link-text">
                             {item.label}
                           </span>
@@ -151,7 +148,7 @@ export default function Sidebar({ isOpen, onClose }) {
               className="sidebar-logout-btn"
               onClick={handleLogout}
             >
-              <LogOut size={16} strokeWidth={1.5} />
+              <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>Logout</span>
             </button>
           </div>
@@ -169,7 +166,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 aria-label="Tutup menu navigasi"
               >
                 <span>Tutup</span>
-                <X size={16} strokeWidth={1.5} />
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
 
@@ -206,7 +203,7 @@ export default function Sidebar({ isOpen, onClose }) {
                           }`
                         }
                       >
-                        <Icon size={16} strokeWidth={1.5} />
+                        <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
                         <span>{item.label}</span>
                       </NavLink>
                     );
@@ -223,7 +220,7 @@ export default function Sidebar({ isOpen, onClose }) {
                   `drawer-item-btn ${isActive ? "is-active" : ""}`
                 }
               >
-                <Bell size={16} strokeWidth={1.5} />
+                <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Pusat Notifikasi ({unreadNotifCount})</span>
               </NavLink>
 
@@ -235,7 +232,7 @@ export default function Sidebar({ isOpen, onClose }) {
                     `drawer-item-btn ${isActive ? "is-active" : ""}`
                   }
                 >
-                  <Clock size={16} strokeWidth={1.5} />
+                  <Clock size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>SLA &amp; Template Email</span>
                 </NavLink>
               ) : null}
@@ -248,7 +245,7 @@ export default function Sidebar({ isOpen, onClose }) {
                     `drawer-item-btn ${isActive ? "is-active" : ""}`
                   }
                 >
-                  <Mail size={16} strokeWidth={1.5} />
+                  <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>Log Pengiriman</span>
                 </NavLink>
               ) : null}
@@ -258,7 +255,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 className="drawer-logout-card"
                 onClick={handleLogout}
               >
-                <LogOut size={16} strokeWidth={1.5} />
+                <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
                 <span>Logout (Halaman Login)</span>
               </button>
             </div>
