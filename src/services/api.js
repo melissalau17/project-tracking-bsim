@@ -522,6 +522,10 @@ export const wbsStaffApi = {
 };
 
 export const reportsApi = {
+  getAnalytics: ({ unitId, stage, slaStatus, from } = {}) =>
+    apiRequest('/reports/analytics', {
+      query: { unitId, stage, slaStatus, from }
+    }),
   exportApplications: async ({ format = 'csv', unitId, stage, slaStatus, from }) => {
     const blob = await apiRequest('/reports/applications', {
       query: { format, unitId, stage, slaStatus, from },
