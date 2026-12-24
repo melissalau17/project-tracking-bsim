@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, LogOut, ShieldCheck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import { adminApi } from "../services/api";
@@ -11,12 +11,12 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Form from "../components/Form";
 import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import StatusPill from "../components/StatusPill";
 import {
   ErrorStateCard,
   LoadingStateCard,
 } from "../components/UiStateCards";
-import "../styles/ops-pages.css";
 import "../styles/profil.css";
 
 function staffError(err, fallback) {
@@ -266,21 +266,27 @@ export default function ProfilPage() {
 
   if (loading && !record && !user?.id) {
     return (
-      <div className="ops-page">
-        <h1 className="ops-title">Profil staf dan status kehadiran</h1>
+      <main className="profil-page">
+        <PageHeader
+          backTo="/dashboard"
+          title="Profil Staff & Alih Tugas"
+        />
         <LoadingStateCard
           title="Memuat profil staf"
           description="Identitas dan status kehadiran sedang diambil dari server."
           progress={42}
         />
-      </div>
+      </main>
     );
   }
 
   if (error && !user?.id) {
     return (
-      <div className="ops-page">
-        <h1 className="ops-title">Profil staf dan status kehadiran</h1>
+      <main className="profil-page">
+        <PageHeader
+          backTo="/dashboard"
+          title="Profil Staff & Alih Tugas"
+        />
         <ErrorStateCard
           title="Profil belum bisa dimuat"
           description={staffError(error, "Data staf belum bisa diambil.")}
@@ -288,41 +294,19 @@ export default function ProfilPage() {
           actionLabel="Coba lagi"
           onRetry={() => refresh()}
         />
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="ops-page">
-      <div className="ops-back-row">
-        <Link to="/dashboard" className="ops-back-pill">
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </Link>
-        <span className="ops-access-pill">Profil staf</span>
-      </div>
-
-      <div className="ops-header-row">
-        <div className="ops-title-block">
-          <h1 className="ops-title">Profil staf dan status kehadiran</h1>
-          <p className="ops-subtitle">
-            Petugas yang cuti tidak dapat menerima disposisi baru.
-          </p>
-          <p className="prof-required-legend">
-            Kolom bertanda * wajib diisi sebelum disimpan.
-          </p>
-          <p className="ops-access-pill ops-only-mobile">Profil staf</p>
-        </div>
-        <div className="ops-header-actions">
-          <Button
-            variant="destructive"
-            onClick={() => setConfirmLogout(true)}
-            disabled={saving}
-          >
-            <LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Logout
-          </Button>
-        </div>
-      </div>
+    <main className="profil-page">
+      <PageHeader
+        backTo="/dashboard"
+        title="Profil Staff & Alih Tugas"
+      />
+      <p className="prof-required-legend">
+        Kolom bertanda * wajib diisi sebelum disimpan.
+      </p>
 
       {error ? (
         <InlineAlert
@@ -351,20 +335,20 @@ export default function ProfilPage() {
 
           <div className="prof-meta-list">
             <div className="prof-meta-row">
-              <span>Unit kerja</span>
+              <span>Unit Kerja</span>
               <strong>{unitName}</strong>
             </div>
             <div className="prof-meta-row">
-              <span>Peran</span>
+              <span>Peran RBAC</span>
               <strong>{roleText}</strong>
             </div>
             <div className="prof-meta-row">
               <span>Status kehadiran</span>
-              <StatusBadge tone={savedOnLeave ? "warning" : "done"}>
+              <StatusPill tone={savedOnLeave ? "amber" : "teal"}>
                 {savedOnLeave
                   ? `Cuti sampai ${formatDate(baseline.leaveUntil)}`
                   : "Aktif"}
-              </StatusBadge>
+              </StatusPill>
             </div>
             <div className="prof-meta-row">
               <span>Autentikasi</span>
@@ -381,32 +365,40 @@ export default function ProfilPage() {
               className="prof-pwd-btn"
               onClick={requestPasswordChange}
             >
-              Ubah kata sandi
+              Ubah Password
+            </Button>
+            <Button
+              variant="destructive"
+              className="prof-logout-btn"
+              onClick={() => setConfirmLogout(true)}
+              disabled={saving}
+            >
+              <LogOut size={16} strokeWidth={1.5} aria-hidden="true" /> Logout
             </Button>
           </div>
         </section>
 
         <section className="prof-card" aria-label="Status kehadiran dan delegasi tugas">
-          <h2 className="rep-panel-title">Status kehadiran dan delegasi tugas</h2>
+          <h2 className="prof-card-title">Status Kehadiran & Delegasi Tugas (Cuti)</h2>
 
           <div className={`prof-status-banner ${onLeave ? "is-leave" : ""}`}>
             <div>
-              <div className="ops-strong">
+              <div className="prof-banner-title">
                 {onLeave
-                  ? `Mode cuti sampai ${formatDate(form.leaveUntil) || "tanggal belum diisi"}`
-                  : "Aktif menerima penugasan"}
+                  ? `Mode cuti sampai ${form.leaveUntil ? formatDate(form.leaveUntil) : "tanggal belum diisi"}`
+                  : "Status Saat Ini: Aktif Bekerja"}
               </div>
-              <div className="ops-subline">
+              <div className="prof-banner-sub">
                 {onLeave
                   ? form.delegateUserId
                     ? `Tugas dialihkan ke ${delegateName}`
                     : "Belum ada petugas pengganti yang dipilih"
-                  : "Siap menerima disposisi dan review berkas harian"}
+                  : "Siap menerima disposisi & review berkas harian"}
               </div>
             </div>
-            <StatusBadge tone={onLeave ? "warning" : "done"}>
+            <StatusPill tone={onLeave ? "amber" : "teal"}>
               {onLeave ? "Alih tugas" : "Aktif"}
-            </StatusBadge>
+            </StatusPill>
           </div>
 
           <Form
@@ -418,7 +410,7 @@ export default function ProfilPage() {
           >
             <FormField
               id="prof-status"
-              label="Status"
+              label="Status Kehadiran"
               required
               helper="Cuti melewati petugas ini saat pemilihan PIC tahap 3 sampai 4."
               error={fieldErrors["prof-status"]}
@@ -434,52 +426,52 @@ export default function ProfilPage() {
               </select>
             </FormField>
 
-            {onLeave ? (
-              <div className="prof-date-grid">
-                <FormField
-                  id="prof-leave-until"
-                  label="Cuti sampai"
-                  required
-                  helper="Tanggal terakhir petugas tidak menerima disposisi baru."
-                  error={fieldErrors["prof-leave-until"]}
+            <div className="prof-date-grid">
+              <FormField
+                id="prof-leave-until"
+                label="Tanggal Selesai Cuti"
+                required={onLeave}
+                optional={!onLeave}
+                helper="Tanggal terakhir petugas tidak menerima disposisi baru. Wajib diisi jika status Cuti dipilih."
+                error={fieldErrors["prof-leave-until"]}
+              >
+                <input
+                  type="date"
+                  className="ui-input"
+                  value={form.leaveUntil || ""}
+                  onChange={(e) => updateField("leaveUntil", e.target.value)}
+                  disabled={saving}
+                />
+              </FormField>
+              <FormField
+                id="prof-delegate"
+                label="Delegasikan Tugas Otomatis saat Cuti ke"
+                optional
+                helper="Kosongkan jika tugas tidak dialihkan ke petugas lain."
+              >
+                <select
+                  className="ui-select"
+                  value={form.delegateUserId}
+                  onChange={(e) => updateField("delegateUserId", e.target.value)}
+                  disabled={saving}
                 >
-                  <input
-                    type="date"
-                    className="ui-input"
-                    value={form.leaveUntil || ""}
-                    onChange={(e) => updateField("leaveUntil", e.target.value)}
-                    disabled={saving}
-                  />
-                </FormField>
-                <FormField
-                  id="prof-delegate"
-                  label="Delegasi tugas ke"
-                  optional
-                  helper="Kosongkan jika tugas tidak dialihkan ke petugas lain."
-                >
-                  <select
-                    className="ui-select"
-                    value={form.delegateUserId}
-                    onChange={(e) => updateField("delegateUserId", e.target.value)}
-                    disabled={saving}
-                  >
-                    <option value="">Tanpa delegasi</option>
-                    {delegates.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.fullName},{" "}
-                        {(row.roleCodes || [])
-                          .map((c) => ROLE_LABELS[c] || c)
-                          .join(", ")}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-              </div>
-            ) : null}
+                  <option value="">Tanpa delegasi</option>
+                  {delegates.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.fullName},{" "}
+                      {(row.roleCodes || [])
+                        .map((c) => ROLE_LABELS[c] || c)
+                        .join(", ")}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            </div>
 
             <div className="prof-info-box">
-              Perubahan status tercatat di audit log. Petugas yang cuti dilewati
-              saat pemilihan PIC pada tahap 3 sampai 4.
+              Selama mode cuti aktif, seluruh disposisi baru dan pengingat SLA
+              Overdue dialihkan otomatis ke staf pengganti dan tercatat di Audit
+              Log.
               {hasAnyRole(user, ["SUPER_ADMIN", "ADMIN_BSIM"])
                 ? " Sebagai admin, Anda juga dapat mengubah status staf lain dari halaman pengguna."
                 : ""}
@@ -503,14 +495,14 @@ export default function ProfilPage() {
                 pendingLabel="Menyimpan status"
                 disabled={loggingOut}
               >
-                Simpan status kehadiran
+                Simpan Perubahan Profil & Cuti
               </Button>
               <Button
                 variant="secondary"
                 onClick={requestReset}
                 disabled={saving || loggingOut}
               >
-                Reset
+                Batal
               </Button>
             </div>
           </Form>
@@ -574,6 +566,6 @@ export default function ProfilPage() {
           {toast}
         </div>
       ) : null}
-    </div>
+    </main>
   );
 }
