@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import { ROLE_LABELS } from "../lib/hcd";
@@ -17,7 +16,9 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Button from "../components/Button";
 import InlineAlert from "../components/InlineAlert";
 import Modal from "../components/Modal";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import KpiCard from "../components/KpiCard";
+import StatusPill from "../components/StatusPill";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -59,12 +60,6 @@ function unitLabel(unit, roleCodes = []) {
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
-}
-
-function statusTone(status) {
-  if (status === "Cuti") return "warning";
-  if (status === "Nonaktif") return "overdue";
-  return "done";
 }
 
 function mapStaffUser(user, unitsById) {
@@ -110,6 +105,28 @@ function permissionSummary(grant) {
   return flags.join(", ") || "Tidak ada izin";
 }
 
+function grantCellLabel(grant) {
+  if (!grant) return "—";
+  if (grant.canViewUnmaskedBank) return "Penuh";
+  if (grant.canApprove || grant.canCreate || grant.canUpdate) return "Ya";
+  if (grant.canView) return "Lihat";
+  if (grant.canExport) return "Ekspor";
+  return "—";
+}
+
+function resourceLabel(code) {
+  return String(code || "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function pillTone(status) {
+  if (status === "Cuti") return "amber";
+  if (status === "Nonaktif") return "red";
+  return "teal";
+}
+
 export default function UserManagementPage() {
   const { user: activeUser } = useAuth();
   const {
@@ -127,6 +144,7 @@ export default function UserManagementPage() {
   const [apiRoles, setApiRoles] = useState([]);
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [rolePerms, setRolePerms] = useState([]);
+  const [rolePermsById, setRolePermsById] = useState({});
   const [loadError, setLoadError] = useState("");
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [userSearch, setUserSearch] = useState("");
@@ -149,6 +167,7 @@ export default function UserManagementPage() {
       setUnits([]);
       setApiRoles([]);
       setRolePerms([]);
+      setRolePermsById({});
       setLoadError(
         "Masuk dengan akun Super Admin agar daftar user, peran, dan unit dimuat dari server.",
       );
@@ -173,11 +192,24 @@ export default function UserManagementPage() {
           mapStaffUser(user, unitMap),
         ),
       );
+      const permEntries = await Promise.all(
+        nextRoles.map(async (role) => {
+          try {
+            const perms = await adminApi.getRolePermissions(role.id);
+            return [role.id, Array.isArray(perms) ? perms : []];
+          } catch {
+            return [role.id, []];
+          }
+        }),
+      );
+      const nextPermsById = Object.fromEntries(permEntries);
+      setRolePermsById(nextPermsById);
       const firstRoleId = selectedRoleId || nextRoles[0]?.id || "";
       if (firstRoleId) {
         setSelectedRoleId(firstRoleId);
-        const perms = await adminApi.getRolePermissions(firstRoleId);
-        setRolePerms(Array.isArray(perms) ? perms : []);
+        setRolePerms(nextPermsById[firstRoleId] || []);
+      } else {
+        setRolePerms([]);
       }
     } catch (err) {
       setLoadError(staffError(err, "Gagal memuat data user dari server."));
@@ -518,14 +550,33 @@ export default function UserManagementPage() {
   async function handleRoleSwitch(nextRoleId) {
     setSelectedRoleId(nextRoleId);
     if (!nextRoleId || !getAccessToken()) return;
+    if (rolePermsById[nextRoleId]) {
+      setRolePerms(rolePermsById[nextRoleId]);
+      return;
+    }
     try {
       const perms = await adminApi.getRolePermissions(nextRoleId);
-      setRolePerms(Array.isArray(perms) ? perms : []);
+      const nextPerms = Array.isArray(perms) ? perms : [];
+      setRolePerms(nextPerms);
+      setRolePermsById((prev) => ({ ...prev, [nextRoleId]: nextPerms }));
     } catch (err) {
       setRolePerms([]);
       setActionError(staffError(err, "Gagal memuat izin peran."));
     }
   }
+
+  const matrixResources = useMemo(() => {
+    const codes = [];
+    const seen = new Set();
+    apiRoles.forEach((role) => {
+      (rolePermsById[role.id] || []).forEach((grant) => {
+        if (!grant?.resourceCode || seen.has(grant.resourceCode)) return;
+        seen.add(grant.resourceCode);
+        codes.push(grant.resourceCode);
+      });
+    });
+    return codes;
+  }, [apiRoles, rolePermsById]);
 
   async function handleSaveRbac() {
     setActionError(null);
@@ -747,29 +798,18 @@ export default function UserManagementPage() {
 
   return (
     <main className="users-page">
-      <div className="users-top-back only-tablet-desktop-block">
-        <Link to="/dashboard" className="users-back-pill">
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>Kembali ke dashboard</span>
-        </Link>
-        <span className="users-access">Admin BSIM dan Super Admin</span>
-      </div>
-
-      <header className="users-header">
-        <div className="users-title-block">
-          <h1 className="users-title">Manajemen user</h1>
-          <p className="users-subtitle">
-            Akun staf disimpan di server. DBG, Asmen, dan PIC memilih unit kerja
-            saat akun dibuat.
-          </p>
-          <p className="users-access only-mobile-block">Admin BSIM dan Super Admin</p>
-        </div>
-
-        <Button variant="primary" onClick={openCreateModal}>
-          <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>Tambah user</span>
-        </Button>
-      </header>
+      <PageHeader
+        backTo="/dashboard"
+        title="Manajemen User, RBAC & Setup SLA Awal"
+        subtitle="Akun staf disimpan di server. DBG, Asmen, dan PIC memilih unit kerja saat akun dibuat."
+        accessLabel="Admin BSIM dan Super Admin"
+        actions={
+          <Button variant="primary" onClick={openCreateModal}>
+            <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Tambah User Baru</span>
+          </Button>
+        }
+      />
 
       {actionError ? (
         <InlineAlert
@@ -798,61 +838,29 @@ export default function UserManagementPage() {
         />
       ) : null}
 
-      <section className="users-mob-intro only-mobile-block">
-        <div className="users-mob-intro-title">
-          {totalAccounts} akun, {activeCount} aktif, {leaveCount} cuti
-        </div>
-        <p className="users-mob-intro-desc">
-          Unit diatur saat akun dibuat. DBG, Asmen, dan PIC wajib punya unit
-          CAG atau CRG. Nomor rekening penuh hanya untuk Tim DBG pada tahap 10.
-        </p>
-      </section>
-
-      <section
-        className="users-kpi-desktop only-desktop-grid"
-        aria-label="Ringkasan akun dan batas PIC"
-      >
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Akun terdaftar</div>
-          <div className="users-kpi-val is-teal">{totalAccounts}</div>
-          <div className="users-kpi-foot">Daftar akun dari server</div>
-        </article>
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Status kehadiran</div>
-          <div className={`users-kpi-val ${leaveCount > 0 ? "is-amber" : ""}`}>
-            {activeCount} aktif, {leaveCount} cuti
-          </div>
-          <div className="users-kpi-foot">Status cuti disimpan di server</div>
-        </article>
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Batas PIC</div>
-          <div className="users-kpi-val">{picMax} berkas per PIC</div>
-          <div className="users-kpi-foot">
-            Peringatan muncul saat beban {picWarn} berkas atau lebih
-          </div>
-        </article>
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Akses rekening penuh</div>
-          <div className="users-kpi-val">Hanya Tim DBG, tahap 10</div>
-          <div className="users-kpi-foot">
-            Peran lain melihat rekening tersamar
-          </div>
-        </article>
-      </section>
-
-      <section className="users-kpi-tablet only-tablet-grid">
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Akun aktif dan cuti</div>
-          <div className="users-kpi-val">
-            {activeCount} aktif, {leaveCount} cuti, total {totalAccounts}
-          </div>
-        </article>
-        <article className="users-kpi-card">
-          <div className="users-kpi-label">Batas PIC dan akses rekening</div>
-          <div className="users-kpi-val">
-            Maks {picMax} berkas, rekening Tim DBG tahap 10
-          </div>
-        </article>
+      <section className="users-kpi-grid" aria-label="Ringkasan akun dan batas PIC">
+        <KpiCard
+          variant="highlight"
+          eyebrow="Akun Terdaftar"
+          value={`${totalAccounts} Akun Staf`}
+          caption="Admin, DBG, Manager, Asmen, PIC"
+        />
+        <KpiCard
+          className={leaveCount > 0 ? "users-kpi-leave" : ""}
+          eyebrow="Status Kehadiran"
+          value={`${activeCount} Aktif / ${leaveCount} Cuti`}
+          caption="Status cuti disimpan di server"
+        />
+        <KpiCard
+          eyebrow="Max Workload PIC"
+          value={`${picMax} Berkas / PIC`}
+          caption={`Peringatan muncul saat beban >= ${picWarn} berkas`}
+        />
+        <KpiCard
+          eyebrow="Akses Rekening Penuh"
+          value="Hanya Tim DBG (T10)"
+          caption="Peran lain melihat format tersamar"
+        />
       </section>
 
       <div className="users-main-grid">
@@ -861,9 +869,9 @@ export default function UserManagementPage() {
           aria-label="Daftar akun pengguna portal"
         >
           <div className="users-list-head">
-            <h2 className="users-card-title">Daftar akun pengguna</h2>
+            <h2 className="users-card-title">Daftar Akun Pengguna Portal</h2>
             <span className="users-list-count">
-              {filteredUsers.length} dari {totalAccounts} akun
+              {filteredUsers.length} dari {totalAccounts} akun ditampilkan
             </span>
           </div>
 
@@ -879,7 +887,7 @@ export default function UserManagementPage() {
               className="users-search-input"
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              placeholder="Cari nama, email, peran, atau unit"
+              placeholder="Cari nama staf, email @bsimaslahat.or.id, atau peran..."
               aria-label="Cari akun pengguna"
             />
           </div>
@@ -940,25 +948,24 @@ export default function UserManagementPage() {
                   </div>
                 </div>
 
-                <StatusBadge
-                  tone={statusTone(user.status)}
-                  className="only-tablet-desktop-inline"
-                >
-                  {user.status}
-                </StatusBadge>
+                <StatusPill tone={pillTone(user.status)} className="user-row-status">
+                  {user.tone === "leave" && user.statusNote
+                    ? user.statusNote
+                    : user.status}
+                </StatusPill>
               </button>
             ))}
           </div>
         </section>
 
         <section
-          className="users-rbac-card only-desktop-flex"
-          aria-label="Penugasan peran dan unit"
+          className="users-rbac-card"
+          aria-label="Matriks hak akses role"
         >
           <div className="users-rbac-head">
-            <h2 className="users-card-title">Penugasan peran dan unit</h2>
+            <h2 className="users-card-title">Matriks Hak Akses Role (RBAC)</h2>
             <span className="users-audit-pill">
-              Data peran dan unit dari server
+              Perubahan tercatat di Log Aktivitas
             </span>
           </div>
 
@@ -966,30 +973,44 @@ export default function UserManagementPage() {
             <table className="users-rbac-table">
               <thead>
                 <tr>
-                  <th>Staf</th>
-                  <th>Peran</th>
-                  <th>Unit</th>
-                  <th>Status</th>
+                  <th>Aksi / Modul Portal HCD</th>
+                  {apiRoles.map((role) => (
+                    <th key={role.id}>{roleLabel(role.code)}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td className="rbac-module-cell">
-                      <span title={user.name}>{user.name}</span>
-                      <div className="users-rbac-email" title={user.email}>
-                        {user.email}
-                      </div>
-                    </td>
-                    <td>{user.role}</td>
-                    <td>{user.unitLabel}</td>
-                    <td>
-                      <StatusBadge tone={statusTone(user.status)}>
-                        {user.status}
-                      </StatusBadge>
+                {matrixResources.length === 0 ? (
+                  <tr>
+                    <td colSpan={Math.max(apiRoles.length + 1, 1)}>
+                      Belum ada baris izin tersimpan dari server.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  matrixResources.map((resourceCode) => (
+                    <tr key={resourceCode}>
+                      <td className="rbac-module-cell">{resourceLabel(resourceCode)}</td>
+                      {apiRoles.map((role) => {
+                        const grant = (rolePermsById[role.id] || []).find(
+                          (row) => row.resourceCode === resourceCode,
+                        );
+                        const label = grantCellLabel(grant);
+                        return (
+                          <td
+                            key={role.id}
+                            className={
+                              label === "Ya" || label === "Penuh"
+                                ? "users-rbac-yes"
+                                : "users-rbac-muted"
+                            }
+                          >
+                            {label}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1014,7 +1035,7 @@ export default function UserManagementPage() {
                 <ul className="users-perm-list">
                   {rolePerms.map((grant) => (
                     <li key={grant.resourceCode}>
-                      {grant.resourceCode}: {permissionSummary(grant)}
+                      {resourceLabel(grant.resourceCode)}: {permissionSummary(grant)}
                     </li>
                   ))}
                 </ul>
@@ -1025,11 +1046,12 @@ export default function UserManagementPage() {
           <div className="users-rbac-footer">
             <div>
               <div className="users-rbac-foot-title">
-                Konfigurasi SLA per tahap dan batas PIC
+                Konfigurasi SLA Per Tahap (sla_configs) & Batas PIC
               </div>
               <p className="users-rbac-foot-desc">
                 Target tahap 1 sampai 10 diatur di konfigurasi SLA. Batas beban
-                {` ${picMax} `}berkas per PIC.
+                {` ${picMax} `}berkas per PIC. Rekening penuh hanya Tim DBG pada
+                tahap 10.
               </p>
             </div>
             <Button
@@ -1051,7 +1073,9 @@ export default function UserManagementPage() {
         <div className="users-sla-card">
           <div className="users-sla-head">
             <div>
-              <h2 className="users-card-title">Target SLA 10 tahap</h2>
+              <h2 className="users-card-title">
+                Konfigurasi Target SLA 10 Tahap (sla_configs)
+              </h2>
               <p className="users-sla-sub">
                 Rentang 1 sampai 365 hari kerja. Nilai awal 1 hari.
               </p>
@@ -1066,9 +1090,9 @@ export default function UserManagementPage() {
               (half, colIdx) => (
                 <div key={colIdx} className="sla-config-table">
                   <div className="sla-config-hdr">
-                    <span>{colIdx === 0 ? "Tahap 1 sampai 5" : "Tahap 6 sampai 10"}</span>
+                    <span>{colIdx === 0 ? "Tahap (1-5)" : "Tahap (6-10)"}</span>
                     <span>Target</span>
-                    <span>Peringatan</span>
+                    <span>Warn</span>
                   </div>
                   {half.map((cfg) => (
                     <div key={cfg.stage} className="sla-config-row">
@@ -1128,7 +1152,7 @@ export default function UserManagementPage() {
 
         <div className="users-sla-card">
           <div className="users-sla-head">
-            <h2 className="users-card-title">Kalender libur</h2>
+            <h2 className="users-card-title">Kalender Libur (holiday_calendars)</h2>
             <Button
               variant="secondary"
               onClick={() => {
@@ -1137,7 +1161,7 @@ export default function UserManagementPage() {
                 setHolidayModalOpen(true);
               }}
             >
-              Tambah
+              + Tambah
             </Button>
           </div>
           <div className="holidays-list">
@@ -1173,7 +1197,7 @@ export default function UserManagementPage() {
             )}
           </div>
           <div className="holiday-note">
-            Sabtu, Minggu, dan tanggal terdaftar dilewati saat menghitung SLA.
+            Sabtu, Minggu, dan tanggal terdaftar dilewati otomatis oleh cron job SLA. DB UTC dikonversi ke WIB (+07:00) di API.
           </div>
         </div>
       </section>
@@ -1231,25 +1255,6 @@ export default function UserManagementPage() {
           </Form>
         </Modal>
       ) : null}
-
-      <section className="users-tablet-rbac">
-        <h2 className="users-card-title">Penugasan peran dan unit</h2>
-        {users.map((user) => (
-          <div key={user.id} className="tablet-rbac-row">
-            <span>
-              {user.name}, {user.role}
-            </span>
-            <span>{user.unitLabel}</span>
-          </div>
-        ))}
-      </section>
-
-      <footer className="dash-footer only-desktop-flex">
-        <div>Portal penyaluran HCD, BSI Maslahat, data akun dari server</div>
-        <Link to="/portal-publik" className="dash-footer-link">
-          Buka lacak status pemohon
-        </Link>
-      </footer>
 
       {showCreateModal ? (
         <Modal
