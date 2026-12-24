@@ -14,8 +14,13 @@ import ConfirmDialog from "./ConfirmDialog";
 import Form from "./Form";
 import FormField from "./FormField";
 import InlineAlert from "./InlineAlert";
-import StatusBadge from "./StatusBadge";
-import { EmptyStateCard, LoadingStateCard } from "./UiStateCards";
+import StatusPill from "./StatusPill";
+import DenseDataTable, { TableCell } from "./DenseDataTable";
+import {
+  EmptyStateCard,
+  ErrorStateCard,
+  LoadingStateCard,
+} from "./UiStateCards";
 
 const EMPTY_TEMPLATE = { subject: "", body: "", isActive: true };
 
@@ -253,15 +258,13 @@ export default function NotificationTemplatePanel({
           progress={42}
         />
       ) : listError ? (
-        <InlineAlert
-          tone="error"
+        <ErrorStateCard
           title="Daftar template gagal dimuat"
+          description={listError}
           recovery="Periksa koneksi, lalu muat ulang daftar template."
           actionLabel="Coba lagi"
-          onAction={loadList}
-        >
-          {listError}
-        </InlineAlert>
+          onRetry={loadList}
+        />
       ) : rows.length === 0 ? (
         <EmptyStateCard
           title="Belum ada template notifikasi"
@@ -279,13 +282,14 @@ export default function NotificationTemplatePanel({
                 }`}
               >
                 <h3 className="sla-stage-name">{eventLabel(row.eventCode)}</h3>
-                <p className="sla-td-muted">{row.eventCode}</p>
+                <p className="sla-td-muted ui-tabular">{row.eventCode}</p>
                 <p className="sla-td-muted">
-                  Email, Microsoft Teams. Diperbarui {formatDateTime(row.updatedAt)}.
+                  Email, Microsoft Teams. Diperbarui{" "}
+                  <span className="ui-tabular">{formatDateTime(row.updatedAt)}</span>.
                 </p>
-                <StatusBadge tone={row.isActive ? "done" : "neutral"}>
+                <StatusPill tone={row.isActive ? "done" : "neutral"}>
                   {row.isActive ? "Aktif" : "Nonaktif"}
-                </StatusBadge>
+                </StatusPill>
                 <div className="sla-row-actions">
                   <Button
                     variant="secondary"
@@ -307,59 +311,73 @@ export default function NotificationTemplatePanel({
           </div>
 
           <div className="sla-template-table-wrap only-tablet-desktop-block">
-            <table className="sla-table">
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Kanal</th>
-                  <th>Status</th>
-                  <th>Diperbarui</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.eventCode}
-                    className={row.eventCode === eventCode ? "is-selected" : ""}
-                  >
-                    <td>
-                      <div className="sla-td-bold">
-                        {eventLabel(row.eventCode)}
-                      </div>
-                      <div className="sla-td-muted">{row.eventCode}</div>
-                    </td>
-                    <td className="sla-td-muted">Email, Microsoft Teams</td>
-                    <td>
-                      <StatusBadge tone={row.isActive ? "done" : "neutral"}>
-                        {row.isActive ? "Aktif" : "Nonaktif"}
-                      </StatusBadge>
-                    </td>
-                    <td className="sla-td-muted">
+            <DenseDataTable
+              columns={[
+                {
+                  key: "event",
+                  header: "Event",
+                  render: (row) => (
+                    <TableCell
+                      primary={eventLabel(row.eventCode)}
+                      caption={
+                        <span className="ui-tabular">{row.eventCode}</span>
+                      }
+                    />
+                  ),
+                },
+                {
+                  key: "kanal",
+                  header: "Kanal",
+                  render: () => (
+                    <TableCell primary="Email, Microsoft Teams" />
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  render: (row) => (
+                    <StatusPill tone={row.isActive ? "done" : "neutral"}>
+                      {row.isActive ? "Aktif" : "Nonaktif"}
+                    </StatusPill>
+                  ),
+                },
+                {
+                  key: "updated",
+                  header: "Diperbarui",
+                  render: (row) => (
+                    <span className="ui-tabular sla-td-muted">
                       {formatDateTime(row.updatedAt)}
-                    </td>
-                    <td>
-                      <div className="sla-row-actions">
-                        <Button
-                          variant="secondary"
-                          onClick={() => requestEventChange(row.eventCode)}
-                        >
-                          Ubah
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          disabled={testSending}
-                          onClick={() => requestTestSend(row.eventCode)}
-                        >
-                          <Send size={16} strokeWidth={1.5} aria-hidden="true" />
-                          Uji kirim
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                  ),
+                },
+                {
+                  key: "aksi",
+                  header: "Aksi",
+                  render: (row) => (
+                    <div className="sla-row-actions">
+                      <Button
+                        variant="secondary"
+                        onClick={() => requestEventChange(row.eventCode)}
+                      >
+                        Ubah
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={testSending}
+                        onClick={() => requestTestSend(row.eventCode)}
+                      >
+                        <Send size={16} strokeWidth={1.5} aria-hidden="true" />
+                        Uji kirim
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+              rows={rows}
+              getRowId={(row) => row.eventCode}
+              selectedId={eventCode}
+              summary={`Menampilkan ${rows.length} template notifikasi`}
+            />
           </div>
         </>
       )}
@@ -511,9 +529,17 @@ export default function NotificationTemplatePanel({
           </FormField>
           <p className="sla-subtitle">
             {templateMeta.audience ? `Audiens ${templateMeta.audience}. ` : ""}
-            {templateMeta.updatedAt
-              ? `Diperbarui ${formatDateTime(templateMeta.updatedAt)}.`
-              : ""}
+            {templateMeta.updatedAt ? (
+              <>
+                Diperbarui{" "}
+                <span className="ui-tabular">
+                  {formatDateTime(templateMeta.updatedAt)}
+                </span>
+                .
+              </>
+            ) : (
+              ""
+            )}
           </p>
 
           <div className="sla-preview-grid">
@@ -558,7 +584,7 @@ export default function NotificationTemplatePanel({
             </InlineAlert>
           ) : null}
 
-          <div className="modal-actions">
+          <div className="sla-card-footer">
             <Button
               variant="secondary"
               disabled={templateSaving || templateLoading}

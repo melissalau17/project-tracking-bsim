@@ -7,6 +7,22 @@
   gap: 16px;
 }
 
+.sla-kpi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.sla-page .ui-input,
+.sla-page .ui-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sla-table-footer,
+.sla-stage-save {
+  padding: 16px 20px 20px;
+}
+
 .sla-page .only-mobile-inline {
   display: inline;
 }
@@ -466,6 +482,10 @@
   .sla-preview-grid {
     grid-template-columns: 1fr 1fr;
   }
+
+  .sla-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1024px) {
@@ -493,6 +513,10 @@
   .sla-bottom-grid {
     grid-template-columns: 1.35fr 1fr;
     align-items: start;
+  }
+
+  .sla-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

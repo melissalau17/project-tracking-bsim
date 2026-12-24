@@ -9,6 +9,8 @@ import Form, { FormErrorSummary } from "../components/Form";
 import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
 import PageHeader from "../components/PageHeader";
+import KpiCard from "../components/KpiCard";
+import StatusPill from "../components/StatusPill";
 import Modal from "../components/Modal";
 import NotificationTemplatePanel from "../components/NotificationTemplatePanel";
 import {
@@ -552,19 +554,31 @@ export default function SlaEmailPage() {
         title="SLA dan Template Email"
         subtitle={`Batas SLA memakai hari kerja dan melewati hari libur. Total target saat ini ${totalTarget} hari kerja untuk 10 tahap. Kolom bertanda * wajib diisi sebelum disimpan.`}
         accessLabel="Super Admin"
-        actions={
-          <Button
-            variant="primary"
-            className="sla-save-btn"
-            onClick={requestSaveSla}
-            disabled={!canManageSla || rows.length === 0}
-            loading={savingSla}
-            pendingLabel="Menyimpan SLA"
-          >
-            Simpan SLA
-          </Button>
-        }
       />
+
+      <section className="sla-kpi-grid" aria-label="Ringkasan konfigurasi SLA">
+        <KpiCard
+          variant="highlight"
+          eyebrow="Total Target SLA"
+          value={`${totalTarget} hari kerja`}
+          caption="Jumlah target 10 tahap"
+        />
+        <KpiCard
+          eyebrow="Hari Libur"
+          value={`${holidays.length} tanggal`}
+          caption="Dikecualikan dari hitungan SLA"
+        />
+        <KpiCard
+          eyebrow="Batas PIC"
+          value={`${settingsForm.picMaxActiveAssignments} surat`}
+          caption="Maksimum surat aktif per PIC"
+        />
+        <KpiCard
+          eyebrow="Sesi Staf"
+          value={`${settingsForm.staffSessionHours} jam`}
+          caption="Batas sesi sebelum timeout"
+        />
+      </section>
 
       {actionError ? (
         <InlineAlert
@@ -628,7 +642,7 @@ export default function SlaEmailPage() {
                   <h2 className="sla-stage-name">
                     Tahap {row.stageOrder}, {row.stageName}
                   </h2>
-                  <p className="sla-td-muted">{row.stageCode}</p>
+                  <p className="sla-td-muted ui-tabular">{row.stageCode}</p>
                   <div className="sla-stage-fields">{renderStageFields(row)}</div>
                   <p className="sla-td-muted">
                     Eskalasi {row.escalateToRole || "tidak diatur"}. Langkah
@@ -636,6 +650,18 @@ export default function SlaEmailPage() {
                   </p>
                 </article>
               ))}
+              <div className="sla-card-footer sla-stage-save">
+                <Button
+                  variant="primary"
+                  className="sla-save-btn"
+                  onClick={requestSaveSla}
+                  disabled={!canManageSla || rows.length === 0}
+                  loading={savingSla}
+                  pendingLabel="Menyimpan SLA"
+                >
+                  Simpan SLA
+                </Button>
+              </div>
             </section>
           ) : (
             <section className="sla-table-card" aria-label="Tabel aturan SLA">
@@ -661,7 +687,7 @@ export default function SlaEmailPage() {
                       <tr key={row.stageCode}>
                         <td className="sla-td-bold">
                           Tahap {row.stageOrder}, {row.stageName}
-                          <div className="sla-td-muted">{row.stageCode}</div>
+                          <div className="sla-td-muted ui-tabular">{row.stageCode}</div>
                         </td>
                         <td>
                           <FormField
@@ -711,16 +737,32 @@ export default function SlaEmailPage() {
                             />
                           </FormField>
                         </td>
-                        <td className="sla-td-muted">
-                          {row.escalateToRole || "Tidak diatur"}
+                        <td>
+                          <StatusPill tone={row.escalateToRole ? "mint" : "neutral"}>
+                            {row.escalateToRole || "Tidak diatur"}
+                          </StatusPill>
                         </td>
-                        <td className="sla-td-muted">
-                          {row.publicStepName || "Tidak diatur"}
+                        <td>
+                          <StatusPill tone="neutral">
+                            {row.publicStepName || "Tidak diatur"}
+                          </StatusPill>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="sla-card-footer sla-table-footer">
+                <Button
+                  variant="primary"
+                  className="sla-save-btn"
+                  onClick={requestSaveSla}
+                  disabled={!canManageSla || rows.length === 0}
+                  loading={savingSla}
+                  pendingLabel="Menyimpan SLA"
+                >
+                  Simpan SLA
+                </Button>
               </div>
             </section>
           )}
@@ -757,7 +799,8 @@ export default function SlaEmailPage() {
               {holidays.map((holiday) => (
                 <div key={holiday.holidayDate} className="sla-history-row">
                   <span className="sla-history-text">
-                    {formatDate(holiday.holidayDate)}, {holiday.label}
+                    <span className="ui-tabular">{formatDate(holiday.holidayDate)}</span>
+                    {`, ${holiday.label}`}
                   </span>
                   <Button
                     variant="destructive"
@@ -990,7 +1033,7 @@ export default function SlaEmailPage() {
             ) : null}
             <div className="modal-actions">
               <Button variant="secondary" onClick={requestHolidayClose}>
-                Batal
+                Batal (Esc)
               </Button>
               <Button
                 type="submit"
