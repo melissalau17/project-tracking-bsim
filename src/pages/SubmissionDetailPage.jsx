@@ -105,10 +105,11 @@ function daysBetween(startValue, endValue = new Date()) {
   return Math.max(0, Math.round(diff / 86400000));
 }
 
-function timelineStateFor(order, stage, isRejected) {
+function timelineStateFor(order, stage, isRejected, slaStatus) {
   if (order < stage) return "done";
   if (order > stage) return "upcoming";
-  return isRejected ? "alert" : "active";
+  if (isRejected || slaStatus === "overdue") return "alert";
+  return "active";
 }
 
 function staffError(err, fallback) {
@@ -366,16 +367,22 @@ export default function SubmissionDetailPage() {
   const timeline = useMemo(() => {
     if (!item) return [];
     return STAGES.map((stage) => {
-      const state = timelineStateFor(stage.order, item.stage, item.isRejected);
+      const state = timelineStateFor(
+        stage.order,
+        item.stage,
+        item.isRejected,
+        item.slaStatus,
+      );
       let meta = "Menunggu giliran";
       if (state === "done") meta = "Selesai";
-      if (state === "active") {
+      if (state === "active" || state === "alert") {
         const parts = [];
         if (item.stageEnteredAt)
           parts.push(`Masuk ${formatDate(item.stageEnteredAt)}`);
+        if (item.picName) parts.push(item.picName);
         if (item.stageDueDate)
           parts.push(`jatuh tempo ${formatDate(item.stageDueDate)}`);
-        meta = parts.join(" • ") || "Sedang berjalan";
+        meta = parts.join(" | ") || "Sedang berjalan";
       }
       return {
         ...stage,
@@ -384,11 +391,13 @@ export default function SubmissionDetailPage() {
         duration:
           state === "done"
             ? "Selesai"
-            : state === "active"
+            : state === "alert"
               ? item.isRejected
                 ? "Ditolak"
-                : "Berjalan"
-              : "—",
+                : item.slaBadge || "Terlambat"
+              : state === "active"
+                ? "Berjalan"
+                : "—",
       };
     });
   }, [item]);
@@ -1372,6 +1381,7 @@ export default function SubmissionDetailPage() {
                 stage.order,
                 item.stage,
                 item.isRejected,
+                item.slaStatus,
               );
               return (
                 <li
@@ -1513,7 +1523,6 @@ export default function SubmissionDetailPage() {
       ) : null}
 
       <div className="detail-main-grid">
-        <div className="detail-col-left">
           {/* ---------------- Stage action ---------------- */}
           <section
             className="detail-card detail-order-action"
@@ -2025,6 +2034,7 @@ export default function SubmissionDetailPage() {
             ) : null}
           </section>
 
+        <div className="detail-col-left">
           {/* ---------------- Timeline ---------------- */}
           <section
             className="detail-card detail-order-timeline"
@@ -2036,7 +2046,7 @@ export default function SubmissionDetailPage() {
               </h2>
               <span className="detail-total-time">
                 {elapsedDays !== null
-                  ? `${elapsedDays} hari sejak surat diterima`
+                  ? `Total waktu berjalan: ${elapsedDays} hari`
                   : "Tanggal terima belum diisi"}
               </span>
             </div>
@@ -2045,9 +2055,9 @@ export default function SubmissionDetailPage() {
               {timeline.map((entry) => (
                 <div
                   key={entry.order}
-                  className={`timeline-item ${entry.state === "active" ? "is-boxed" : ""} ${
-                    entry.state === "alert" ? "is-alert-box" : ""
-                  }`}
+                  className={`timeline-item ${
+                    entry.state === "active" ? "is-boxed" : ""
+                  } ${entry.state === "alert" ? "is-alert-box" : ""}`}
                 >
                   <div className="timeline-left">
                     <span className={`timeline-badge is-${entry.state}`}>
@@ -2057,10 +2067,9 @@ export default function SubmissionDetailPage() {
                       <div
                         className={`timeline-title ${entry.state === "alert" ? "is-red" : ""}`}
                       >
-                        {entry.name}
+                        {entry.name}{" "}
                         <span className="timeline-role">
-                          {" "}
-                          · {entry.roleLabel}
+                          ({entry.roleLabel})
                         </span>
                       </div>
                       <div className="timeline-meta">{entry.meta}</div>
@@ -2166,7 +2175,7 @@ export default function SubmissionDetailPage() {
             </h2>
 
             <div className="docs-list">
-              <div className="doc-row">
+              <div className="doc-row is-highlighted">
                 <span className="doc-name">Tahap berjalan</span>
                 <span className="doc-meta is-bold">{item.stageTitle}</span>
               </div>
@@ -2176,13 +2185,13 @@ export default function SubmissionDetailPage() {
                   {financeLabel}
                 </span>
               </div>
-              <div className="doc-row">
+              <div className="doc-row is-highlighted">
                 <span className="doc-name">Nomor penyaluran</span>
                 <span className="doc-meta is-bold">
                   {item.disbursementNo || "belum terbit"}
                 </span>
               </div>
-              <div className="doc-row">
+              <div className="doc-row is-highlighted">
                 <span className="doc-name">Nominal diajukan</span>
                 <span className="doc-meta is-bold">{item.amountLabel}</span>
               </div>
@@ -2324,6 +2333,45 @@ export default function SubmissionDetailPage() {
             ) : null}
           </section>
 
+          {/* ---------------- Audit trail ---------------- */}
+          <section
+            className="detail-card detail-order-audit"
+            aria-label="Jejak audit terkait"
+          >
+            <div className="detail-card-head">
+              <h2 className="detail-card-title">Jejak Audit Terkait</h2>
+              <Link to="/audit-log" className="detail-footer-link">
+                <span>Semua log</span>
+                <ExternalLink size={16}  strokeWidth={1.5}/>
+              </Link>
+            </div>
+            {relatedAudit.length === 0 ? (
+              <p className="detail-mini-note">
+                Belum ada entri audit yang menyebut surat ini. Log audit
+                menyimpan 200 baris terbaru, jadi entri lama bisa sudah
+                tergeser.
+              </p>
+            ) : (
+              <div className="detail-doc-list">
+                {relatedAudit.map((log) => (
+                  <div key={log.id} className="detail-doc-item">
+                    <div className="detail-doc-body">
+                      <strong>{log.actor.replace(/_/g, " ")}</strong>
+                      <span>
+                        {log.detail} • {log.timeDesktop}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {lastSyncedAt ? (
+              <p className="detail-mini-note">
+                Data tersinkron {relativeTime(lastSyncedAt)}.
+              </p>
+            ) : null}
+          </section>
+
           {/* ---------------- Applicant & letter ---------------- */}
           <section
             className="detail-card detail-order-info"
@@ -2397,45 +2445,6 @@ export default function SubmissionDetailPage() {
                 </dd>
               </div>
             </dl>
-          </section>
-
-          {/* ---------------- Audit trail ---------------- */}
-          <section
-            className="detail-card detail-order-audit"
-            aria-label="Jejak audit terkait"
-          >
-            <div className="detail-card-head">
-              <h2 className="detail-card-title">Jejak Audit Terkait</h2>
-              <Link to="/audit-log" className="detail-footer-link">
-                <span>Semua log</span>
-                <ExternalLink size={16}  strokeWidth={1.5}/>
-              </Link>
-            </div>
-            {relatedAudit.length === 0 ? (
-              <p className="detail-mini-note">
-                Belum ada entri audit yang menyebut surat ini. Log audit
-                menyimpan 200 baris terbaru, jadi entri lama bisa sudah
-                tergeser.
-              </p>
-            ) : (
-              <div className="detail-doc-list">
-                {relatedAudit.map((log) => (
-                  <div key={log.id} className="detail-doc-item">
-                    <div className="detail-doc-body">
-                      <strong>{log.actor.replace(/_/g, " ")}</strong>
-                      <span>
-                        {log.detail} • {log.timeDesktop}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {lastSyncedAt ? (
-              <p className="detail-mini-note">
-                Data tersinkron {relativeTime(lastSyncedAt)}.
-              </p>
-            ) : null}
           </section>
         </div>
       </div>
