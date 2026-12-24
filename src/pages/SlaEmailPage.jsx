@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import Button from "../components/Button";
@@ -8,6 +8,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Form, { FormErrorSummary } from "../components/Form";
 import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
+import PageHeader from "../components/PageHeader";
 import Modal from "../components/Modal";
 import NotificationTemplatePanel from "../components/NotificationTemplatePanel";
 import {
@@ -545,35 +546,25 @@ export default function SlaEmailPage() {
 
   return (
     <main className="sla-page">
-      <div className="sla-top-back only-tablet-desktop-block">
-        <Link to="/dashboard" className="sla-back-pill">
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span>Kembali ke dashboard</span>
-        </Link>
-        <span className="sla-access">Super Admin</span>
-      </div>
-
-      <header className="sla-header">
-        <div className="sla-title-block">
-          <h1 className="sla-title">SLA dan template email</h1>
-          <p className="sla-subtitle">
-            Batas SLA memakai hari kerja dan melewati hari libur. Total target
-            saat ini {totalTarget} hari kerja untuk 10 tahap.
-          </p>
-          <p className="sla-required-legend">Kolom bertanda * wajib diisi sebelum disimpan.</p>
-          <p className="sla-access only-mobile-block">Super Admin</p>
-        </div>
-        <Button
-          variant="primary"
-          className="sla-save-btn"
-          onClick={requestSaveSla}
-          disabled={!canManageSla || rows.length === 0}
-          loading={savingSla}
-          pendingLabel="Menyimpan SLA"
-        >
-          Simpan SLA
-        </Button>
-      </header>
+      <PageHeader
+        backTo="/dashboard"
+        backLabel="Kembali ke Dashboard"
+        title="SLA dan Template Email"
+        subtitle={`Batas SLA memakai hari kerja dan melewati hari libur. Total target saat ini ${totalTarget} hari kerja untuk 10 tahap. Kolom bertanda * wajib diisi sebelum disimpan.`}
+        accessLabel="Super Admin"
+        actions={
+          <Button
+            variant="primary"
+            className="sla-save-btn"
+            onClick={requestSaveSla}
+            disabled={!canManageSla || rows.length === 0}
+            loading={savingSla}
+            pendingLabel="Menyimpan SLA"
+          >
+            Simpan SLA
+          </Button>
+        }
+      />
 
       {actionError ? (
         <InlineAlert
@@ -626,6 +617,12 @@ export default function SlaEmailPage() {
           />
           {isMobile ? (
             <section className="sla-stage-cards" aria-label="Kartu aturan SLA">
+              <div className="sla-section-head">
+                <h2 className="sla-section-title">1. Aturan SLA 10 Tahap</h2>
+                <p className="sla-subtitle">
+                  Target dan peringatan memakai hari kerja. Nilai 1 sampai 365.
+                </p>
+              </div>
               {rows.map((row) => (
                 <article key={row.stageCode} className="sla-stage-card">
                   <h2 className="sla-stage-name">
@@ -642,6 +639,12 @@ export default function SlaEmailPage() {
             </section>
           ) : (
             <section className="sla-table-card" aria-label="Tabel aturan SLA">
+              <div className="sla-section-head">
+                <h2 className="sla-section-title">1. Aturan SLA 10 Tahap</h2>
+                <p className="sla-subtitle">
+                  Target dan peringatan memakai hari kerja. Nilai 1 sampai 365.
+                </p>
+              </div>
               <div className="sla-table-scroll">
                 <table className="sla-table">
                   <thead>
@@ -727,7 +730,7 @@ export default function SlaEmailPage() {
       <div className="sla-bottom-grid">
         <section className="sla-card" aria-label="Hari libur nasional">
           <div className="sla-card-head">
-            <h2 className="sla-card-title">Hari libur</h2>
+            <h2 className="sla-section-title">2. Hari libur</h2>
             <Button
               variant="secondary"
               disabled={!canManageHoliday}
@@ -771,7 +774,7 @@ export default function SlaEmailPage() {
         </section>
 
         <section className="sla-card" aria-label="Pengaturan sistem">
-          <h2 className="sla-card-title">Pengaturan sistem</h2>
+          <h2 className="sla-section-title">3. Pengaturan sistem</h2>
           <Form
             errors={settingsSummary}
             summaryTitle="Periksa pengaturan berikut"
@@ -864,10 +867,10 @@ export default function SlaEmailPage() {
                 />
               </FormField>
             </div>
-            <div className="modal-actions">
+            <div className="sla-card-footer">
               <Button
                 type="submit"
-                variant="secondary"
+                variant="primary"
                 disabled={!canManageSla}
                 loading={savingSettings}
                 pendingLabel="Menyimpan pengaturan"
@@ -899,13 +902,6 @@ export default function SlaEmailPage() {
           .
         </p>
       ) : null}
-
-      <footer className="dash-footer only-desktop-flex">
-        <div>Portal penyaluran HCD, BSI Maslahat</div>
-        <Link to="/portal-publik" className="dash-footer-link">
-          Buka lacak status pemohon
-        </Link>
-      </footer>
 
       {holidayOpen && !confirmHolidayAdd && !holidayLeaveOpen ? (
         <Modal

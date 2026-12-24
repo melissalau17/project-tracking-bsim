@@ -229,7 +229,7 @@ export default function NotificationTemplatePanel({
   if (!canManage) {
     return (
       <section className="sla-card" aria-label="Template email notifikasi">
-        <h2 className="sla-card-title">Template email notifikasi</h2>
+        <h2 className="sla-section-title">4. Template email notifikasi</h2>
         <p className="sla-subtitle">
           Hanya Super Admin yang dapat melihat dan mengubah template email serta
           Microsoft Teams.
@@ -240,7 +240,7 @@ export default function NotificationTemplatePanel({
 
   return (
     <section className="sla-card" aria-label="Template email notifikasi">
-      <h2 className="sla-card-title">Template email dan Microsoft Teams</h2>
+      <h2 className="sla-section-title">4. Template email dan Microsoft Teams</h2>
       <p className="sla-subtitle">
         Setiap event memakai teks yang sama untuk email dan Microsoft Teams. Uji
         kirim hanya ke alamat Super Admin yang sedang masuk.
