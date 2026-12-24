@@ -9,10 +9,10 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] Shared `.ui-table` header 11px uppercase
 
 ## Batch 2 — AppShell
-- [ ] `src/components/AppShell.jsx` topbar 64px, search, bell badge, user pill
-- [ ] `src/components/Sidebar.jsx` mint active item, footer user, logout
-- [ ] Shell footer `Portal Penyaluran HCD | BSI Maslahat`
-- [ ] `src/styles/dashboard.css` shell rules
+- [x] `src/components/AppShell.jsx` topbar 64px, search, bell badge, user pill
+- [x] `src/components/Sidebar.jsx` mint active item, footer user, logout
+- [x] Shell footer `Portal Penyaluran HCD | BSI Maslahat`
+- [x] `src/styles/dashboard.css` shell rules
 
 ## Batch 3 — Shared Primitives and Web 08
 - [ ] `src/components/Button.jsx`, `Modal.jsx`, `ConfirmDialog.jsx` (`Batal (Esc)`)

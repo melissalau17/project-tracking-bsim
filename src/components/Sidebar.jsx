@@ -86,7 +86,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
               className="sidebar-brand-link"
               onClick={onClose}
             >
-              <BrandLogo variant="sidebar" sublabel="Portal penyaluran HCD" />
+              <BrandLogo variant="sidebar" sublabel="PORTAL PENYALURAN HCD" />
             </NavLink>
           </div>
 
@@ -138,7 +138,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
                   {user?.name || "Staf HCD"}
                 </div>
                 <div className="sidebar-user-role">
-                  {user?.role || roleLabelOf(user)}
+                  {user?.role || roleLabelOf(user)} • Profil &amp; Cuti
                 </div>
               </div>
             </NavLink>

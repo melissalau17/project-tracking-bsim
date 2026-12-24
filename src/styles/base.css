@@ -291,6 +291,14 @@ select option[value=""][disabled] {
   max-width: 208px;
 }
 
+.brand-logo--sidebar .brand-sublabel {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
 /* Visible keyboard focus indicator */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--color-brand);

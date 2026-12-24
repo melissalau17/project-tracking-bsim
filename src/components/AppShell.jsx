@@ -211,10 +211,10 @@ export default function AppShell() {
             <input
               type="search"
               className="topbar-search-input"
-              placeholder="Cari surat, pemohon, atau PIC"
+              placeholder="Cari nomor surat, pemohon, atau PIC..."
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              aria-label="Cari surat, pemohon, atau PIC"
+              aria-label="Cari nomor surat, pemohon, atau PIC"
             />
           </div>
           ) : (
@@ -503,7 +503,7 @@ export default function AppShell() {
             <input
               type="search"
               className="mobile-search-input"
-              placeholder="Cari surat, pemohon, atau PIC"
+              placeholder="Cari nomor surat, pemohon, atau PIC..."
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               autoFocus
@@ -532,6 +532,9 @@ export default function AppShell() {
             <Outlet context={{ globalSearch, setGlobalSearch }} />
           )}
         </div>
+        <footer className="shell-footer">
+          Portal Penyaluran HCD | BSI Maslahat
+        </footer>
       </div>
 
       <MobileBottomNav onOpenDrawer={() => setDrawerOpen(true)} />
