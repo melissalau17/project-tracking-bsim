@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "craft-correctness": {
+      "commit": "54c48ac4d4810f7c9624e9016aa680801eef2a99",
+      "computedHash": "ef3cb6a351d56fda03714c1c3591df0ccf86a4791b10e95cab134dfea81c77b0",
+      "skillPath": "skills/craft-correctness/SKILL.md",
+      "source": "dualface/craft-skills",
+      "sourceType": "github"
+    },
+    "playwright-skill": {
+      "commit": "0560e624476a14b9e5de2a25ebc71a22cdc8a3fc",
+      "computedHash": "6df5991dcb229b17bb9926d8601533e96d14c38464074424ac29ebdf21c828fc",
+      "skillPath": "SKILL.md",
+      "source": "testdino-hq/playwright-skill",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+      "computedHash": "b18de44e5c6f82ec0d31d47a0845ef84b900cff8a23517bdab1dec629a937a5e",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
