@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
+import { reportsApi } from "../services/api";
 import Button from "../components/Button";
 import ConfirmDialog from "../components/ConfirmDialog";
 import InlineAlert from "../components/InlineAlert";
@@ -19,26 +20,13 @@ import {
   STAGE_BY_ORDER,
   financeStatusLabel,
   formatDate,
+  formatRupiah,
+  slaLabelOf,
+  toSubmissionSlug,
   unitOptionLabel,
 } from "../lib/hcd";
 import "../styles/ops-pages.css";
 import "../styles/laporan.css";
-
-function daysBetween(startValue, endValue = new Date()) {
-  if (!startValue) return null;
-  const start = new Date(startValue);
-  if (Number.isNaN(start.getTime())) return null;
-  return Math.max(
-    0,
-    Math.round((new Date(endValue).getTime() - start.getTime()) / 86400000),
-  );
-}
-
-function average(values) {
-  const list = values.filter((value) => Number.isFinite(value));
-  if (list.length === 0) return null;
-  return list.reduce((sum, value) => sum + value, 0) / list.length;
-}
 
 function financeLabel(status) {
   const label = financeStatusLabel(status);
@@ -84,24 +72,42 @@ function handoffLabel(bucket) {
   return "Belum handoff";
 }
 
-function slaCompliance(list) {
-  const rejected = list.filter((row) => row.recordStatus === "REJECTED").length;
-  const overdue = list.filter((row) => row.slaStatus === "overdue").length;
-  const denom = list.length - rejected;
-  if (denom <= 0) return null;
-  return ((denom - overdue) / denom) * 100;
-}
-
 function fromDateError(value) {
   if (!value) return "";
   if (value > todayIso()) return "Tanggal mulai tidak boleh setelah hari ini.";
   return "";
 }
 
+function mapAnalyticsItem(item) {
+  const displayNo =
+    item.registrationNo ||
+    item.applicantLetterNo ||
+    `DRAF ${String(item.id).slice(0, 8)}`;
+  const stage = Number(item.stage) || 1;
+  const stageMeta = STAGE_BY_ORDER.get(stage);
+  return {
+    ...item,
+    displayNo,
+    slug: toSubmissionSlug(displayNo),
+    stageTitle:
+      item.recordStatus === "REJECTED"
+        ? `Ditolak (Tahap ${stage})`
+        : `Tahap ${stage}: ${stageMeta?.name || ""}`.trim(),
+    slaBadge: slaLabelOf(
+      {
+        recordStatus: item.recordStatus,
+        financeStatus: item.financeStatus,
+        slaStatus: item.slaStatus,
+      },
+      stage,
+    ),
+    amountLabel: formatRupiah(item.requestedAmount),
+  };
+}
+
 export default function LaporanPage() {
   const { canExportReports: canExport } = useAccess();
-  const { submissions, units, loading, error, refresh, exportReport } =
-    useHcd();
+  const { units, exportReport } = useHcd();
 
   const [unitFilter, setUnitFilter] = useState("ALL");
   const [stageFilter, setStageFilter] = useState("ALL");
@@ -113,6 +119,10 @@ export default function LaporanPage() {
   const [toast, setToast] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [confirmExport, setConfirmExport] = useState(false);
+  const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   function showToast(message) {
     setToast(message);
@@ -152,100 +162,63 @@ export default function LaporanPage() {
       rejected: "Ditolak",
     }[slaFilter] || "Semua status";
 
-  const rows = useMemo(() => {
-    return submissions.filter((row) => {
-      if (unitFilter !== "ALL" && row.unitId !== unitFilter) return false;
-      if (stageFilter !== "ALL" && String(row.stage) !== String(stageFilter))
-        return false;
-      if (slaFilter !== "ALL" && row.slaStatus !== slaFilter) return false;
-      if (fromDate) {
-        const received = row.receivedDate ? new Date(row.receivedDate) : null;
-        if (!received || received < new Date(fromDate)) return false;
-      }
-      return true;
-    });
-  }, [submissions, unitFilter, stageFilter, slaFilter, fromDate]);
+  useEffect(() => {
+    const nextFromError = fromDateError(fromDate);
+    setFromError(nextFromError);
+    if (nextFromError) {
+      setLoading(false);
+      return undefined;
+    }
 
-  const metrics = useMemo(() => {
-    const paid = rows.filter((row) => row.financeStatus === "PAID");
-    const processing = rows.filter(
-      (row) =>
-        row.financeStatus === "HANDED_OFF" ||
-        row.financeStatus === "PROCESSING",
-    );
-    const rejected = rows.filter((row) => row.recordStatus === "REJECTED");
-    const active = rows.filter((row) => row.recordStatus === "ACTIVE");
-    const overdue = rows.filter((row) => row.slaStatus === "overdue");
-    const compliant = rows.filter(
-      (row) => row.slaStatus !== "overdue" && row.recordStatus !== "REJECTED",
-    );
-    const ages = rows.map((row) => daysBetween(row.receivedDate));
+    let cancelled = false;
+    setLoading(true);
+    reportsApi
+      .getAnalytics({
+        unitId: unitFilter === "ALL" ? undefined : unitFilter,
+        stage: stageFilter === "ALL" ? undefined : stageFilter,
+        slaStatus: slaFilter === "ALL" ? undefined : slaFilter,
+        from: fromDate || undefined,
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        setAnalytics(payload);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    return {
-      total: rows.length,
-      paid: paid.length,
-      processing: processing.length,
-      rejected: rejected.length,
-      active: active.length,
-      overdue: overdue.length,
-      compliance:
-        compliant.length + overdue.length > 0
-          ? (compliant.length / (compliant.length + overdue.length)) * 100
-          : null,
-      avgAge: average(ages),
-      amount: rows.reduce(
-        (sum, row) => sum + (Number(row.requestedAmount) || 0),
-        0,
-      ),
-      paidAmount: paid.reduce(
-        (sum, row) => sum + (Number(row.requestedAmount) || 0),
-        0,
-      ),
+    return () => {
+      cancelled = true;
     };
-  }, [rows]);
+  }, [unitFilter, stageFilter, slaFilter, fromDate, reloadKey]);
 
-  const perUnit = useMemo(() => {
-    const map = new Map();
-    rows.forEach((row) => {
-      const key = row.unitId || "NONE";
-      const bucket = map.get(key) || {
-        unitId: row.unitId,
-        code: row.unitCode || "Tanpa unit",
-        name: row.unitName || "Unit belum ditetapkan",
-        total: 0,
-        paid: 0,
-        processing: 0,
-        rejected: 0,
-        overdue: 0,
-        ages: [],
-      };
-      bucket.total += 1;
-      if (row.financeStatus === "PAID") bucket.paid += 1;
-      if (
-        row.financeStatus === "HANDED_OFF" ||
-        row.financeStatus === "PROCESSING"
-      ) {
-        bucket.processing += 1;
-      }
-      if (row.recordStatus === "REJECTED") bucket.rejected += 1;
-      if (row.slaStatus === "overdue") bucket.overdue += 1;
-      const age = daysBetween(row.receivedDate);
-      if (Number.isFinite(age)) bucket.ages.push(age);
-      map.set(key, bucket);
-    });
-    return [...map.values()]
-      .map((bucket) => ({
-        ...bucket,
-        avgAge: average(bucket.ages),
-        compliance:
-          bucket.total - bucket.rejected > 0
-            ? ((bucket.total - bucket.rejected - bucket.overdue) /
-                (bucket.total - bucket.rejected)) *
-              100
-            : null,
-      }))
-      .sort((a, b) => b.total - a.total);
-  }, [rows]);
+  const rows = useMemo(
+    () => (analytics?.items || []).map(mapAnalyticsItem),
+    [analytics],
+  );
+  const metrics = analytics?.metrics || {
+    total: 0,
+    paid: 0,
+    processing: 0,
+    rejected: 0,
+    compliance: null,
+    avgAge: null,
+    passRate: null,
+    handedOff: 0,
+  };
+  const perUnit = analytics?.units || [];
+  const busiestUnit = analytics?.busiestUnit || null;
+  const passRate = metrics.passRate ?? null;
+  const stageGroups = analytics?.stageGroups || [];
+  const dbgRows = { length: analytics?.dbg?.count || 0 };
+  const dbgCompliance = analytics?.dbg?.compliance ?? null;
+  const handedOff = metrics.handedOff ?? metrics.paid + metrics.processing;
+  const busiestShare = analytics?.busiestShare ?? null;
 
   function requestExport(nextFormat = format) {
     const nextFromError = fromDateError(fromDate);
@@ -255,47 +228,6 @@ export default function LaporanPage() {
     setActionError(null);
     setConfirmExport(true);
   }
-
-  const busiestUnit = perUnit[0] || null;
-  const passRate =
-    metrics.total > 0
-      ? ((metrics.total - metrics.rejected) / metrics.total) * 100
-      : null;
-  const stageGroups = [
-    {
-      id: "t1-4",
-      label: "T1 s.d. T4 (Input, DBG, Unit & PIC)",
-      stages: [1, 2, 3, 4],
-    },
-    {
-      id: "t5-6",
-      label: "T5 s.d. T6 (Asesmen & Review Asmen)",
-      stages: [5, 6],
-    },
-    { id: "t7-8", label: "T7 s.d. T8 (Risiko DBG & Direksi)", stages: [7, 8] },
-    {
-      id: "t9-10",
-      label: "T9 s.d. T10 (Berkas & Review DBG)",
-      stages: [9, 10],
-    },
-  ].map((group) => {
-    const ages = rows
-      .filter((row) => group.stages.includes(row.stage))
-      .map((row) => daysBetween(row.receivedDate));
-    return { ...group, avgAge: average(ages), count: ages.length };
-  });
-  const slowestAge = stageGroups.reduce(
-    (max, group) =>
-      group.avgAge === null ? max : Math.max(max, group.avgAge),
-    -1,
-  );
-  const dbgRows = rows.filter((row) => [2, 7, 10].includes(Number(row.stage)));
-  const dbgCompliance = slaCompliance(dbgRows);
-  const handedOff = metrics.paid + metrics.processing;
-  const busiestShare =
-    busiestUnit && metrics.total > 0
-      ? Math.round((busiestUnit.total / metrics.total) * 100)
-      : null;
 
   async function handleExport() {
     setActionError(null);
@@ -430,7 +362,7 @@ export default function LaporanPage() {
           description={staffError(error, "Data laporan belum bisa diambil.")}
           recovery="Periksa koneksi, lalu muat ulang rekap."
           actionLabel="Coba lagi"
-          onRetry={() => refresh()}
+          onRetry={() => setReloadKey((value) => value + 1)}
         />
       ) : (
         <>
@@ -573,8 +505,7 @@ export default function LaporanPage() {
                   </h2>
                   <div className="laporan-stage-groups">
                     {stageGroups.map((group) => {
-                      const isSlowest =
-                        group.avgAge !== null && group.avgAge === slowestAge;
+                      const isSlowest = Boolean(group.slowest);
                       const status =
                         group.avgAge === null
                           ? "Belum ada berkas"
@@ -804,7 +735,7 @@ export default function LaporanPage() {
                         <td>{row.stageTitle}</td>
                         <td>{financeLabel(row.financeStatus)}</td>
                         <td>
-                          <StatusPill tone={slaTone(row.slaStatus)}>
+                          <StatusPill tone={slaTone(row.slaTone)}>
                             {row.slaBadge}
                           </StatusPill>
                         </td>
@@ -830,7 +761,7 @@ export default function LaporanPage() {
                     <p className="ops-subline">Unit {row.unitCode || "—"}</p>
                     <p>{row.stageTitle}</p>
                     <p>{financeLabel(row.financeStatus)}</p>
-                    <StatusPill tone={slaTone(row.slaStatus)}>
+                    <StatusPill tone={slaTone(row.slaTone)}>
                       {row.slaBadge}
                     </StatusPill>
                     <p>
