@@ -1,5 +1,5 @@
-/* Public tracking portal. Neutrals stay quiet. Teal marks the lookup action.
-   The staff photo and the five public steps carry the page. */
+/* Public tracking portal. Quiet chrome. Teal marks the lookup action.
+   The staff photo and the five-stage rail carry the page. */
 
 .publik-page {
   min-height: 100vh;
@@ -12,35 +12,6 @@
   font-weight: 500;
 }
 
-.publik-page .only-mobile-inline {
-  display: inline;
-}
-
-.publik-page .only-mobile-block {
-  display: block;
-}
-
-.publik-page .only-mobile-flex {
-  display: flex;
-}
-
-.publik-page .only-desktop-mobile-block {
-  display: block;
-}
-
-.publik-page .only-tablet-inline,
-.publik-page .only-tablet-block,
-.publik-page .only-tablet-grid,
-.publik-page .only-desktop-inline,
-.publik-page .only-desktop-block,
-.publik-page .only-desktop-flex,
-.publik-page .only-desktop-grid,
-.publik-page .only-tablet-desktop-inline,
-.publik-page .only-tablet-desktop-block,
-.publik-page .only-tablet-desktop-flex {
-  display: none;
-}
-
 .publik-topbar {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border-card);
@@ -48,19 +19,21 @@
 
 .publik-topbar-inner {
   max-width: var(--artboard-desktop, 1440px);
-  height: 64px;
+  min-height: 64px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .publik-brand-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .publik-brand-pipe {
@@ -76,13 +49,17 @@
 }
 
 .publik-nav {
+  display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .publik-nav-link {
   border: none;
   background: transparent;
+  min-height: 36px;
+  padding: 0;
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -115,7 +92,7 @@
 .publik-hero {
   background-color: var(--color-bg-page);
   color: var(--color-text-heading);
-  padding: 24px 16px;
+  padding: 24px 16px 8px;
 }
 
 .publik-hero-inner {
@@ -124,15 +101,49 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
-  align-items: center;
+  align-items: stretch;
+}
+
+.publik-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.publik-hero-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
+.publik-hero-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--color-text-heading);
+}
+
+.publik-hero-sub {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-secondary);
 }
 
 .publik-hero-media {
   width: 100%;
-  height: 112px;
+  min-height: 180px;
   border-radius: 12px;
   overflow: hidden;
-  background-color: var(--color-bg-raised);
+  background-color: var(--color-bg-media);
+  border: 1px solid var(--color-border-card);
 }
 
 .publik-hero-img {
@@ -143,36 +154,15 @@
   display: block;
 }
 
-.publik-hero-title {
-  margin: 0 0 8px;
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: 0;
-  color: var(--color-text-heading);
-}
-
-.publik-hero-sub {
-  margin: 0 0 16px;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  color: var(--color-text-muted);
-}
-
 .publik-verify-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   align-items: stretch;
-}
-
-.publik-required-legend {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
-  color: var(--color-text-muted);
+  padding: 20px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
 }
 
 .publik-verify-fields {
@@ -181,45 +171,16 @@
   gap: 12px;
 }
 
+.publik-reg-input,
+.publik-reg-id {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
 .publik-file-input {
   padding: 8px 12px;
   height: auto;
   min-height: 36px;
-}
-
-.publik-verify-input {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--color-border-input);
-  background-color: var(--color-surface);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--color-text-heading);
-}
-
-.publik-verify-btn {
-  width: 100%;
-  height: 36px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.publik-verify-btn:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.publik-verify-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .publik-main {
@@ -235,17 +196,31 @@
   gap: 16px;
 }
 
-.publik-card {
+.publik-howto,
+.publik-card,
+.publik-result {
   display: flex;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-card);
-  border-radius: 12px;
-  padding: 20px;
   flex-direction: column;
   gap: 16px;
 }
 
-.publik-mob-card-title {
+.publik-howto,
+.publik-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-card);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.publik-howto-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.publik-howto-title,
+.publik-card-title,
+.publik-footer-title {
   margin: 0;
   font-size: 16px;
   font-weight: 500;
@@ -253,39 +228,70 @@
   color: var(--color-text-heading);
 }
 
-.publik-mob-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.publik-card-title {
+  font-size: 20px;
+  line-height: 1.15;
 }
 
-.publik-mob-step-row {
-  padding: 12px;
+.publik-howto-lead,
+.publik-howto-detail,
+.publik-privacy-note,
+.publik-footer-text,
+.publik-subcard-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.publik-howto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.publik-howto-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.publik-howto-index,
+.publik-track-marker {
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
   border: 1px solid var(--color-border-card);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
 }
 
-.publik-mob-step-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.publik-howto-name,
+.publik-track-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--color-text-heading);
 }
 
-.publik-mob-check {
-  color: var(--color-primary);
-  flex-shrink: 0;
-}
-
 .publik-card-head {
+  display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .publik-reg-meta {
@@ -296,107 +302,73 @@
   color: var(--color-text-muted);
 }
 
-.publik-card-title {
+.publik-good-banner {
   margin: 0;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1.15;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: var(--color-primary-soft);
+  font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-heading);
 }
 
-.publik-stage-badge {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.publik-good-banner {
+.publik-track {
+  list-style: none;
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--color-text-body);
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
 
-.publik-good-banner p {
-  margin: 0;
-}
-
-.publik-steps-desktop {
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-.publik-steps-tablet {
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
-.publik-step-box {
+.publik-track-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
   padding: 12px;
-  border-radius: 8px;
   border: 1px solid var(--color-border-card);
+  border-radius: 8px;
   background-color: var(--color-surface);
 }
 
-.publik-step-box.is-done {
-  border-color: var(--color-border-card);
+.publik-track-marker {
+  grid-row: 1 / span 2;
 }
 
-.publik-step-box.is-done-light {
-  border-color: var(--color-border-card);
-}
-
-.publik-step-box.is-active {
-  border-color: var(--color-border-card);
-  background-color: var(--color-bg-raised);
-}
-
-.publik-step-check {
-  color: var(--color-text-muted);
-  margin-bottom: 4px;
+.publik-track-kicker {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text-muted);
 }
 
-.publik-step-box.is-done .publik-step-check {
+.publik-track-step.is-done .publik-track-marker {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
-.publik-step-inline-kicker {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--color-text-muted);
-  margin-bottom: 4px;
+.publik-track-step.is-current {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
 }
 
-.publik-step-kicker {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--color-text-muted);
-  margin-bottom: 4px;
+.publik-track-step.is-current .publik-track-marker {
+  border-color: var(--color-warning);
+  color: var(--color-warning-eyebrow);
+  background-color: var(--color-surface);
 }
 
-.publik-step-kicker.is-amber,
-.publik-step-box.is-active .publik-step-kicker {
-  color: var(--color-text-heading);
+.publik-track-step.is-current .publik-track-kicker {
+  color: var(--color-warning-eyebrow);
 }
 
-.publik-step-name {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  color: var(--color-text-heading);
-}
-
-.publik-subcards-desktop {
-  grid-template-columns: 1.25fr 1fr;
+.publik-status-grid {
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 16px;
 }
 
@@ -419,105 +391,16 @@
   color: var(--color-text-heading);
 }
 
-.publik-subcard-desc {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-muted);
-  line-height: 20px;
-}
-
-.publik-btn-teal {
-  height: 36px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.publik-btn-teal:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.publik-btn-outline {
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--color-border-input);
-  border-radius: 8px;
-  background-color: var(--color-surface);
-  color: var(--color-text-heading);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.publik-btn-outline:hover {
-  background-color: var(--color-bg-raised);
-}
-
-.publik-btn-full {
-  width: 100%;
-  height: 36px;
-}
-
-.publik-btn-stack {
-  margin-top: 8px;
-}
-
-.publik-wbs-card {
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid var(--color-border-card);
-  background-color: var(--color-surface);
+.publik-subcard-actions,
+.publik-status-foot {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.publik-wbs-pill {
-  align-self: flex-start;
-  padding: 0;
-  background: none;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-}
-
-.publik-wbs-text {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-body);
-  line-height: 20px;
-}
-
-.publik-wbs-btn {
-  width: 100%;
-  height: 36px;
-  border: 1px solid var(--color-border-input);
-  border-radius: 8px;
-  background-color: var(--color-surface);
-  color: var(--color-danger);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.publik-wbs-btn:hover {
-  background-color: var(--color-bg-raised);
-}
-
-.publik-footer {
-  padding: 8px 0 4px;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--color-text-muted);
+  gap: 8px;
+}
+
+.publik-status-foot {
+  justify-content: space-between;
 }
 
 .publik-doc-list {
@@ -563,150 +446,154 @@
   color: var(--color-text-muted);
 }
 
-.publik-doc-row .publik-btn-outline {
-  flex: none;
-  height: 36px;
-  padding: 0 12px;
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
+.publik-footer {
+  margin-top: auto;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border-card);
+}
+
+.publik-footer-inner {
+  max-width: var(--artboard-desktop, 1440px);
+  margin: 0 auto;
+  padding: 32px 16px 24px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+.publik-footer-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.publik-footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
+.publik-footer-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.publik-footer-link:hover {
+  color: var(--color-primary-hover);
+}
+
+.publik-footer-brand {
+  max-width: var(--artboard-desktop, 1440px);
+  margin: 0 auto;
+  padding: 16px;
+  border-top: 1px solid var(--color-border-card);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+
 @media (min-width: 768px) {
-  .publik-page .only-mobile-inline,
-  .publik-page .only-mobile-block,
-  .publik-page .only-mobile-flex,
-  .publik-page .only-desktop-mobile-block {
-    display: none;
-  }
-
-  .publik-page .only-tablet-inline,
-  .publik-page .only-tablet-desktop-inline {
-    display: inline;
-  }
-
-  .publik-page .only-tablet-block,
-  .publik-page .only-tablet-desktop-block {
-    display: block;
-  }
-
-  .publik-page .only-tablet-grid {
-    display: grid;
-  }
-
-  .publik-page .only-tablet-desktop-flex {
-    display: flex;
-  }
-
-  .publik-topbar-inner {
-    padding: 0 24px;
+  .publik-topbar-inner,
+  .publik-hero,
+  .publik-main,
+  .publik-footer-inner,
+  .publik-footer-brand {
+    padding-left: 24px;
+    padding-right: 24px;
   }
 
   .publik-hero {
-    padding: 24px;
+    padding-top: 32px;
   }
 
   .publik-hero-inner {
-    grid-template-columns: 1.6fr 240px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
     gap: 24px;
   }
 
   .publik-hero-media {
-    height: 160px;
-  }
-
-  .publik-verify-form {
-    flex-direction: column;
-    gap: 12px;
+    min-height: 100%;
   }
 
   .publik-verify-fields {
     grid-template-columns: 1fr 1fr;
   }
 
-  .publik-verify-form .ui-btn-primary,
-  .publik-verify-form .ui-btn-secondary {
+  .publik-verify-form .ui-btn-primary {
     width: auto;
     align-self: flex-start;
   }
 
-  .publik-verify-input {
-    flex: 1;
-  }
-
-  .publik-verify-btn {
-    width: auto;
-  }
-
-  .publik-main {
-    padding: 24px 24px 32px;
-  }
-
+  .publik-howto,
   .publik-card {
     padding: 24px;
+  }
+
+  .publik-howto-list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .publik-track {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .publik-track-step {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    min-height: 132px;
+  }
+
+  .publik-track-marker {
+    grid-row: auto;
+  }
+
+  .publik-status-grid,
+  .publik-footer-inner {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .publik-footer-inner {
+    grid-template-columns: 1.2fr 0.9fr 1fr;
+  }
+
+  .publik-footer-brand {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
   }
 }
 
 @media (min-width: 1024px) {
-  .publik-page .only-tablet-inline,
-  .publik-page .only-tablet-block,
-  .publik-page .only-tablet-grid {
-    display: none;
-  }
-
-  .publik-page .only-desktop-inline {
-    display: inline;
-  }
-
-  .publik-page .only-desktop-block,
-  .publik-page .only-desktop-mobile-block {
-    display: block;
-  }
-
-  .publik-page .only-desktop-flex {
-    display: flex;
-  }
-
-  .publik-page .only-desktop-grid {
-    display: grid;
-  }
-
   .publik-topbar-inner {
+    min-height: 64px;
     padding: 0 32px;
+    flex-wrap: nowrap;
   }
 
-  .publik-hero {
-    padding: 32px;
-  }
-
-  .publik-hero {
-    padding: 32px;
+  .publik-hero,
+  .publik-main,
+  .publik-footer-inner,
+  .publik-footer-brand {
+    padding-left: 32px;
+    padding-right: 32px;
   }
 
   .publik-hero-inner {
-    grid-template-columns: 1.65fr 280px;
     gap: 32px;
-  }
-
-  .publik-hero-media {
-    height: 160px;
-  }
-
-  .publik-hero-sub {
-    max-width: 600px;
-  }
-
-  .publik-verify-form {
-    max-width: 640px;
-  }
-
-  .publik-verify-fields {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .publik-main {
-    padding: 24px 32px 32px;
   }
 }
 
@@ -715,14 +602,29 @@
     font-size: 20px;
   }
 
+  .publik-hero-media {
+    order: -1;
+    min-height: 160px;
+    height: 160px;
+  }
+
+  .publik-brand-sub,
+  .publik-brand-pipe {
+    display: none;
+  }
+
+  .publik-topbar-inner {
+    align-items: flex-start;
+  }
+
+  .publik-nav {
+    order: 3;
+    width: 100%;
+  }
+
   .publik-ext-btn,
-  .publik-verify-input,
-  .publik-verify-btn,
-  .publik-btn-teal,
-  .publik-btn-outline,
-  .publik-btn-full,
-  .publik-wbs-btn,
-  .publik-doc-row .publik-btn-outline,
+  .publik-nav-link,
+  .publik-footer-link,
   .publik-page .ui-btn-primary,
   .publik-page .ui-btn-secondary,
   .publik-page .ui-btn-danger,
@@ -730,19 +632,11 @@
   .publik-page .ui-select,
   .publik-page .ui-textarea,
   .publik-page .ui-state-btn,
-  .publik-nav-link,
   .publik-file-input {
     min-height: 44px;
   }
 
-  .publik-ext-btn,
-  .publik-verify-input,
-  .publik-verify-btn,
-  .publik-btn-teal,
-  .publik-btn-outline,
-  .publik-btn-full,
-  .publik-wbs-btn,
-  .publik-doc-row .publik-btn-outline {
+  .publik-ext-btn {
     height: 44px;
   }
 
@@ -750,7 +644,21 @@
     height: auto;
   }
 
-  .publik-verify-fields {
-    grid-template-columns: 1fr;
+  .publik-verify-form .ui-btn-primary,
+  .publik-status-foot .ui-btn-secondary,
+  .publik-subcard-actions .ui-btn-primary,
+  .publik-subcard-actions .ui-btn-secondary,
+  .publik-footer-block .ui-btn-secondary {
+    width: 100%;
+  }
+
+  .publik-doc-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publik-page * {
+    transition: none;
   }
 }

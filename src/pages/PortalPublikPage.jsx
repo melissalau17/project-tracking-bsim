@@ -11,11 +11,7 @@ import Form from '../components/Form';
 import FormField from '../components/FormField';
 import InlineAlert from '../components/InlineAlert';
 import StatusBadge from '../components/StatusBadge';
-import {
-  EmptyStateCard,
-  ErrorStateCard,
-  LoadingStateCard
-} from '../components/UiStateCards';
+import { ErrorStateCard, LoadingStateCard } from '../components/UiStateCards';
 import '../styles/portal-publik.css';
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -33,6 +29,28 @@ const EMPTY_WBS = {
   relatedRegistrationNo: '',
   chronology: ''
 };
+const HOW_IT_WORKS = [
+  {
+    title: 'Siapkan nomor dan kontak',
+    detail: 'Pakai nomor HCD/YYYY/NNNN serta email atau telepon saat pengajuan.'
+  },
+  {
+    title: 'Tekan Cek status',
+    detail: 'Tidak perlu login. Halaman ini hanya membuka data setelah dicek.'
+  },
+  {
+    title: 'Lihat tahap berjalan',
+    detail: 'Lima langkah publik tampil berurutan, dari selesai hingga menunggu.'
+  },
+  {
+    title: 'Lengkapi berkas jika diminta',
+    detail: 'Unggahan memakai tautan pelacakan resmi dari email BSI Maslahat.'
+  },
+  {
+    title: 'Simpan nomor pendaftaran',
+    detail: 'Gunakan nomor yang sama untuk pengecekan berikutnya.'
+  }
+];
 
 function normalizeSteps(steps = []) {
   return steps.map((step, index) => ({
@@ -571,6 +589,19 @@ export default function PortalPublikPage() {
   const statusLabel = record?.paid
     ? 'Dana sudah dicairkan'
     : `${doneCount} dari ${steps.length || 5} langkah selesai`;
+  const showStatusRegion = Boolean(record || lookupBusy || lookupError || linkError);
+
+  function resetLookup() {
+    setRecord(null);
+    setVerifiedQuery(null);
+    setLookupError(null);
+    setLinkError(null);
+    setDocumentError(null);
+    setRegNumber('');
+    setContactInput('');
+    setLookupErrors({});
+    window.setTimeout(() => document.getElementById('publik-reg')?.focus(), 0);
+  }
 
   return (
     <div className="publik-page">
@@ -578,14 +609,13 @@ export default function PortalPublikPage() {
         <div className="publik-topbar-inner">
           <div className="publik-brand-group">
             <BrandLogo variant="compact" />
-            <span className="publik-brand-pipe only-tablet-desktop-inline" aria-hidden="true">
+            <span className="publik-brand-pipe" aria-hidden="true">
               |
             </span>
-            <span className="publik-brand-sub only-desktop-inline">Lacak pengajuan bantuan</span>
-            <span className="publik-brand-sub only-tablet-inline">Lacak pengajuan</span>
+            <span className="publik-brand-sub">Lacak pengajuan bantuan</span>
           </div>
 
-          <nav className="publik-nav only-desktop-flex" aria-label="Menu portal publik">
+          <nav className="publik-nav" aria-label="Menu portal publik">
             <button
               type="button"
               className={`publik-nav-link ${activeNav === 'lacak' ? 'is-active' : ''}`}
@@ -619,31 +649,23 @@ export default function PortalPublikPage() {
           </nav>
 
           <button type="button" className="publik-ext-btn" onClick={handleBackToMain}>
-            <span className="only-tablet-desktop-inline">Ke bsimaslahat.or.id</span>
-            <span className="only-mobile-inline">Situs utama</span>
+            Ke bsimaslahat.or.id
           </button>
         </div>
       </header>
 
       <section className="publik-hero" aria-label="Verifikasi ganda portal publik">
         <div className="publik-hero-inner">
-          <div className="publik-hero-media only-mobile-block">
-            <img
-              src="/assets/portal-publik-hero.jpg"
-              alt="Tim BSI Maslahat mendampingi pemohon bantuan"
-              className="publik-hero-img"
-            />
-          </div>
-
           <div className="publik-hero-copy">
-            <h1 className="publik-hero-title">Cek status dan lengkapi berkas pengajuan</h1>
-
+            <p className="publik-hero-kicker">Portal publik BSI Maslahat</p>
+            <h1 className="publik-hero-title">Lacak pencairan bantuan Anda</h1>
             <p className="publik-hero-sub">
-              Masukkan nomor pendaftaran serta nomor telepon atau email terdaftar. Tidak perlu login.
+              Masukkan nomor pendaftaran dan email atau telepon terdaftar. Status tahap dan berkas
+              tampil setelah dicek. Tidak perlu login.
             </p>
 
             <Form
-              className="publik-verify-form publik-card"
+              className="publik-verify-form"
               errors={lookupSummary}
               summaryTitle="Periksa isian pencarian"
               submitting={lookupBusy}
@@ -659,12 +681,13 @@ export default function PortalPublikPage() {
                 >
                   <input
                     type="text"
-                    className="ui-input"
+                    className="ui-input publik-reg-input"
                     value={regNumber}
                     onChange={(e) => updateLookupField('reg', e.target.value)}
                     onBlur={() => blurLookupField('reg')}
                     placeholder="HCD/2026/0001"
                     autoComplete="off"
+                    spellCheck="false"
                   />
                 </FormField>
                 <FormField
@@ -687,7 +710,7 @@ export default function PortalPublikPage() {
               </div>
               <Button
                 type="submit"
-                variant={record ? 'secondary' : 'primary'}
+                variant="primary"
                 loading={lookupBusy}
                 pendingLabel="Memeriksa…"
               >
@@ -696,7 +719,7 @@ export default function PortalPublikPage() {
             </Form>
           </div>
 
-          <div className="publik-hero-media only-tablet-desktop-block">
+          <div className="publik-hero-media">
             <img
               src="/assets/portal-publik-hero.jpg"
               alt="Tim BSI Maslahat mendampingi pemohon bantuan"
@@ -726,254 +749,248 @@ export default function PortalPublikPage() {
             </InlineAlert>
           ) : null}
 
-          {lookupError ? (
-            <InlineAlert
-              tone="error"
-              title="Pencarian belum berhasil"
-              recovery="Periksa nomor pendaftaran dan kontak terdaftar, lalu tekan Cek status lagi."
-              actionLabel="Coba lagi"
-              onAction={handleVerify}
-            >
-              {lookupError}
-            </InlineAlert>
+          {!showStatusRegion ? (
+            <section className="publik-howto" aria-label="Cara kerja pelacakan">
+              <div className="publik-howto-head">
+                <h2 className="publik-howto-title">Cara kerja pelacakan</h2>
+                <p className="publik-howto-lead">
+                  Lima langkah singkat sebelum status pengajuan ditampilkan.
+                </p>
+              </div>
+              <ol className="publik-howto-list">
+                {HOW_IT_WORKS.map((item, index) => (
+                  <li key={item.title} className="publik-howto-item">
+                    <span className="publik-howto-index">{index + 1}</span>
+                    <div>
+                      <p className="publik-howto-name">{item.title}</p>
+                      <p className="publik-howto-detail">{item.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="publik-privacy-note">
+                Halaman ini hanya menampilkan lima langkah status dan daftar berkas. Nama petugas,
+                catatan penilaian, dan skor tidak ditampilkan.
+              </p>
+            </section>
           ) : null}
 
-          {documentError ? (
-            <InlineAlert
-              tone="error"
-              title="Berkas belum dapat dibuka"
-              recovery="Muat ulang status pengajuan, lalu tekan Lihat pada berkas yang sama."
-            >
-              {documentError}
-            </InlineAlert>
-          ) : null}
+          {showStatusRegion ? (
+            <section className="publik-result" aria-live="polite" aria-label="Hasil pelacakan">
+              {lookupError ? (
+                <InlineAlert
+                  tone="error"
+                  title="Pencarian belum berhasil"
+                  recovery="Periksa nomor pendaftaran dan kontak terdaftar, lalu tekan Cek status lagi."
+                  actionLabel="Coba lagi"
+                  onAction={handleVerify}
+                >
+                  {lookupError}
+                </InlineAlert>
+              ) : null}
 
-          {lookupBusy && !record ? (
-            <LoadingStateCard
-              title="Memeriksa status pengajuan"
-              description="Mohon tunggu sebentar. Jangan tutup halaman ini."
-              progress={48}
-            />
-          ) : null}
+              {documentError ? (
+                <InlineAlert
+                  tone="error"
+                  title="Berkas belum dapat dibuka"
+                  recovery="Muat ulang status pengajuan, lalu tekan Lihat pada berkas yang sama."
+                >
+                  {documentError}
+                </InlineAlert>
+              ) : null}
 
-          {linkError && !record ? (
-            <ErrorStateCard
-              title="Tautan pelacakan belum dapat dibuka"
-              description={linkError}
-              recovery="Buka ulang tautan dari email resmi, atau cari dengan nomor pendaftaran dan kontak terdaftar."
-              actionLabel="Coba lagi"
-              onRetry={loadTrackingLink}
-            />
-          ) : null}
+              {lookupBusy && !record ? (
+                <LoadingStateCard
+                  title="Memeriksa status pengajuan"
+                  description="Mohon tunggu sebentar. Jangan tutup halaman ini."
+                  progress={48}
+                />
+              ) : null}
 
-          {!record && !lookupBusy && !linkError ? (
-            <EmptyStateCard
-              title="Belum ada pengajuan yang ditampilkan"
-              description="Halaman ini hanya menampilkan lima langkah status dan daftar berkas. Nama petugas, catatan penilaian, dan skor tidak ditampilkan."
-              recovery="Isi nomor pendaftaran HCD/YYYY/NNNN dan email atau nomor telepon terdaftar, lalu tekan Cek status."
-              actionLabel="Isi nomor pendaftaran"
-              onReset={() => document.getElementById('publik-reg')?.focus()}
-            />
-          ) : null}
+              {linkError && !record ? (
+                <ErrorStateCard
+                  title="Tautan pelacakan belum dapat dibuka"
+                  description={linkError}
+                  recovery="Buka ulang tautan dari email resmi, atau cari dengan nomor pendaftaran dan kontak terdaftar."
+                  actionLabel="Coba lagi"
+                  onRetry={loadTrackingLink}
+                />
+              ) : null}
 
-          {record ? (
-            <>
-              <section className="publik-card" aria-label="Status pengajuan">
-                <div className="publik-card-head only-desktop-flex">
-                  <div>
-                    <p className="publik-reg-meta">Nomor pendaftaran {verifiedQuery}</p>
-                    <h2 className="publik-card-title">{headline}</h2>
+              {record ? (
+                <article className="publik-card publik-status-card">
+                  <div className="publik-card-head">
+                    <div>
+                      <p className="publik-reg-meta">
+                        Nomor pendaftaran{' '}
+                        <span className="publik-reg-id">{verifiedQuery}</span>
+                      </p>
+                      <h2 className="publik-card-title">{headline}</h2>
+                    </div>
+                    <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
                   </div>
-                  <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
-                </div>
 
-                <h2 className="publik-card-title only-tablet-block">{headline}</h2>
-                <p className="publik-reg-meta only-mobile-block">Nomor pendaftaran {verifiedQuery}</p>
-                <h2 className="publik-card-title only-mobile-block">{headline}</h2>
-                <div className="only-mobile-block">
-                  <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
-                </div>
-
-                <div className="publik-good-banner">
-                  <p>
+                  <p className="publik-good-banner">
                     {record.paid
                       ? 'Pengajuan Anda sudah selesai dan dana telah dicairkan.'
                       : currentStep
-                        ? `Tahap berjalan: ${currentStep.name}.`
+                        ? `Tahap berjalan: ${currentStep.name}. Pengajuan masih diproses pada langkah ini.`
                         : 'Pengajuan Anda sedang diproses.'}{' '}
-                    Kabar terbaru juga dikirim ke email resmi yang Anda daftarkan. Simpan nomor
-                    pendaftaran untuk pengecekan berikutnya.
+                    Kabar terbaru juga dikirim ke email resmi yang Anda daftarkan.
                   </p>
-                </div>
 
-                <div className="publik-steps-desktop only-desktop-grid">
-                  {steps.map((step, index) => (
-                    <div
-                      key={step.code}
-                      className={`publik-step-box ${
-                        step.state === 'done'
-                          ? 'is-done'
-                          : step.state === 'current'
-                            ? 'is-active'
-                            : ''
-                      }`}
-                    >
-                      <div className="publik-step-check">
-                        {step.state === 'done' ? (
-                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
-                        ) : (
-                          index + 1
-                        )}
-                      </div>
-                      <div
-                        className={`publik-step-kicker ${
-                          step.state === 'current' ? 'is-amber' : ''
+                  <ol className="publik-track" aria-label="Lima tahap pencairan">
+                    {steps.map((step, index) => (
+                      <li
+                        key={step.code}
+                        className={`publik-track-step ${
+                          step.state === 'done'
+                            ? 'is-done'
+                            : step.state === 'current'
+                              ? 'is-current'
+                              : 'is-upcoming'
                         }`}
+                        aria-current={step.state === 'current' ? 'step' : undefined}
                       >
-                        {index + 1}. {stepStateLabel(step.state)}
-                      </div>
-                      <div className="publik-step-name">{step.name}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="publik-steps-tablet only-tablet-grid">
-                  {steps.map((step, index) => (
-                    <div
-                      key={step.code}
-                      className={`publik-step-box ${
-                        step.state === 'done' ? 'is-done-light' : ''
-                      } ${step.state === 'current' ? 'is-active' : ''}`}
-                    >
-                      <div className="publik-step-inline-kicker">
-                        {step.state === 'done' ? (
-                          <Check size={16} strokeWidth={1.5} aria-hidden="true" />
-                        ) : null}
-                        <span>
+                        <span className="publik-track-marker" aria-hidden="true">
+                          {step.state === 'done' ? (
+                            <Check size={16} strokeWidth={1.5} />
+                          ) : (
+                            index + 1
+                          )}
+                        </span>
+                        <span className="publik-track-kicker">
                           {index + 1}. {stepStateLabel(step.state)}
                         </span>
-                      </div>
-                      <div className="publik-step-name">{step.name}</div>
-                    </div>
-                  ))}
-                </div>
+                        <span className="publik-track-name">{step.name}</span>
+                      </li>
+                    ))}
+                  </ol>
 
-                <div className="publik-subcards-desktop only-desktop-grid">
-                  <div className="publik-subcard">
-                    <h3 className="publik-subcard-title">
-                      Berkas pengajuan, {documents.length} berkas
-                    </h3>
-                    {documents.length === 0 ? (
-                      <p className="publik-subcard-desc">
-                        Belum ada berkas yang tercatat pada pengajuan ini.
-                      </p>
-                    ) : (
-                      <div className="publik-doc-list">
-                        {documents.map((document) => (
-                          <div key={document.id} className="publik-doc-row">
-                            <FileText size={16} strokeWidth={1.5} aria-hidden="true" />
-                            <div className="publik-doc-body">
-                              <strong title={document.filename}>{document.filename}</strong>
-                              <span>{document.category || 'Berkas'}</span>
+                  <div className="publik-status-grid">
+                    <div className="publik-subcard">
+                      <h3 className="publik-subcard-title">
+                        Berkas pengajuan, {documents.length} berkas
+                      </h3>
+                      {documents.length === 0 ? (
+                        <p className="publik-subcard-desc">
+                          Belum ada berkas yang tercatat pada pengajuan ini.
+                        </p>
+                      ) : (
+                        <div className="publik-doc-list">
+                          {documents.map((document) => (
+                            <div key={document.id} className="publik-doc-row">
+                              <FileText size={16} strokeWidth={1.5} aria-hidden="true" />
+                              <div className="publik-doc-body">
+                                <strong title={document.filename}>{document.filename}</strong>
+                                <span>{document.category || 'Berkas'}</span>
+                              </div>
+                              <Button
+                                variant="secondary"
+                                onClick={() => handleOpenDocument(document)}
+                              >
+                                <Download size={16} strokeWidth={1.5} aria-hidden="true" /> Lihat
+                              </Button>
                             </div>
-                            <Button
-                              variant="secondary"
-                              onClick={() => handleOpenDocument(document)}
-                            >
-                              <Download size={16} strokeWidth={1.5} aria-hidden="true" /> Lihat
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
 
-                  <div className="publik-subcard">
-                    <h3 className="publik-subcard-title">Unggah berkas pencairan dan bantuan</h3>
-                    <p className="publik-subcard-desc">
-                      Unggahan dibuka pada tahap 9 untuk berkas pencairan, atau tahap 10 yang
-                      dikembalikan untuk perbaikan. Gunakan tautan pelacakan resmi dari email kami.
-                    </p>
-                    <Button variant="primary" onClick={openUpload}>
-                      Unggah berkas pencairan
-                    </Button>
-                    <Button variant="secondary" onClick={() => setSupportOpen(true)}>
-                      Hubungi layanan resmi
-                    </Button>
-                  </div>
-                </div>
-              </section>
-
-              <section className="publik-card only-mobile-flex" aria-label="Perjalanan berkas">
-                <h3 className="publik-mob-card-title">Perjalanan berkas Anda</h3>
-                <div className="publik-mob-steps">
-                  {steps.map((step, index) => (
-                    <div key={step.code} className="publik-mob-step-row">
-                      <div className="publik-mob-step-left">
-                        {step.state === 'done' ? (
-                          <Check
-                            size={16}
-                            className="publik-mob-check"
-                            strokeWidth={1.5}
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        <span>
-                          {index + 1}. {step.name}, {stepStateLabel(step.state).toLowerCase()}
-                        </span>
+                    <div className="publik-subcard">
+                      <h3 className="publik-subcard-title">Unggah berkas pencairan dan bantuan</h3>
+                      <p className="publik-subcard-desc">
+                        Unggahan dibuka pada tahap 9 untuk berkas pencairan, atau tahap 10 yang
+                        dikembalikan untuk perbaikan. Gunakan tautan pelacakan resmi dari email kami.
+                      </p>
+                      <div className="publik-subcard-actions">
+                        <Button variant="primary" onClick={openUpload}>
+                          Unggah berkas pencairan
+                        </Button>
+                        <Button variant="secondary" onClick={() => setSupportOpen(true)}>
+                          Hubungi layanan resmi
+                        </Button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </section>
+                  </div>
 
-              <section className="publik-card only-mobile-flex" aria-label="Berkas dan bantuan">
-                <h3 className="publik-mob-card-title">Berkas dan bantuan</h3>
-                {documents.map((document) => (
-                  <Button
-                    key={document.id}
-                    variant="secondary"
-                    className="publik-btn-full"
-                    onClick={() => handleOpenDocument(document)}
-                  >
-                    <FileText size={16} strokeWidth={1.5} aria-hidden="true" /> {document.filename}
+                  <div className="publik-status-foot">
+                    <p className="publik-privacy-note">
+                      Nama petugas, catatan penilaian, dan skor tidak ditampilkan di halaman publik
+                      ini.
+                    </p>
+                    <Button variant="secondary" onClick={resetLookup}>
+                      Cek nomor lain
+                    </Button>
+                  </div>
+                </article>
+              ) : null}
+
+              {lookupError || (linkError && !record) ? (
+                <div className="publik-status-foot">
+                  <Button variant="secondary" onClick={resetLookup}>
+                    Cek nomor lain
                   </Button>
-                ))}
-                <Button variant="primary" className="publik-btn-full" onClick={openUpload}>
-                  Unggah berkas pencairan
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="publik-btn-full"
-                  onClick={() => setSupportOpen(true)}
-                >
-                  Tanya ke layanan resmi
-                </Button>
-              </section>
-            </>
+                </div>
+              ) : null}
+            </section>
           ) : null}
+        </div>
+      </main>
 
-          <section className="publik-wbs-card" aria-label="Layanan bebas pungutan">
-            <span className="publik-wbs-pill">Layanan bebas pungutan</span>
-            <p className="publik-wbs-text">
+      <footer className="publik-footer">
+        <div className="publik-footer-inner">
+          <section className="publik-footer-block" aria-label="Layanan bebas pungutan">
+            <h2 className="publik-footer-title">Layanan bebas pungutan</h2>
+            <p className="publik-footer-text">
               Semua penyaluran BSI Maslahat 100% gratis tanpa potongan. Jika ada oknum meminta
               biaya, segera laporkan.
             </p>
-            <Button
-              variant="secondary"
-              className="publik-wbs-btn"
-              onClick={() => openWbs(regNumber.trim())}
-            >
+            <Button variant="secondary" onClick={() => openWbs(regNumber.trim())}>
               Laporkan pelanggaran
             </Button>
           </section>
 
-          <footer className="publik-footer only-desktop-flex">
-            <div>Portal lacak pengajuan bantuan, BSI Maslahat</div>
-            <div>2026 BSI Maslahat, bsimaslahat.or.id</div>
-          </footer>
+          <section className="publik-footer-block" aria-label="Bantuan pelacakan">
+            <h2 className="publik-footer-title">Bantuan</h2>
+            <div className="publik-footer-links">
+              <button
+                type="button"
+                className="publik-footer-link"
+                onClick={() => {
+                  setActiveNav('panduan');
+                  setGuideOpen(true);
+                  document.getElementById('publik-reg')?.focus();
+                }}
+              >
+                Panduan cara mengajukan
+              </button>
+              <button
+                type="button"
+                className="publik-footer-link"
+                onClick={() => setSupportOpen(true)}
+              >
+                Hubungi layanan resmi
+              </button>
+              <button type="button" className="publik-footer-link" onClick={handleBackToMain}>
+                Ke bsimaslahat.or.id
+              </button>
+            </div>
+          </section>
+
+          <section className="publik-footer-block" aria-label="Privasi pelacakan">
+            <h2 className="publik-footer-title">Privasi pelacakan</h2>
+            <p className="publik-footer-text">
+              Status publik hanya menampilkan tahap dan berkas. Nama petugas, catatan penilaian, dan
+              skor tidak ditampilkan.
+            </p>
+          </section>
         </div>
-      </main>
+        <div className="publik-footer-brand">
+          <span>Portal lacak pengajuan bantuan, BSI Maslahat</span>
+          <span>2026 BSI Maslahat, bsimaslahat.or.id</span>
+        </div>
+      </footer>
 
       {uploadOpen ? (
         <Modal
