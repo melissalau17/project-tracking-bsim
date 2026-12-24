@@ -76,8 +76,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--color-mint, #e6f4f1);
-  color: var(--color-brand, #006b63);
+  background: var(--color-mint);
+  color: var(--color-brand);
   font-size: 12px;
   font-weight: 500;
   display: inline-flex;
@@ -97,7 +97,7 @@
   padding: 0;
   font-size: inherit;
   font-weight: 500;
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
   cursor: pointer;
 }
 
@@ -135,8 +135,8 @@
 }
 
 .audit-card-item {
-  background-color: #ffffff;
-  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -145,8 +145,8 @@
 }
 
 .audit-card-item.is-red {
-  background-color: var(--color-danger-bg, #fef2f2);
-  border-color: var(--color-danger, #dc2626);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }
 
 .audit-card-head {
