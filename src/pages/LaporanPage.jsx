@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Download } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download } from "lucide-react";
 import { useAccess } from "../context/AccessContext";
 import { useHcd } from "../context/HcdContext";
 import Button from "../components/Button";
 import ConfirmDialog from "../components/ConfirmDialog";
-import FormField from "../components/FormField";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import KpiCard from "../components/KpiCard";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import {
   EmptyStateCard,
   ErrorStateCard,
@@ -17,17 +20,10 @@ import {
   STAGE_BY_ORDER,
   financeStatusLabel,
   formatDate,
-  formatRupiah,
   unitOptionLabel,
 } from "../lib/hcd";
 import "../styles/ops-pages.css";
 import "../styles/laporan.css";
-
-const FORMATS = [
-  { value: "csv", label: "CSV" },
-  { value: "xls", label: "XLS" },
-  { value: "pdf", label: "PDF" },
-];
 
 function daysBetween(startValue, endValue = new Date()) {
   if (!startValue) return null;
@@ -77,12 +73,10 @@ function fromDateError(value) {
 }
 
 export default function LaporanPage() {
-  const navigate = useNavigate();
   const { canExportReports: canExport } = useAccess();
   const {
     submissions,
     units,
-    slaConfigs,
     loading,
     error,
     refresh,
@@ -94,7 +88,7 @@ export default function LaporanPage() {
   const [slaFilter, setSlaFilter] = useState("ALL");
   const [fromDate, setFromDate] = useState("");
   const [fromError, setFromError] = useState("");
-  const [format, setFormat] = useState("csv");
+  const [format, setFormat] = useState("xls");
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
   const [actionError, setActionError] = useState(null);
@@ -233,48 +227,39 @@ export default function LaporanPage() {
       .sort((a, b) => b.total - a.total);
   }, [rows]);
 
-  const perStage = useMemo(() => {
-    const max = Math.max(
-      1,
-      ...Object.values(
-        rows.reduce((acc, row) => {
-          acc[row.stage] = (acc[row.stage] || 0) + 1;
-          return acc;
-        }, {}),
-      ),
-    );
-    return Object.entries(
-      rows.reduce((acc, row) => {
-        acc[row.stage] = (acc[row.stage] || 0) + 1;
-        return acc;
-      }, {}),
-    )
-      .map(([stage, count]) => ({
-        stage: Number(stage),
-        name: STAGE_BY_ORDER.get(Number(stage))?.name || `Tahap ${stage}`,
-        count,
-        pct: Math.round((count / max) * 100),
-        target:
-          slaConfigs.find((config) => Number(config.stage) === Number(stage))
-            ?.target || null,
-      }))
-      .sort((a, b) => a.stage - b.stage);
-  }, [rows, slaConfigs]);
-
-  function requestExport() {
+  function requestExport(nextFormat = format) {
     const nextFromError = fromDateError(fromDate);
     setFromError(nextFromError);
     if (nextFromError) return;
+    setFormat(nextFormat);
     setActionError(null);
     setConfirmExport(true);
   }
+
+  const busiestUnit = perUnit[0] || null;
+  const passRate =
+    metrics.total > 0
+      ? ((metrics.total - metrics.rejected) / metrics.total) * 100
+      : null;
+  const stageGroups = [
+    { id: "t1-4", label: "T1 s.d. T4 (Input, DBG, Unit & PIC)", stages: [1, 2, 3, 4] },
+    { id: "t5-6", label: "T5 s.d. T6 (Asesmen & Review Asmen)", stages: [5, 6] },
+    { id: "t7-8", label: "T7 s.d. T8 (Risiko DBG & Direksi)", stages: [7, 8] },
+    { id: "t9-10", label: "T9 s.d. T10 (Berkas & Review DBG)", stages: [9, 10] },
+  ].map((group) => {
+    const ages = rows
+      .filter((row) => group.stages.includes(row.stage))
+      .map((row) => daysBetween(row.receivedDate));
+    return { ...group, avgAge: average(ages), count: ages.length };
+  });
 
   async function handleExport() {
     setActionError(null);
     setExporting(true);
     try {
+      const exportFormat = format;
       const { blob, filename } = await exportReport({
-        format,
+        format: exportFormat,
         unitId: unitFilter === "ALL" ? undefined : unitFilter,
         stage: stageFilter === "ALL" ? undefined : stageFilter,
         slaStatus: slaFilter === "ALL" ? undefined : slaFilter,
@@ -302,39 +287,52 @@ export default function LaporanPage() {
 
   return (
     <div className="ops-page laporan-ops-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke dashboard
-        </button>
-        <span className="ops-access-pill">Laporan pimpinan dan staf</span>
-      </div>
-
-      <div className="ops-header-row">
-        <div className="ops-title-block">
-          <h1 className="ops-title">Laporan penyaluran HCD</h1>
-          <p className="ops-subtitle">
-            Angka di bawah dihitung dari data server. Filter yang sama dipakai saat mengunduh laporan resmi.
-          </p>
-          <p className="ops-access-pill ops-only-mobile">Laporan pimpinan dan staf</p>
-        </div>
-        <div className="ops-header-actions">
-          <Button
-            variant="primary"
-            className="laporan-export-btn"
-            onClick={requestExport}
-            disabled={!canExport}
-            loading={exporting}
-            pendingLabel="Menyiapkan laporan"
-          >
-            <Download size={16} strokeWidth={1.5} aria-hidden="true" />
-            {`Unduh ${format.toUpperCase()}`}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        backTo="/dashboard"
+        backLabel="Kembali ke Dashboard"
+        title="Laporan Penyaluran"
+        actions={
+          <>
+            <label className="laporan-period">
+              <span className="sr-only">Diterima sejak</span>
+              <input
+                type="date"
+                className="ui-input"
+                value={fromDate}
+                max={todayIso()}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  if (fromError) setFromError("");
+                }}
+                onBlur={() => setFromError(fromDateError(fromDate))}
+                aria-label="Diterima sejak"
+              />
+            </label>
+            <Button
+              variant="secondary"
+              className="laporan-export-btn"
+              onClick={() => requestExport("pdf")}
+              disabled={!canExport}
+              loading={exporting && format === "pdf"}
+              pendingLabel="Menyiapkan PDF"
+            >
+              <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+              Export PDF Resmi
+            </Button>
+            <Button
+              variant="primary"
+              className="laporan-export-btn"
+              onClick={() => requestExport("xls")}
+              disabled={!canExport}
+              loading={exporting && format === "xls"}
+              pendingLabel="Menyiapkan Excel"
+            >
+              <Download size={16} strokeWidth={1.5} aria-hidden="true" />
+              Export Excel (.xlsx)
+            </Button>
+          </>
+        }
+      />
 
       {toast ? (
         <div className="ui-toast" role="status" aria-live="polite">
@@ -362,95 +360,72 @@ export default function LaporanPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="modal-grid-2 rep-filter-grid laporan-filter-grid">
-          <FormField id="laporan-unit" label="Unit">
-            <select
-              className="ui-select"
-              value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-            >
-              <option value="ALL">Semua unit</option>
-              {units.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unitOptionLabel(unit)}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField id="laporan-stage" label="Tahap">
-            <select
-              className="ui-select"
-              value={stageFilter}
-              onChange={(e) => setStageFilter(e.target.value)}
-            >
-              <option value="ALL">Semua tahap</option>
-              {[...STAGE_BY_ORDER.values()].map((stage) => (
-                <option key={stage.order} value={stage.order}>
-                  Tahap {stage.order}, {stage.name}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField id="laporan-sla" label="Status SLA">
-            <select
-              className="ui-select"
-              value={slaFilter}
-              onChange={(e) => setSlaFilter(e.target.value)}
-            >
-              <option value="ALL">Semua status</option>
-              <option value="normal">Sesuai SLA</option>
-              <option value="warning">Mendekati jatuh tempo</option>
-              <option value="overdue">SLA overdue</option>
-              <option value="done">Selesai atau cair</option>
-              <option value="rejected">Ditolak</option>
-            </select>
-          </FormField>
-          <FormField
-            id="laporan-from"
-            label="Diterima sejak"
-            optional
-            helper="Kosongkan untuk semua tanggal. Tanggal memakai kalender lokal."
-            error={fromError}
-          >
-            <input
-              type="date"
-              className="ui-input"
-              value={fromDate}
-              max={todayIso()}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                if (fromError) setFromError("");
-              }}
-              onBlur={() => setFromError(fromDateError(fromDate))}
-            />
-          </FormField>
-          <FormField
-            id="laporan-format"
-            label="Format unduhan"
-            helper="CSV untuk olah data. XLS atau PDF untuk laporan resmi."
-          >
-            <select
-              className="ui-select"
-              value={format}
-              onChange={(e) => setFormat(e.target.value)}
-            >
-              {FORMATS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          {filtersActive ? (
-            <div className="laporan-reset-wrap">
-              <Button variant="secondary" onClick={resetFilters}>
-                Reset filter
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <FilterBarCard
+        filters={[
+          {
+            id: "unit",
+            label: "Unit",
+            value: unitFilter,
+            onChange: setUnitFilter,
+            options: [
+              { value: "ALL", label: "Semua unit" },
+              ...units.map((unit) => ({
+                value: unit.id,
+                label: unitOptionLabel(unit),
+              })),
+            ],
+          },
+          {
+            id: "stage",
+            label: "Tahap",
+            value: stageFilter,
+            onChange: setStageFilter,
+            options: [
+              { value: "ALL", label: "Semua tahap" },
+              ...[...STAGE_BY_ORDER.values()].map((stage) => ({
+                value: String(stage.order),
+                label: `Tahap ${stage.order}, ${stage.name}`,
+              })),
+            ],
+          },
+          {
+            id: "sla",
+            label: "Status SLA",
+            value: slaFilter,
+            onChange: setSlaFilter,
+            options: [
+              { value: "ALL", label: "Semua status" },
+              { value: "normal", label: "Sesuai SLA" },
+              { value: "warning", label: "Mendekati jatuh tempo" },
+              { value: "overdue", label: "SLA overdue" },
+              { value: "done", label: "Selesai atau cair" },
+              { value: "rejected", label: "Ditolak" },
+            ],
+          },
+        ]}
+      >
+        {filtersActive ? (
+          <Button variant="secondary" onClick={resetFilters}>
+            Reset filter
+          </Button>
+        ) : null}
+        <Button
+          variant="secondary"
+          onClick={() => requestExport("csv")}
+          disabled={!canExport}
+        >
+          Export CSV
+        </Button>
+      </FilterBarCard>
+      {fromError ? (
+        <InlineAlert
+          tone="error"
+          title="Tanggal filter belum valid"
+          recovery="Pilih tanggal hari ini atau sebelumnya."
+        >
+          {fromError}
+        </InlineAlert>
+      ) : null}
 
       {loading ? (
         <LoadingStateCard
@@ -468,39 +443,40 @@ export default function LaporanPage() {
         />
       ) : (
         <>
-          <div className="rep-kpi-grid">
-            <article className="rep-kpi-card">
-              <div className="rep-kpi-label">Total berkas</div>
-              <div className="rep-kpi-value is-teal">{metrics.total}</div>
-              <div className="rep-kpi-sub">
-                {metrics.active} aktif, {metrics.rejected} ditolak
-              </div>
-            </article>
-            <article className="rep-kpi-card">
-              <div className="rep-kpi-label">Sudah cair</div>
-              <div className="rep-kpi-value">{metrics.paid}</div>
-              <div className="rep-kpi-sub">
-                {formatRupiah(metrics.paidAmount)} tersalurkan
-              </div>
-            </article>
-            <article className="rep-kpi-card">
-              <div className="rep-kpi-label">Proses FSG</div>
-              <div className="rep-kpi-value">{metrics.processing}</div>
-              <div className="rep-kpi-sub">Diajukan ke FSG atau diproses FSG</div>
-            </article>
-            <article className="rep-kpi-card">
-              <div className="rep-kpi-label">SLA overdue</div>
-              <div
-                className={`rep-kpi-value${metrics.overdue > 0 ? " is-overdue" : ""}`}
-              >
-                {metrics.overdue}
-              </div>
-              <div className="rep-kpi-sub">
-                {metrics.compliance === null
-                  ? "Belum ada data"
-                  : `${metrics.compliance.toFixed(1)}% sesuai SLA`}
-              </div>
-            </article>
+          <div className="laporan-kpi-grid">
+            <KpiCard
+              variant="highlight"
+              eyebrow="Selesai Review & Proses Pencairan FSG"
+              value={`${metrics.paid + metrics.processing} Berkas`}
+              caption={`${metrics.paid} Sudah Cair (PAID) · ${metrics.processing} Proses FSG`}
+            />
+            <KpiCard
+              eyebrow="Rata-Rata Durasi HCD (T1-T10)"
+              value={
+                metrics.avgAge === null
+                  ? "—"
+                  : `${metrics.avgAge.toFixed(1)} Hari Kerja`
+              }
+              caption="Hari kerja dihitung dari tanggal terima"
+            />
+            <KpiCard
+              eyebrow="Tingkat Kelulusan Pengajuan"
+              value={passRate === null ? "—" : `${passRate.toFixed(1)}% Lolos`}
+              caption={`${metrics.rejected} ditolak, syarat tidak terpenuhi`}
+            />
+            <KpiCard
+              eyebrow="Unit Dengan Berkas Terbanyak"
+              value={
+                busiestUnit
+                  ? `${busiestUnit.code} (${busiestUnit.total} Berkas)`
+                  : "—"
+              }
+              caption={
+                busiestUnit
+                  ? `${busiestUnit.paid} sudah cair, ${busiestUnit.processing} proses FSG`
+                  : "Belum ada unit"
+              }
+            />
           </div>
 
           {rows.length === 0 ? (
@@ -521,54 +497,123 @@ export default function LaporanPage() {
             )
           ) : (
             <>
-              <section className="ops-table-card rep-table-wrap laporan-desktop-table">
-                <h2 className="rep-panel-title rep-section-title">Rekap per unit</h2>
-                <table className="ops-table">
-                  <thead>
-                    <tr>
-                      <th>Unit</th>
-                      <th>Berkas</th>
-                      <th>Cair</th>
-                      <th>Proses FSG</th>
-                      <th>Ditolak</th>
-                      <th>Overdue</th>
-                      <th>Rata-rata umur</th>
-                      <th>Kepatuhan SLA</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {perUnit.map((bucket) => (
-                      <tr key={bucket.unitId || bucket.code}>
-                        <td>
-                          <div className="ops-strong">{bucket.code}</div>
-                          <div className="ops-subline">{bucket.name}</div>
-                        </td>
-                        <td className="ops-strong">{bucket.total}</td>
-                        <td>{bucket.paid}</td>
-                        <td>{bucket.processing}</td>
-                        <td>{bucket.rejected}</td>
-                        <td>
-                          {bucket.overdue > 0 ? (
-                            <StatusBadge tone="overdue">{bucket.overdue} overdue</StatusBadge>
-                          ) : (
-                            "0"
-                          )}
-                        </td>
-                        <td>
-                          {bucket.avgAge === null
-                            ? "—"
-                            : `${bucket.avgAge.toFixed(1)} hari`}
-                        </td>
-                        <td>
-                          {bucket.compliance === null
-                            ? "—"
-                            : `${bucket.compliance.toFixed(1)}%`}
-                        </td>
-                      </tr>
+              <div className="laporan-chart-grid">
+                <section className="ops-table-card">
+                  <h2 className="rep-panel-title">
+                    Sebaran Unit Penyaluran (CAG & CRG) serta Kepatuhan DBG
+                  </h2>
+                  <div className="rep-stage-list">
+                    {perUnit.map((bucket) => {
+                      const pct =
+                        metrics.total > 0
+                          ? Math.round((bucket.total / metrics.total) * 100)
+                          : 0;
+                      return (
+                        <div key={bucket.unitId || bucket.code} className="rep-bar-row">
+                          <div className="rep-bar-head">
+                            <span>
+                              Unit {bucket.code} · Lolos Tahap 10
+                            </span>
+                            <span>
+                              {bucket.total} berkas ({pct}%)
+                            </span>
+                          </div>
+                          <div
+                            className="rep-bar-track"
+                            role="img"
+                            aria-label={`Unit ${bucket.code}: ${bucket.total} berkas, ${pct} persen`}
+                          >
+                            <div
+                              className="rep-bar-fill"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="ops-table-card">
+                  <h2 className="rep-panel-title">
+                    Rata-Rata Lama Proses & Titik Antrean per Tahap
+                  </h2>
+                  <div className="laporan-stage-groups">
+                    {stageGroups.map((group) => (
+                      <div
+                        key={group.id}
+                        className={`laporan-stage-row${
+                          group.id === "t7-8" ? " is-watch" : ""
+                        }`}
+                      >
+                        <span>{group.label}</span>
+                        <strong>
+                          {group.avgAge === null
+                            ? "Belum ada berkas"
+                            : `${group.avgAge.toFixed(1)} Hari`}
+                        </strong>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
-              </section>
+                  </div>
+                </section>
+              </div>
+
+              <div className="laporan-desktop-table">
+                <DenseDataTable
+                  columns={[
+                    {
+                      key: "unit",
+                      header: "Unit",
+                      render: (bucket) => (
+                        <TableCell primary={bucket.code} caption={bucket.name} />
+                      ),
+                    },
+                    {
+                      key: "program",
+                      header: "Program Penyaluran HCD",
+                      render: (bucket) => bucket.name,
+                    },
+                    {
+                      key: "count",
+                      header: "Berkas ke FSG",
+                      render: (bucket) => `${bucket.total} berkas`,
+                    },
+                    {
+                      key: "sla",
+                      header: "Kepatuhan SLA HCD",
+                      render: (bucket) =>
+                        bucket.compliance === null
+                          ? "—"
+                          : `${bucket.compliance.toFixed(0)}% Sesuai SLA`,
+                    },
+                    {
+                      key: "age",
+                      header: "Rata-Rata Hari",
+                      render: (bucket) =>
+                        bucket.avgAge === null
+                          ? "—"
+                          : `${bucket.avgAge.toFixed(1)} Hari`,
+                    },
+                    {
+                      key: "handoff",
+                      header: "Handoff FSG",
+                      render: (bucket) =>
+                        bucket.processing > 0
+                          ? `${bucket.processing} proses FSG`
+                          : bucket.paid > 0
+                            ? "Terupdate di FSG"
+                            : "Belum handoff",
+                    },
+                  ]}
+                  rows={perUnit}
+                  getRowId={(bucket) => bucket.unitId || bucket.code}
+                  summary={`Total ${metrics.total} berkas · ${
+                    metrics.compliance === null
+                      ? "SLA belum ada"
+                      : `${metrics.compliance.toFixed(1)}% sesuai SLA`
+                  }`}
+                />
+              </div>
 
               <section className="laporan-mobile-cards" aria-label="Rekap per unit">
                 <h2 className="rep-panel-title">Rekap per unit</h2>
@@ -579,7 +624,7 @@ export default function LaporanPage() {
                     <p>{bucket.total} berkas, {bucket.paid} cair, {bucket.processing} proses FSG, {bucket.rejected} ditolak</p>
                     <p>
                       {bucket.overdue > 0 ? (
-                        <StatusBadge tone="overdue">{bucket.overdue} overdue</StatusBadge>
+                        <StatusPill tone="overdue">{bucket.overdue} overdue</StatusPill>
                       ) : (
                         "0 overdue"
                       )}
@@ -590,37 +635,6 @@ export default function LaporanPage() {
                     </p>
                   </article>
                 ))}
-              </section>
-
-              <section className="ops-table-card">
-                <h2 className="rep-panel-title rep-section-title">
-                  Sebaran berkas per tahap
-                </h2>
-                <div className="rep-stage-list">
-                  {perStage.map((stage) => (
-                    <div key={stage.stage} className="rep-bar-row">
-                      <div className="rep-bar-head">
-                        <span>
-                          Tahap {stage.stage}, {stage.name}
-                        </span>
-                        <span>
-                          {stage.count} berkas
-                          {stage.target ? `, target ${stage.target} hari` : ""}
-                        </span>
-                      </div>
-                      <div
-                        className="rep-bar-track"
-                        role="img"
-                        aria-label={`Tahap ${stage.stage}, ${stage.name}: ${stage.count} berkas`}
-                      >
-                        <div
-                          className="rep-bar-fill"
-                          style={{ width: `${stage.pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </section>
 
               <p className="ops-subtitle">
@@ -661,9 +675,9 @@ export default function LaporanPage() {
                         <td>{row.stageTitle}</td>
                         <td>{financeLabel(row.financeStatus)}</td>
                         <td>
-                          <StatusBadge tone={slaTone(row.slaStatus)}>
+                          <StatusPill tone={slaTone(row.slaStatus)}>
                             {row.slaBadge}
-                          </StatusBadge>
+                          </StatusPill>
                         </td>
                         <td>{formatDate(row.receivedDate)}</td>
                         <td>{row.amountLabel}</td>
@@ -684,7 +698,7 @@ export default function LaporanPage() {
                     <p className="ops-subline">Unit {row.unitCode || "—"}</p>
                     <p>{row.stageTitle}</p>
                     <p>{financeLabel(row.financeStatus)}</p>
-                    <StatusBadge tone={slaTone(row.slaStatus)}>{row.slaBadge}</StatusBadge>
+                    <StatusPill tone={slaTone(row.slaStatus)}>{row.slaBadge}</StatusPill>
                     <p>
                       {formatDate(row.receivedDate)} · {row.amountLabel}
                     </p>
