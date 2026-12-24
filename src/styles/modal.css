@@ -46,9 +46,9 @@
   max-width: 520px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
-  background-color: var(--color-bg-surface, #ffffff);
-  color: var(--color-text-body, #111827);
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-body);
+  border: 1px solid var(--color-border-card);
   border-radius: var(--radius-card, 12px);
   padding: 24px;
   display: flex;
@@ -70,11 +70,11 @@
 
 .modal-card.is-primary,
 .ui-modal-card.is-primary {
-  border-color: var(--color-brand, #006b63);
+  border-color: var(--color-brand);
 }
 
 .modal-card.is-destructive {
-  border-color: var(--color-danger, #dc2626);
+  border-color: var(--color-danger);
 }
 
 .modal-head {
@@ -90,19 +90,19 @@
   font-size: 16px;
   line-height: 22px;
   font-weight: 500;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
 }
 
 .modal-subtitle {
   margin: 4px 0 0;
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-subtitle strong,
 .modal-desc strong {
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
   font-weight: 500;
 }
 
@@ -110,7 +110,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-eyebrow {
@@ -119,7 +119,7 @@
   line-height: 16px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted);
   margin-bottom: 4px;
 }
 
@@ -130,10 +130,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  border: 1px solid var(--color-border-card);
   border-radius: var(--radius-md, 8px);
-  background-color: var(--color-bg-page, #f8fafc);
-  color: var(--color-text-muted, #52606d);
+  background-color: var(--color-bg-page);
+  color: var(--color-text-muted);
   cursor: pointer;
   transition:
     background-color var(--transition-fast, 160ms ease),
@@ -141,8 +141,8 @@
 }
 
 .modal-close:hover {
-  background-color: var(--color-bg-raised, #f1f5f9);
-  color: var(--color-text-heading, #111827);
+  background-color: var(--color-bg-raised);
+  color: var(--color-text-heading);
 }
 
 .modal-form-grid {
@@ -164,12 +164,12 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-field > span,
 .modal-field > label {
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-field input,
@@ -179,11 +179,11 @@
   width: 100%;
   padding: 8px 12px;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--color-border-input, #e2e8f0);
-  background-color: var(--color-bg-input, #f8fafc);
+  border: 1px solid var(--color-border-input);
+  background-color: var(--color-bg-input);
   font-size: 14px;
   font-weight: 400;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
   outline: none;
   transition:
     border-color var(--transition-fast, 160ms ease),
@@ -203,11 +203,11 @@
   box-sizing: border-box;
   width: 100%;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--color-border-input, #e2e8f0);
-  background-color: var(--color-bg-input, #f8fafc);
+  border: 1px solid var(--color-border-input);
+  background-color: var(--color-bg-input);
   font-size: 14px;
   font-weight: 400;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
 }
 
 .modal-dropzone {
@@ -219,20 +219,20 @@
   gap: 8px;
   min-height: 148px;
   padding: 20px 16px;
-  border: 1px dashed var(--color-text-subtle, #64748b);
+  border: 1px dashed var(--color-text-subtle);
   border-radius: 12px;
-  background-color: var(--color-bg-raised, #f1f5f9);
+  background-color: var(--color-bg-raised);
   text-align: center;
   cursor: pointer;
 }
 
 .modal-dropzone:hover,
 .modal-dropzone.is-dragover {
-  background-color: var(--color-primary-soft, #e6f4f1);
+  background-color: var(--color-primary-soft);
 }
 
 .modal-dropzone:focus-within {
-  outline: 3px solid #0f766e;
+  outline: 3px solid var(--color-brand);
   outline-offset: 3px;
 }
 
@@ -249,14 +249,14 @@
 }
 
 .modal-dropzone svg {
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-dropzone-title {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
 }
 
 .modal-dropzone-action {
@@ -265,36 +265,36 @@
   justify-content: center;
   height: 36px;
   padding: 0 16px;
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  border: 1px solid var(--color-border-card);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
 }
 
 .modal-dropzone-sub {
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .modal-field input:focus,
 .modal-field select:focus,
 .modal-field textarea:focus,
 .modal-field .placeholder-select-trigger:focus {
-  border-color: #0f766e;
-  background-color: #ffffff;
+  border-color: var(--color-success-text);
+  background-color: var(--color-surface);
 }
 
 .modal-field input:disabled,
 .modal-field select:disabled,
 .modal-field textarea:disabled,
 .modal-field .placeholder-select-trigger:disabled {
-  background-color: var(--color-bg-raised, #f1f5f9);
-  color: var(--color-text-subtle, #64748b);
+  background-color: var(--color-bg-raised);
+  color: var(--color-text-subtle);
   cursor: not-allowed;
 }
 
@@ -308,7 +308,7 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
-  color: var(--color-text-subtle, #64748b);
+  color: var(--color-text-subtle);
 }
 
 .modal-actions {
@@ -340,33 +340,33 @@
 }
 
 .modal-btn-secondary {
-  border: 1px solid var(--color-border-card, #e2e8f0);
-  background-color: #ffffff;
-  color: var(--color-text-heading, #111827);
+  border: 1px solid var(--color-border-card);
+  background-color: var(--color-surface);
+  color: var(--color-text-heading);
 }
 
 .modal-btn-secondary:hover {
-  background-color: var(--color-bg-raised, #f1f5f9);
+  background-color: var(--color-bg-raised);
 }
 
 .modal-btn-primary {
   border: 1px solid transparent;
-  background-color: var(--color-primary, #006b61);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .modal-btn-primary:hover {
-  background-color: var(--color-primary-hover, #00564e);
+  background-color: var(--color-primary-hover);
 }
 
 .modal-btn-danger {
-  border: 1px solid var(--color-danger-border, #fecaca);
-  background-color: var(--color-danger-bg, #fef2f2);
-  color: #b91c1c;
+  border: 1px solid var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .modal-btn-danger:hover {
-  background-color: #fee2e2;
+  background-color: var(--color-danger-bg);
 }
 
 .modal-btn-secondary:disabled,
@@ -394,10 +394,10 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  border: 1px solid var(--color-border-card);
   border-radius: var(--radius-md, 8px);
-  background-color: #ffffff;
-  color: var(--color-text-body, #111827);
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
   text-align: left;
   font-size: 14px;
   font-weight: 500;
@@ -408,13 +408,13 @@
 }
 
 .modal-choice:hover {
-  background-color: var(--color-bg-raised, #f1f5f9);
+  background-color: var(--color-bg-raised);
 }
 
 .modal-choice.is-selected {
-  border-color: var(--color-border-card, #e2e8f0);
-  background-color: var(--color-bg-raised, #f1f5f9);
-  color: var(--color-primary, #006b61);
+  border-color: var(--color-border-card);
+  background-color: var(--color-bg-raised);
+  color: var(--color-primary);
 }
 
 .modal-choice-name {
@@ -433,7 +433,7 @@
 .modal-choice-name span {
   font-size: 12px;
   font-weight: 400;
-  color: var(--color-text-subtle, #64748b);
+  color: var(--color-text-subtle);
 }
 
 .modal-choice-meta {
@@ -442,11 +442,11 @@
   font-size: 12px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-subtle, #64748b);
+  color: var(--color-text-subtle);
 }
 
 .modal-choice.is-selected .modal-choice-meta {
-  color: var(--color-primary, #006b61);
+  color: var(--color-primary);
 }
 
 .modal-choice:disabled {
@@ -466,21 +466,21 @@
 }
 
 .modal-alert.is-warning {
-  border: 1px solid var(--color-warning-border, #e5a93b);
-  background-color: var(--color-warning-bg, #fffbeb);
-  color: #92400e;
+  border: 1px solid var(--color-warning-border);
+  background-color: var(--color-warning-bg);
+  color: var(--color-amber);
 }
 
 .modal-alert.is-info {
-  border: 1px solid var(--color-border-card, #e2e8f0);
-  background-color: var(--color-bg-raised, #f1f5f9);
-  color: var(--color-success-text, #0f766e);
+  border: 1px solid var(--color-border-card);
+  background-color: var(--color-bg-raised);
+  color: var(--color-success-text);
 }
 
 .modal-alert.is-danger {
-  border: 1px solid var(--color-danger-border, #fecaca);
-  background-color: var(--color-danger-bg, #fef2f2);
-  color: #991b1b;
+  border: 1px solid var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .modal-summary {
@@ -488,9 +488,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  border: 1px solid var(--color-border-card);
   border-radius: var(--radius-md, 8px);
-  background-color: var(--color-bg-page, #f8fafc);
+  background-color: var(--color-bg-page);
 }
 
 .modal-summary-item {
@@ -504,14 +504,14 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  color: var(--color-text-subtle, #64748b);
+  color: var(--color-text-subtle);
 }
 
 .modal-summary-item dd {
   margin: 0;
   font-size: 14px;
   font-weight: 500;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -526,46 +526,46 @@
   gap: 8px;
   padding: 20px;
   border-radius: var(--radius-card, 12px);
-  border: 1px solid var(--color-border-subtle, #e2e8f0);
-  background-color: #ffffff;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface);
   text-align: left;
 }
 
 .ui-state-card.is-empty {
   border-style: solid;
-  border-color: var(--color-border, #e2e8f0);
-  background-color: #ffffff;
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
 }
 
 .ui-state-card.is-loading {
-  border-color: var(--color-brand, #006b63);
-  background-color: #ffffff;
+  border-color: var(--color-brand);
+  background-color: var(--color-surface);
 }
 
 .ui-state-card.is-error {
-  border-color: var(--color-danger, #dc2626);
-  background-color: #ffffff;
+  border-color: var(--color-danger);
+  background-color: var(--color-surface);
 }
 
 .ui-state-title {
   font-size: 16px;
   font-weight: 500;
   line-height: 22px;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
 }
 
 .ui-state-title.is-teal {
-  color: var(--color-brand, #006b63);
+  color: var(--color-brand);
 }
 
 .ui-state-title.is-red {
-  color: var(--color-danger, #dc2626);
+  color: var(--color-danger);
 }
 
 .ui-state-desc {
   font-size: 14px;
   line-height: 20px;
-  color: var(--color-text-muted, #52606d);
+  color: var(--color-text-muted);
 }
 
 .ui-state-btn {
@@ -581,21 +581,21 @@
 }
 
 .ui-state-btn.is-teal {
-  background-color: var(--color-brand, #006b63);
-  color: #ffffff;
+  background-color: var(--color-brand);
+  color: var(--color-surface);
 }
 
 .ui-state-btn.is-teal:hover {
-  background-color: var(--color-primary-hover, #00564e);
+  background-color: var(--color-primary-hover);
 }
 
 .ui-state-btn.is-red {
-  background-color: var(--color-danger, #dc2626);
-  color: #ffffff;
+  background-color: var(--color-danger);
+  color: var(--color-surface);
 }
 
 .ui-state-btn.is-red:hover {
-  background-color: #b91c1c;
+  background-color: var(--color-danger);
 }
 
 .ui-state-btn:disabled {
@@ -606,7 +606,7 @@
 .ui-progress-track {
   height: 8px;
   border-radius: 4px;
-  background-color: var(--color-bg-raised, #f1f5f9);
+  background-color: var(--color-bg-raised);
   overflow: hidden;
 }
 
@@ -614,7 +614,7 @@
   height: 100%;
   width: 100%;
   border-radius: 4px;
-  background-color: var(--color-primary, #006b61);
+  background-color: var(--color-primary);
   transform-origin: left center;
   transition: transform 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
@@ -624,8 +624,8 @@
   max-width: 520px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
-  background-color: #ffffff;
-  border: 1px solid var(--color-border-card, #e2e8f0);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-card);
   border-radius: var(--radius-card, 12px);
   padding: 24px;
   display: flex;
@@ -641,13 +641,13 @@
   line-height: 16px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted);
 }
 
 .ui-modal-heading {
   font-size: 16px;
   font-weight: 500;
-  color: var(--color-text-heading, #111827);
+  color: var(--color-text-heading);
   line-height: 22px;
 }
 
@@ -662,18 +662,18 @@
   width: 100%;
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid var(--color-border-input, #e2e8f0);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-md, 8px);
-  background-color: var(--color-bg-input, #f8fafc);
-  color: var(--color-text-heading, #111827);
+  background-color: var(--color-bg-input);
+  color: var(--color-text-heading);
   font-size: 14px;
   outline: none;
 }
 
 .ui-modal-select:focus,
 .ui-modal-input:focus {
-  border-color: #0f766e;
-  background-color: #ffffff;
+  border-color: var(--color-success-text);
+  background-color: var(--color-surface);
 }
 
 .ui-modal-actions {
@@ -694,19 +694,19 @@
 }
 
 .ui-modal-btn-cancel {
-  border: 1px solid var(--color-border-card, #e2e8f0);
-  background-color: #ffffff;
-  color: var(--color-text-heading, #111827);
+  border: 1px solid var(--color-border-card);
+  background-color: var(--color-surface);
+  color: var(--color-text-heading);
 }
 
 .ui-modal-btn-save {
   border: 1px solid transparent;
-  background-color: var(--color-primary, #006b61);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .ui-modal-btn-save:hover {
-  background-color: var(--color-primary-hover, #00564e);
+  background-color: var(--color-primary-hover);
 }
 
 /* ==========================================================================
@@ -719,9 +719,9 @@
   gap: 8px;
   padding: 12px 16px;
   border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--color-border-card, #e2e8f0);
-  background-color: var(--color-bg-raised, #f1f5f9);
-  color: var(--color-success-text, #0f766e);
+  border: 1px solid var(--color-border-card);
+  background-color: var(--color-bg-raised);
+  color: var(--color-success-text);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -733,9 +733,9 @@
 }
 
 .ops-toast.is-error {
-  border-color: var(--color-danger-border, #fecaca);
-  background-color: var(--color-danger-bg, #fef2f2);
-  color: #b91c1c;
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .app-boot-screen {
@@ -745,8 +745,8 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background-color: var(--color-bg-page, #f8fafc);
-  color: var(--color-text-muted, #52606d);
+  background-color: var(--color-bg-page);
+  color: var(--color-text-muted);
   font-size: 14px;
   font-weight: 400;
 }
@@ -755,8 +755,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid var(--color-border-card, #e2e8f0);
-  border-top-color: var(--color-primary, #006b61);
+  border: 2px solid var(--color-border-card);
+  border-top-color: var(--color-primary);
   animation: app-boot-spin 720ms linear infinite;
 }
 
