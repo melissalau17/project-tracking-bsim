@@ -65,6 +65,7 @@ export default function DenseDataTable({
   getRowId = (row, index) => row.id ?? index,
   selectedId,
   onRowSelect,
+  getRowClassName,
   summary,
   pagination,
   empty,
@@ -91,10 +92,14 @@ export default function DenseDataTable({
               rows.map((row, index) => {
                 const rowId = getRowId(row, index);
                 const selected = selectedId != null && String(selectedId) === String(rowId);
+                const extraClass = getRowClassName?.(row, index);
+                const rowClass = [selected ? "is-selected" : "", extraClass || ""]
+                  .filter(Boolean)
+                  .join(" ");
                 return (
                   <tr
                     key={rowId}
-                    className={selected ? "is-selected" : undefined}
+                    className={rowClass || undefined}
                     onClick={onRowSelect ? () => onRowSelect(rowId, row) : undefined}
                   >
                     {columns.map((column) => (

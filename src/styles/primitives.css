@@ -265,12 +265,20 @@
   background-color: var(--color-mint);
 }
 
+.ui-dense-table tbody tr.is-rejected td {
+  background-color: var(--color-danger-bg, #fef2f2);
+}
+
 .ui-dense-table tbody tr:hover td {
   background-color: var(--color-bg-raised);
 }
 
 .ui-dense-table tbody tr.is-selected:hover td {
   background-color: var(--color-mint);
+}
+
+.ui-dense-table tbody tr.is-rejected:hover td {
+  background-color: var(--color-danger-bg, #fef2f2);
 }
 
 .ui-cell-stack {
