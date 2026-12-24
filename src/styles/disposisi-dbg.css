@@ -1,20 +1,57 @@
-.disposisi-dbg-page .disposisi-search-label {
-  display: block;
-  margin: 0 0 6px;
+.disposisi-dbg-page .ui-filter-bar {
+  width: 100%;
+}
+
+.disposisi-dbg-page .ui-filter-search {
+  flex: 1 1 280px;
+}
+
+.disposisi-dbg-page .ui-cell-caption .disposisi-id,
+.disposisi-dbg-page .disposisi-id {
+  color: var(--color-brand);
   font-size: 12px;
-  line-height: 16px;
-  color: var(--color-text-muted);
+  font-weight: 500;
 }
 
-.disposisi-dbg-page .ops-search-box {
+.disposisi-dbg-page .disposisi-amount {
+  color: var(--color-text-heading);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.disposisi-dbg-page .disposisi-sla {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.disposisi-dbg-page .disposisi-sla.is-overdue {
+  color: #dc2626;
+}
+
+.disposisi-dbg-page .disposisi-sla.is-warning {
+  color: #d97706;
+}
+
+.disposisi-dbg-page .disposisi-sla.is-done,
+.disposisi-dbg-page .disposisi-sla.is-neutral {
+  color: #006b63;
+}
+
+.disposisi-dbg-page .disposisi-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.disposisi-dbg-page .ops-search-icon {
-  top: auto;
-  bottom: 10px;
-  transform: none;
+.disposisi-dbg-page .ui-status-pill {
+  white-space: nowrap;
+}
+
+.disposisi-dbg-page .ui-dense-table th:nth-child(5),
+.disposisi-dbg-page .ui-dense-table td:nth-child(5) {
+  width: 1%;
+  white-space: nowrap;
 }
 
 .disposisi-dbg-page .disposisi-ellipsis {
@@ -58,6 +95,8 @@
   .disposisi-dbg-page .ui-textarea,
   .disposisi-dbg-page .ops-search-input,
   .disposisi-dbg-page .ops-chip,
+  .disposisi-dbg-page .ui-filter-tab,
+  .disposisi-dbg-page .ui-filter-search input,
   .disposisi-dbg-page .modal-choice {
     min-height: 44px;
   }
@@ -68,7 +107,9 @@
   .disposisi-dbg-page .placeholder-select-trigger,
   .disposisi-dbg-page .ui-input,
   .disposisi-dbg-page .ops-search-input,
-  .disposisi-dbg-page .ops-chip {
+  .disposisi-dbg-page .ops-chip,
+  .disposisi-dbg-page .ui-filter-tab,
+  .disposisi-dbg-page .ui-filter-search input {
     height: 44px;
   }
 

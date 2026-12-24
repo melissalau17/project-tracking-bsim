@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -15,10 +14,12 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import {
   CHANNELS,
-  channelLabel,
   formatDate,
   formatRupiah,
   hasAnyRole,
@@ -229,14 +230,14 @@ export default function DisposisiDbgPage() {
 
   function rowState(row) {
     if (row.recordStatus === "REJECTED")
-      return { key: "rejected", label: "Ditolak", tone: "overdue" };
+      return { key: "rejected", label: "Ditolak Tim DBG", tone: "overdue" };
     if (row.recordStatus === "DRAFT")
       return { key: "draft", label: "Draft", tone: "warning" };
     if (row.stage === 2)
-      return { key: "pending", label: "Menunggu disposisi", tone: "warning" };
+      return { key: "pending", label: "Pilih Unit (CAG / CRG)", tone: "warning" };
     return {
       key: "done",
-      label: `Sudah didisposisi (Unit ${row.unitCode || "—"})`,
+      label: `Sudah Didisposisi (Unit ${row.unitCode || "—"})`,
       tone: "done",
     };
   }
@@ -254,18 +255,6 @@ export default function DisposisiDbgPage() {
       return (
         <>
           <Button
-            variant="primary"
-            disabled={!canDispatch || busy}
-            title={
-              canDispatch
-                ? "Disposisi ke unit CAG / CRG"
-                : "Hanya Tim DBG yang dapat mendisposisikan surat"
-            }
-            onClick={() => openDispatch(row)}
-          >
-            Disposisi unit
-          </Button>
-          <Button
             variant="secondary"
             disabled={!canEdit || busy}
             title={
@@ -279,13 +268,19 @@ export default function DisposisiDbgPage() {
               setEditingRow(row);
             }}
           >
-            Edit data
+            Edit Data
           </Button>
           <Button
-            variant="secondary"
-            onClick={() => navigate(`/pengajuan/${row.slug}`)}
+            variant="primary"
+            disabled={!canDispatch || busy}
+            title={
+              canDispatch
+                ? "Disposisi ke unit CAG / CRG"
+                : "Hanya Tim DBG yang dapat mendisposisikan surat"
+            }
+            onClick={() => openDispatch(row)}
           >
-            Detail
+            Disposisi Unit
           </Button>
         </>
       );
@@ -304,27 +299,89 @@ export default function DisposisiDbgPage() {
     );
   }
 
+  const pendingCount = rows.filter(
+    (r) => r.stage === 2 && r.recordStatus === "ACTIVE",
+  ).length;
+  const draftCount = rows.filter((r) => r.recordStatus === "DRAFT").length;
+  const overdueCount = rows.filter((r) => r.slaStatus === "overdue").length;
+
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "No. Surat & Pemohon",
+      render: (row) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <div className="disposisi-id ui-tabular">{row.displayNo}</div>
+            <div className="ui-cell-primary disposisi-ellipsis" title={row.applicantName}>
+              {row.applicantName}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Tgl Masuk & Nominal",
+      render: (row) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <div className="ui-cell-caption">Masuk: {formatDate(row.receivedDate)}</div>
+            <div className="ui-cell-primary ui-tabular disposisi-amount">
+              {formatRupiah(row.requestedAmount)}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "unit",
+      header: "Unit Tujuan & CC Manager",
+      render: (row) => {
+        const state = rowState(row);
+        return (
+          <TableCell
+            primary={<StatusPill tone={state.tone}>{state.label}</StatusPill>}
+            caption={
+              row.unitCode
+                ? `Manager & Asmen ${row.unitCode} terinfo`
+                : "Notif CC Manager otomatis saat disimpan"
+            }
+          />
+        );
+      },
+    },
+    {
+      key: "sla",
+      header: "SLA Tahap 2 (WIB)",
+      render: (row) => (
+        <TableCell
+          primary={
+            <span className={`disposisi-sla is-${slaTone(row)}`}>
+              {row.slaBadge}
+            </span>
+          }
+          caption={row.slaDetail}
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => (
+        <div className="disposisi-actions ui-table-actions">
+          {rowActions(row, rowState(row))}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="ops-page disposisi-dbg-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </button>
-        <span className="ops-access-pill">Tim DBG, tahap 2</span>
-      </div>
-
-      <div className="ops-title-block">
-        <h1 className="ops-title">Disposisi surat masuk</h1>
-        <p className="ops-subtitle">
-          Terima surat dari sekretariat, lalu teruskan ke unit CAG / CRG.
-        </p>
-        <p className="ops-access-pill ops-only-mobile">Tim DBG, tahap 2</p>
-      </div>
+      <PageHeader
+        title="Disposisi & Edit Surat Masuk (Tim DBG)"
+        accessLabel="Tim DBG (Tahap 2)"
+      />
 
       {actionError && !dispatchRow && !editingRow ? (
         <InlineAlert
@@ -336,67 +393,24 @@ export default function DisposisiDbgPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="ops-search-box">
-          <label className="disposisi-search-label" htmlFor="disposisi-search">
-            Cari surat
-          </label>
-          <Search
-            size={16}
-            className="ops-search-icon"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            id="disposisi-search"
-            type="search"
-            className="ops-search-input"
-            placeholder="Cari nomor atau pemohon"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
-        <div className="ops-chip-row" role="group" aria-label="Filter antrean disposisi">
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "all"}
-            onClick={() => setChipFilter("all")}
-          >
-            Semua ({rows.length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "pending" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "pending"}
-            onClick={() => setChipFilter("pending")}
-          >
-            Menunggu disposisi (
-            {
-              rows.filter((r) => r.stage === 2 && r.recordStatus === "ACTIVE")
-                .length
-            }
-            )
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "draft" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "draft"}
-            onClick={() => setChipFilter("draft")}
-          >
-            Draft ({rows.filter((r) => r.recordStatus === "DRAFT").length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip is-danger ${chipFilter === "overdue" ? "is-active" : ""}`}
-            aria-pressed={chipFilter === "overdue"}
-            onClick={() => setChipFilter("overdue")}
-          >
-            SLA overdue ({rows.filter((r) => r.slaStatus === "overdue").length})
-          </button>
-        </div>
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nomor surat, pemohon, atau unit disposisi..."
+        searchLabel="Cari nomor surat, pemohon, atau unit disposisi"
+        tabs={[
+          { id: "all", label: `Semua (${rows.length})` },
+          { id: "pending", label: `Menunggu Disposisi (${pendingCount})` },
+          { id: "draft", label: `Draft (${draftCount})` },
+          {
+            id: "overdue",
+            label: `SLA Overdue (${overdueCount})`,
+            tone: "overdue",
+          },
+        ]}
+        activeTab={chipFilter}
+        onTabChange={setChipFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
@@ -440,64 +454,13 @@ export default function DisposisiDbgPage() {
         />
       ) : (
         <>
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>No. surat dan pemohon</th>
-                  <th>Tanggal masuk dan nominal</th>
-                  <th>Unit tujuan</th>
-                  <th>SLA tahap 2</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const state = rowState(row);
-                  return (
-                    <tr key={row.id}>
-                      <td>
-                        <div className="ops-code">{row.displayNo}</div>
-                        <div className="ops-strong disposisi-ellipsis" title={row.applicantName}>
-                          {row.applicantName}
-                        </div>
-                        <div className="ops-subline">
-                          Asal: {row.applicantLetterNo || "—"} ·{" "}
-                          {channelLabel(row.receivedChannel)}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="ops-subline">
-                          Masuk {formatDate(row.receivedDate)}
-                        </div>
-                        <div className="ops-strong">
-                          {formatRupiah(row.requestedAmount)}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-                        <div className="ops-subline">
-                          {row.unitCode
-                            ? `Manager & Asmen ${row.unitCode} terinfo`
-                            : "Notif CC Manager otomatis saat disimpan"}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={slaTone(row)}>
-                          {row.slaBadge}
-                        </StatusBadge>
-                        <div className="ops-subline">{row.slaDetail}</div>
-                      </td>
-                      <td>
-                        <div className="ops-actions-cell ui-table-actions">
-                          {rowActions(row, state)}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="ops-table-wrap">
+            <DenseDataTable
+              columns={tableColumns}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              summary={`Menampilkan ${filtered.length} dari ${rows.length} surat`}
+            />
           </div>
 
           <div className="ops-mobile-cards">
@@ -523,7 +486,7 @@ export default function DisposisiDbgPage() {
                         {row.applicantName} · {formatRupiah(row.requestedAmount)}
                       </div>
                     </div>
-                    <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
+                    <StatusPill tone={state.tone}>{state.label}</StatusPill>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>
