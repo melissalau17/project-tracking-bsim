@@ -643,7 +643,7 @@ export default function PortalPublikPage() {
             </p>
 
             <Form
-              className="publik-verify-form"
+              className="publik-verify-form publik-card"
               errors={lookupSummary}
               summaryTitle="Periksa isian pencarian"
               submitting={lookupBusy}

@@ -44,14 +44,14 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 
 ## Batch 6 — Unmocked Routes
 Inherit layout from the closest mockup. Do not invent a new page chrome.
-- [ ] `/` redirect → inherit Web 01 Dashboard
+- [x] `/` redirect → inherit Web 01 Dashboard
 - [ ] `/pengajuan` and `/pengajuan/:slug` `SubmissionDetailPage.jsx` → inherit Web 11 work-surface layout
-- [ ] `/tugas` `TugasArsipPage.jsx` → inherit Web 01 table and filter bar
+- [x] `/tugas` `TugasArsipPage.jsx` → inherit Web 01 table and filter bar
 - [ ] `/unit-cag-crg` `UnitCagCrgPage.jsx` → inherit Web 03 ops table
-- [ ] `/risiko-direksi` alias of DireksiBerkas → inherit Web 07
+- [x] `/risiko-direksi` alias of DireksiBerkas → inherit Web 07
 - [ ] `/laporan` `LaporanPage.jsx` → inherit Web 01 filter, table, export
-- [ ] `/sla-email` `SlaEmailPage.jsx` → inherit Web 09 admin setup
-- [ ] `/pengiriman-notifikasi` `NotificationDeliveryPage.jsx` → inherit Web 13 list
-- [ ] `/error-pages` catalog → inherit Web 15
-- [ ] `/portal-publik` `PortalPublikPage.jsx` → inherit Web 00 public/auth frame
-- [ ] `*` → `/404` inherit Web 15
+- [x] `/sla-email` `SlaEmailPage.jsx` → inherit Web 09 admin setup
+- [x] `/pengiriman-notifikasi` `NotificationDeliveryPage.jsx` → inherit Web 13 list
+- [x] `/error-pages` catalog → inherit Web 15
+- [x] `/portal-publik` `PortalPublikPage.jsx` → inherit Web 00 public/auth frame
+- [x] `*` → `/404` inherit Web 15

@@ -3,7 +3,7 @@
 
 .publik-page {
   min-height: 100vh;
-  background-color: var(--color-bg-page);
+  background-color: var(--color-bg-page, #f7f9fa);
   display: flex;
   flex-direction: column;
 }
@@ -47,8 +47,8 @@
 }
 
 .publik-topbar-inner {
-  max-width: 1140px;
-  height: 56px;
+  max-width: var(--artboard-desktop, 1440px);
+  height: 64px;
   margin: 0 auto;
   padding: 0 16px;
   display: flex;
@@ -115,11 +115,11 @@
 .publik-hero {
   background-color: var(--color-bg-page);
   color: var(--color-text-heading);
-  padding: 16px;
+  padding: 24px 16px;
 }
 
 .publik-hero-inner {
-  max-width: 1140px;
+  max-width: var(--artboard-desktop, 1440px);
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
@@ -228,7 +228,7 @@
 }
 
 .publik-container {
-  max-width: 1140px;
+  max-width: var(--artboard-desktop, 1440px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -674,6 +674,10 @@
 
   .publik-topbar-inner {
     padding: 0 32px;
+  }
+
+  .publik-hero {
+    padding: 32px;
   }
 
   .publik-hero {
