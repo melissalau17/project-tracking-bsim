@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useHcd } from "../context/HcdContext";
 import {
@@ -15,7 +14,10 @@ import Form from "../components/Form";
 import FormField from "../components/FormField";
 import PlaceholderSelect from "../components/PlaceholderSelect";
 import InlineAlert from "../components/InlineAlert";
-import StatusBadge from "../components/StatusBadge";
+import PageHeader from "../components/PageHeader";
+import FilterBarCard from "../components/FilterBarCard";
+import DenseDataTable, { TableCell } from "../components/DenseDataTable";
+import StatusPill from "../components/StatusPill";
 import { formatDate, formatRupiah, hasAnyRole } from "../lib/hcd";
 import "../styles/ops-pages.css";
 import "../styles/direksi-berkas.css";
@@ -58,13 +60,35 @@ function staffError(err, fallback) {
 
 function statusTone(row) {
   if (row.recordStatus === "REJECTED") return "overdue";
-  if (row.stage === 8) return "warning";
-  return "done";
+  if (row.stage === 8) return "amber";
+  return "teal";
 }
 
 function statusLabel(row) {
-  if (row.recordStatus === "REJECTED") return "Ditolak";
-  return `Tahap ${row.stage}, ${row.stageMeta?.name || "Direksi"}`;
+  if (row.recordStatus === "REJECTED") return "Ditolak Direksi";
+  if (row.stage === 8) return "Menunggu Direksi";
+  return "Disetujui Direksi";
+}
+
+function statusCaption(row) {
+  if (row.recordStatus === "REJECTED") return "Diarsipkan · alasan tercatat";
+  if (row.stage === 8) return "Menunggu keputusan direksi";
+  return "Sedang melengkapi dokumen T9";
+}
+
+function berkasTone(row) {
+  if (row.recordStatus === "REJECTED") return "overdue";
+  if (row.slaStatus === "overdue") return "overdue";
+  if (row.slaStatus === "warning") return "amber";
+  return "teal";
+}
+
+function berkasLabel(row) {
+  if (row.recordStatus === "REJECTED") return "SLA Berhenti (REJECTED)";
+  if (row.stage === 9) {
+    return row.documentsComplete ? "Berkas T9: Lengkap" : "Berkas T9: Belum Lengkap";
+  }
+  return row.slaBadge || "Sesuai SLA";
 }
 
 export default function DireksiBerkasPage() {
@@ -360,12 +384,6 @@ export default function DireksiBerkasPage() {
   })();
 
   const showBoardModal = Boolean(boardRow) && !confirm && !leaveGuard;
-  const t8Count = rows.filter(
-    (r) => r.stage === 8 && r.recordStatus === "ACTIVE",
-  ).length;
-  const t9Count = rows.filter(
-    (r) => r.stage === 9 && r.recordStatus === "ACTIVE",
-  ).length;
   const rejectedCount = rows.filter((r) => r.recordStatus === "REJECTED").length;
 
   function rowBusy(row) {
@@ -394,7 +412,7 @@ export default function DireksiBerkasPage() {
             pendingLabel="Mengirim berkas"
             onClick={() => requestUploadDocs(row)}
           >
-            Kirim ke tahap 10
+            Kirim ke T10
           </Button>
         ) : null}
         <Button
@@ -407,30 +425,80 @@ export default function DireksiBerkasPage() {
     );
   }
 
+  const tableColumns = [
+    {
+      key: "letter",
+      header: "No. Penyaluran & Pemohon",
+      render: (row) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <div className="direksi-id ui-tabular">
+              {row.displayNo}
+              {boardRow?.id === row.id ? " · Terpilih" : ""}
+            </div>
+            <div className="ui-cell-primary direksi-ellipsis" title={row.applicantName}>
+              {row.applicantName}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "unit",
+      header: "Unit & Plafon",
+      render: (row) => (
+        <TableCell>
+          <div className="ui-cell-stack">
+            <div className="ui-cell-caption">
+              Unit {row.unitCode || "—"}
+              {row.picName ? ` · Asmen ${row.picName}` : ""}
+            </div>
+            <div className="ui-cell-primary ui-tabular">
+              {formatRupiah(row.requestedAmount)}
+            </div>
+          </div>
+        </TableCell>
+      ),
+    },
+    {
+      key: "decision",
+      header: "Keputusan Direksi (T8)",
+      render: (row) => (
+        <TableCell
+          primary={<StatusPill tone={statusTone(row)}>{statusLabel(row)}</StatusPill>}
+          caption={statusCaption(row)}
+        />
+      ),
+    },
+    {
+      key: "berkas",
+      header: "Berkas (T9) & SLA (WIB)",
+      render: (row) => (
+        <TableCell
+          primary={<StatusPill tone={berkasTone(row)}>{berkasLabel(row)}</StatusPill>}
+          caption={
+            row.recordStatus === "REJECTED"
+              ? "Jam tahap tidak berjalan"
+              : row.slaDetail
+          }
+        />
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => renderActions(row, false),
+    },
+  ];
+
   return (
     <div className="ops-page direksi-page">
-      <div className="ops-back-row">
-        <button
-          type="button"
-          className="ops-back-pill"
-          onClick={() => navigate("/dashboard")}
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Kembali ke
-          dashboard
-        </button>
-        <span className="ops-access-pill">Direksi dan PIC asesmen, tahap 8–9</span>
-      </div>
-
-      <div className="ops-title-block">
-        <h1 className="ops-title">Antrean direksi dan berkas</h1>
-        <p className="ops-subtitle">
-          Direksi memutuskan di tahap 8. PIC mengirim berkas pencairan ke review
-          berkas tahap 10.
-        </p>
-        <p className="ops-access-pill ops-only-mobile">
-          Direksi dan PIC asesmen, tahap 8–9
-        </p>
-      </div>
+      <PageHeader
+        backTo="/dashboard"
+        title="Direksi & Berkas Pencairan (Tahap 8-9)"
+        subtitle="Pembaruan keputusan Direksi (T8) dan status berkas pencairan (T9) oleh Asmen Unit. Keputusan Ditunda menjeda SLA."
+        accessLabel="Asmen Unit CAG/CRG (T8-9)"
+      />
 
       {actionError ? (
         <InlineAlert
@@ -442,55 +510,20 @@ export default function DireksiBerkasPage() {
         </InlineAlert>
       ) : null}
 
-      <div className="ops-filter-bar">
-        <div className="ops-search-box">
-          <Search
-            size={16}
-            className="ops-search-icon"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className="ops-search-input"
-            placeholder="Cari nomor atau pemohon"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Cari berkas direksi"
-          />
-        </div>
-
-        <div className="ops-chip-row">
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "all" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("all")}
-          >
-            Semua ({rows.length})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T8" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("T8")}
-          >
-            Keputusan direksi ({t8Count})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "T9" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("T9")}
-          >
-            Berkas pencairan ({t9Count})
-          </button>
-          <button
-            type="button"
-            className={`ops-chip ${chipFilter === "rejected" ? "is-active" : ""}`}
-            onClick={() => setChipFilter("rejected")}
-          >
-            Ditolak ({rejectedCount})
-          </button>
-        </div>
-      </div>
+      <FilterBarCard
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari No. Penyaluran, memo Direksi, atau pemohon..."
+        searchLabel="Cari nomor penyaluran, memo direksi, atau pemohon"
+        tabs={[
+          { id: "all", label: `Semua (${rows.length})` },
+          { id: "T8", label: "Menunggu Direksi" },
+          { id: "T9", label: "Melengkapi Berkas T9" },
+          { id: "rejected", label: `Ditolak (${rejectedCount})` },
+        ]}
+        activeTab={chipFilter}
+        onTabChange={setChipFilter}
+      />
 
       {loading ? (
         <LoadingStateCard
@@ -534,76 +567,14 @@ export default function DireksiBerkasPage() {
         />
       ) : (
         <>
-          <div className="ops-table-card ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>Nomor penyaluran dan pemohon</th>
-                  <th>Unit dan plafon</th>
-                  <th>Tahap saat ini</th>
-                  <th>Nomor penyaluran dan SLA</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const isRejected = row.recordStatus === "REJECTED";
-                  return (
-                    <tr key={row.id}>
-                      <td>
-                        <div className="ops-code" title={row.displayNo}>
-                          {row.displayNo}
-                        </div>
-                        <div className="ops-strong direksi-ellipsis" title={row.applicantName}>
-                          {row.applicantName}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="ops-subline">
-                          Unit {row.unitCode || "—"} ·{" "}
-                          {row.picName || "PIC belum tercatat"}
-                        </div>
-                        <div className="ops-strong">
-                          {formatRupiah(row.requestedAmount)}
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge tone={statusTone(row)}>
-                          {statusLabel(row)}
-                        </StatusBadge>
-                        <div className="ops-subline">
-                          {row.stage === 8
-                            ? "Menunggu keputusan direksi"
-                            : isRejected
-                              ? "Diarsipkan"
-                              : "Berkas pencairan"}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="ops-strong">
-                          {row.disbursementNo || "Belum diisi"}
-                        </div>
-                        <div
-                          className={`ops-sla${
-                            row.slaStatus === "overdue"
-                              ? " is-overdue"
-                              : row.slaStatus === "warning"
-                                ? " is-warning"
-                                : row.slaStatus === "done"
-                                  ? " is-done"
-                                  : ""
-                          }`}
-                        >
-                          {row.slaBadge}
-                        </div>
-                        <div className="ops-subline">{row.slaDetail}</div>
-                      </td>
-                      <td>{renderActions(row, false)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="ops-table-wrap">
+            <DenseDataTable
+              columns={tableColumns}
+              rows={filtered}
+              getRowId={(row) => row.id}
+              selectedId={boardRow?.id}
+              summary={`Menampilkan ${filtered.length} dari ${rows.length} berkas`}
+            />
           </div>
 
           <div className="ops-mobile-cards">
@@ -620,9 +591,9 @@ export default function DireksiBerkasPage() {
                         {row.applicantName}
                       </div>
                     </div>
-                    <StatusBadge tone={statusTone(row)}>
-                      {isRejected ? "Ditolak" : `Tahap ${row.stage}`}
-                    </StatusBadge>
+                    <StatusPill tone={statusTone(row)}>
+                      {statusLabel(row)}
+                    </StatusPill>
                   </div>
                   <div className="ops-mobile-meta">
                     <span>

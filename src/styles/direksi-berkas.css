@@ -1,8 +1,47 @@
+.direksi-page {
+  max-width: var(--artboard-desktop);
+}
+
+.direksi-page .ui-filter-bar {
+  width: 100%;
+}
+
+.direksi-page .ui-filter-search {
+  flex: 1 1 280px;
+}
+
+.direksi-page .ui-filter-tabs {
+  flex: 1 1 100%;
+}
+
+.direksi-page .direksi-id {
+  color: var(--color-brand);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .direksi-page .direksi-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 240px;
+}
+
+.direksi-page .ui-status-pill {
+  white-space: nowrap;
+}
+
+.direksi-page .ui-dense-table th:nth-child(5),
+.direksi-page .ui-dense-table td:nth-child(5) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.direksi-page .ops-actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .direksi-required-legend {
@@ -36,7 +75,10 @@
   .direksi-page .ui-btn-danger,
   .direksi-page .placeholder-select-trigger,
   .direksi-page .ui-input,
-  .direksi-page .ui-textarea {
+  .direksi-page .ui-textarea,
+  .direksi-page .ui-filter-tab,
+  .direksi-page .ui-filter-search input,
+  .direksi-page .ui-page-header-back {
     min-height: 44px;
   }
 
