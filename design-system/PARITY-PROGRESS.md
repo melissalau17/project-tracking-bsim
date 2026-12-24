@@ -27,9 +27,11 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 
 ## Batch 5 — Mocked Pages
 - [x] Web 01 Dashboard → `src/pages/DashboardPage.jsx` (`/dashboard`)
+- [x] Web 02 Detail & Riwayat Pengajuan → `src/pages/SubmissionDetailPage.jsx` (`/pengajuan`, `/pengajuan/:slug`)
 - [x] Web 03 Disposisi → `src/pages/DisposisiDbgPage.jsx` (`/disposisi-dbg`)
 - [x] Web 04 Input Surat → `src/pages/CatatSuratPage.jsx` (`/catat-surat`)
 - [x] Web 05 Review Berkas T10 → `src/pages/ReviewFsgPage.jsx` (`/review-fsg`)
+- [x] Web 06 Unit CAG/CRG → `src/pages/UnitCagCrgPage.jsx` (`/unit-cag-crg`)
 - [x] Web 07 Direksi and Berkas → `src/pages/DireksiBerkasPage.jsx` (`/direksi-berkas`)
 - [x] Web 08 states/modals → shared primitives (Batch 3), not a route
 - [x] Web 09 User, RBAC, SLA setup → `src/pages/UserManagementPage.jsx` (`/users`)
@@ -37,6 +39,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
   - [x] Part 2 of 2: Konfigurasi Target SLA 10 Tahap and Kalender Libur
 - [x] Web 10 Audit Log → `src/pages/AuditLogPage.jsx` (`/audit-log`)
 - [x] Web 11 Asesmen T5/T6 → `src/pages/AsesmenReviewPage.jsx` (`/asesmen`)
+- [x] Web 12 Laporan Eksekutif → `src/pages/LaporanPage.jsx` (`/laporan`)
 - [x] Web 13 Notifikasi → `src/pages/NotifikasiPage.jsx` (`/notifikasi`)
 - [x] Web 13B Profil → `src/pages/ProfilPage.jsx` (`/profil`)
 - [x] Web 14 Review Risiko → `src/pages/ReviewRisikoPage.jsx` (`/review-risiko`)
@@ -45,11 +48,8 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 ## Batch 6 — Unmocked Routes
 Inherit layout from the closest mockup. Do not invent a new page chrome.
 - [x] `/` redirect → inherit Web 01 Dashboard
-- [ ] `/pengajuan` and `/pengajuan/:slug` `SubmissionDetailPage.jsx` → inherit Web 11 work-surface layout
 - [x] `/tugas` `TugasArsipPage.jsx` → inherit Web 01 table and filter bar
-- [ ] `/unit-cag-crg` `UnitCagCrgPage.jsx` → inherit Web 03 ops table
 - [x] `/risiko-direksi` alias of DireksiBerkas → inherit Web 07
-- [ ] `/laporan` `LaporanPage.jsx` → inherit Web 01 filter, table, export
 - [x] `/sla-email` `SlaEmailPage.jsx` → inherit Web 09 admin setup
 - [x] `/pengiriman-notifikasi` `NotificationDeliveryPage.jsx` → inherit Web 13 list
 - [x] `/error-pages` catalog → inherit Web 15
