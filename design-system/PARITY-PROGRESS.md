@@ -55,3 +55,11 @@ Inherit layout from the closest mockup. Do not invent a new page chrome.
 - [x] `/error-pages` catalog → inherit Web 15
 - [x] `/portal-publik` `PortalPublikPage.jsx` → inherit Web 00 public/auth frame
 - [x] `*` → `/404` inherit Web 15
+
+## Final Visual QA and Token Compliance
+- [x] Token sweep: hardcoded colors mapped to MASTER tokens; login photo overlays and Microsoft logo artwork kept
+- [x] Elevation, gradients, emoji, `window.alert` / `window.confirm`, and icon-only `aria-label` checks
+- [x] Tabular-nums / mono on HCD numbers, Rp amounts, WIB timestamps, and IP addresses
+- [x] Dense tables on Dashboard, Disposisi, Review Berkas, Manajemen User, and Audit Log scroll inside containers at 1280px and 1024px; no page overflow or 1440px text clipping
+- [x] Playwright Chromium suite, production build, and IDE lint green
+
