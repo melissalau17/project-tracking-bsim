@@ -72,7 +72,7 @@ export default function DenseDataTable({
 }) {
   return (
     <div className="ui-dense-table-card">
-      <div className="ui-dense-table-scroll">
+      <div className="ui-dense-table-scroll" tabIndex={0}>
         <table className="ui-dense-table">
           <thead>
             <tr>

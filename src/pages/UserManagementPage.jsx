@@ -1077,7 +1077,7 @@ export default function UserManagementPage() {
             </span>
           </div>
 
-          <div className="users-table-scroll">
+          <div className="users-table-scroll" tabIndex={0}>
             <table className="users-rbac-table">
               <thead>
                 <tr>
