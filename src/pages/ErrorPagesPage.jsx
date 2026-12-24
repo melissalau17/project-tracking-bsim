@@ -103,7 +103,7 @@ export default function ErrorPagesPage() {
       />
 
       {kind === "catalog" ? (
-        <div className="error-pages-grid">
+        <div className="error-pages-grid" aria-label="Katalog halaman error 403, 404, dan sesi berakhir">
           {["403", "404", "401"].map((id) => renderCard(id, "h2"))}
         </div>
       ) : (

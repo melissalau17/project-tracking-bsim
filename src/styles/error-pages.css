@@ -47,6 +47,7 @@
   line-height: 16px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 
@@ -64,6 +65,7 @@
   font-weight: 500;
   line-height: 22px;
   color: var(--color-text-heading);
+  text-wrap: balance;
 }
 
 .error-card p:not(.error-code-eyebrow) {
@@ -76,6 +78,17 @@
 .error-action {
   width: 100%;
   margin-top: auto;
+}
+
+.error-pages-page .error-card.is-404 .error-action {
+  border-color: var(--color-brand, #006b63);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-brand, #006b63);
+}
+
+.error-pages-page .error-card.is-404 .error-action:hover {
+  background-color: var(--color-mint, #e6f4f1);
+  color: var(--color-brand, #006b63);
 }
 
 .error-pages-page .error-action.is-timeout {
