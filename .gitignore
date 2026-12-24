@@ -43,3 +43,6 @@ coverage/
 .workbuddy-ai
 
 /docs/
+
+/.unslop/
+/design-system/
