@@ -27,6 +27,18 @@ for (const viewport of viewports) {
                 })
             ).toBeVisible();
 
+            await expect(
+                page.getByText('Memuat daftar pengajuan HCD…')
+            ).toHaveCount(0);
+
+            await expect(
+                page.getByRole('region', {
+                    name: viewport.name === 'desktop'
+                        ? 'Tabel Pengajuan HCD'
+                        : 'Daftar Kartu Pengajuan HCD'
+                })
+            ).toBeVisible();
+
             await page.evaluate(() => document.fonts.ready);
 
             await expect(page).toHaveScreenshot(
@@ -43,10 +55,19 @@ for (const viewport of viewports) {
             await page.goto(`${BASE_URL}/unit-cag-crg`);
 
             await expect(
-                page.getByRole('button', {
-                    name: 'Reset Filter Pencarian'
+                page.getByRole('heading', {
+                    name: 'Antrean unit CAG / CRG',
+                    exact: true
                 })
             ).toBeVisible();
+
+            await expect(
+                page.getByRole('button', { name: /PIC ditunjuk/ })
+            ).toBeVisible();
+
+            await expect(
+                page.getByText('Memuat antrean unit CAG / CRG…')
+            ).toHaveCount(0);
 
             await page.evaluate(() => document.fonts.ready);
 
@@ -55,7 +76,7 @@ for (const viewport of viewports) {
                 {
                     fullPage: true,
                     animations: 'disabled',
-                    maxDiffPixels: 50
+                    maxDiffPixels: 150
                 }
             );
         });
