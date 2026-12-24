@@ -28,7 +28,7 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 ## Batch 5 — Mocked Pages
 - [x] Web 01 Dashboard → `src/pages/DashboardPage.jsx` (`/dashboard`)
 - [x] Web 03 Disposisi → `src/pages/DisposisiDbgPage.jsx` (`/disposisi-dbg`)
-- [ ] Web 04 Input Surat → `src/pages/CatatSuratPage.jsx` (`/catat-surat`)
+- [x] Web 04 Input Surat → `src/pages/CatatSuratPage.jsx` (`/catat-surat`)
 - [ ] Web 05 Review Berkas T10 → `src/pages/ReviewFsgPage.jsx` (`/review-fsg`)
 - [ ] Web 07 Direksi and Berkas → `src/pages/DireksiBerkasPage.jsx` (`/direksi-berkas`)
 - [ ] Web 08 states/modals → shared primitives (Batch 3), not a route

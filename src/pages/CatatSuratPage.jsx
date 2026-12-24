@@ -10,6 +10,7 @@ import PlaceholderSelect from "../components/PlaceholderSelect";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Button from "../components/Button";
 import InlineAlert from "../components/InlineAlert";
+import PageHeader from "../components/PageHeader";
 import "../styles/catat.css";
 
 const DRAFT_STORAGE_KEY = "bsim_catat_surat_draft";
@@ -547,10 +548,10 @@ export default function CatatSuratPage() {
 
   return (
     <main className="catat-page">
-      <header className="catat-header-row">
-        <h1 className="catat-title">Input surat masuk</h1>
-        <p className="catat-access">Admin BSIM, tahap 1</p>
-      </header>
+      <PageHeader
+        title="Input Surat Masuk"
+        accessLabel="Admin BSIM (Tahap 1)"
+      />
 
       <Form
         className="catat-form-card"
@@ -581,12 +582,12 @@ export default function CatatSuratPage() {
 
         <p className="catat-required-legend">Kolom bertanda * wajib diisi.</p>
 
-        <h2 className="catat-sec-heading">1. Informasi surat dan identitas pemohon</h2>
+        <h2 className="catat-sec-heading">1. Informasi Surat dan Identitas Pemohon</h2>
 
         <div className="catat-row-2">
           <FormField
             id={FIELD_IDS.applicantName}
-            label="Nama pemohon / lembaga"
+            label="Nama Pemohon / Lembaga"
             required
             error={fieldErrors.applicantName}
           >
@@ -606,7 +607,7 @@ export default function CatatSuratPage() {
 
           <FormField
             id={FIELD_IDS.applicantEmail}
-            label="Email pemohon"
+            label="Email Pemohon"
             required
             helper="Format nama@domain.tld."
             error={fieldErrors.applicantEmail}
@@ -629,7 +630,7 @@ export default function CatatSuratPage() {
         <div className="catat-row-2">
           <FormField
             id={FIELD_IDS.applicantPhone}
-            label="No. telepon pemohon"
+            label="No. Telepon Pemohon"
             required
             helper="8 sampai 15 digit. Contoh: 081234567890."
             error={fieldErrors.applicantPhone}
@@ -650,7 +651,7 @@ export default function CatatSuratPage() {
 
           <FormField
             id={FIELD_IDS.unitId}
-            label="Unit tujuan"
+            label="Unit Tujuan"
             required
             helper={unitsLoading ? "Daftar unit sedang dimuat." : "Pilih CAG atau CRG."}
             error={fieldErrors.unitId}
@@ -681,7 +682,7 @@ export default function CatatSuratPage() {
           </InlineAlert>
         ) : null}
 
-        <FormField id="catat-address" label="Alamat pemohon" optional>
+        <FormField id="catat-address" label="Alamat Pemohon" optional>
           <textarea
             className="catat-input catat-textarea"
             value={form.applicantAddress}
@@ -694,7 +695,7 @@ export default function CatatSuratPage() {
         <div className="catat-row-3">
           <FormField
             id={FIELD_IDS.applicantLetterNo}
-            label="Nomor surat asal"
+            label="Nomor Surat Asal"
             required
             helper="Salin nomor pada kop surat."
             error={fieldErrors.applicantLetterNo}
@@ -714,23 +715,8 @@ export default function CatatSuratPage() {
           </FormField>
 
           <FormField
-            id={FIELD_IDS.letterDate}
-            label="Tanggal surat"
-            optional
-            error={fieldErrors.letterDate}
-          >
-            <input
-              type="date"
-              className="catat-input"
-              value={form.letterDate}
-              onChange={(e) => update("letterDate", e.target.value)}
-              onBlur={() => validateField("letterDate", true)}
-            />
-          </FormField>
-
-          <FormField
             id={FIELD_IDS.receivedDate}
-            label="Tanggal diterima"
+            label="Tanggal Diterima"
             required
             error={fieldErrors.receivedDate}
           >
@@ -742,12 +728,10 @@ export default function CatatSuratPage() {
               onBlur={() => validateField("receivedDate", true)}
             />
           </FormField>
-        </div>
 
-        <div className="catat-row-2">
           <FormField
             id={FIELD_IDS.receivedChannel}
-            label="Diterima melalui"
+            label="Diterima Melalui"
             required
           >
             <select
@@ -762,8 +746,25 @@ export default function CatatSuratPage() {
               ))}
             </select>
           </FormField>
+        </div>
 
-          <FormField id="catat-reference" label="Nama referensi" optional>
+        <div className="catat-row-2">
+          <FormField
+            id={FIELD_IDS.letterDate}
+            label="Tanggal Surat"
+            optional
+            error={fieldErrors.letterDate}
+          >
+            <input
+              type="date"
+              className="catat-input"
+              value={form.letterDate}
+              onChange={(e) => update("letterDate", e.target.value)}
+              onBlur={() => validateField("letterDate", true)}
+            />
+          </FormField>
+
+          <FormField id="catat-reference" label="Nama Referensi" optional>
             <input
               type="text"
               className="catat-input"
@@ -774,12 +775,12 @@ export default function CatatSuratPage() {
           </FormField>
         </div>
 
-        <h2 className="catat-sec-heading">2. Keperluan bantuan dan perkiraan nominal</h2>
+        <h2 className="catat-sec-heading">2. Keperluan Bantuan & Perkiraan Nominal</h2>
 
         <div className="catat-row-program">
           <FormField
             id={FIELD_IDS.subject}
-            label="Perihal permohonan bantuan"
+            label="Perihal Permohonan Bantuan"
             required
             error={fieldErrors.subject}
           >
@@ -799,7 +800,7 @@ export default function CatatSuratPage() {
 
           <FormField
             id={FIELD_IDS.requestedAmount}
-            label="Nominal diajukan (Rp)"
+            label="Nominal Diajukan (Rp)"
             required
             helper={
               parsedAmount
@@ -811,7 +812,7 @@ export default function CatatSuratPage() {
             <input
               type="text"
               inputMode="numeric"
-              className="catat-input"
+              className="catat-input ui-tabular"
               value={form.requestedAmount}
               onChange={(e) => update("requestedAmount", e.target.value)}
               onBlur={() => {
@@ -819,16 +820,16 @@ export default function CatatSuratPage() {
                   validateField("requestedAmount", true);
                 }
               }}
-              placeholder="1.500.000"
+              placeholder="Rp 0"
             />
           </FormField>
         </div>
 
-        <h2 className="catat-sec-heading">3. Unggah dokumen (opsional)</h2>
+        <h2 className="catat-sec-heading">3. Unggah Dokumen (Opsional)</h2>
 
         <div className="catat-field">
           <span className="catat-label" id="catat-file-label">
-            Berkas permohonan
+            Berkas Permohonan
           </span>
           <label
             className={`catat-dropzone${fileDragOver ? " is-dragover" : ""}`}
@@ -984,7 +985,7 @@ export default function CatatSuratPage() {
             pendingLabel="Menyimpan draft"
             onClick={handleSaveDraft}
           >
-            Simpan draft
+            Simpan Draft
           </Button>
 
           {rejectEarlyMode ? (
@@ -1003,7 +1004,7 @@ export default function CatatSuratPage() {
               loading={busy}
               pendingLabel="Mengirim ke Tim DBG"
             >
-              Simpan dan kirim ke Tim DBG
+              Simpan & Kirim ke Tim DBG
             </Button>
           )}
 
@@ -1012,10 +1013,6 @@ export default function CatatSuratPage() {
           </Link>
         </div>
       </Form>
-
-      <footer className="dash-footer only-desktop-flex">
-        <div>Portal penyaluran HCD | BSI Maslahat</div>
-      </footer>
 
       {toastMsg ? (
         <div className="ui-toast" role="status">
