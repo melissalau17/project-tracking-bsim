@@ -565,9 +565,6 @@ export default function DisposisiDbgPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="disposisi-required-legend">
-              Kolom bertanda * wajib diisi.
-            </p>
             <div className="modal-summary">
               <div className="modal-summary-item">
                 <dt>Pemohon</dt>
@@ -832,9 +829,6 @@ function EditLetterModal({
             {actionError}
           </InlineAlert>
         ) : null}
-        <p className="disposisi-required-legend">
-          Kolom bertanda * wajib diisi.
-        </p>
         <div className="modal-grid-2">
           <FormField
             id="edit-applicantName"

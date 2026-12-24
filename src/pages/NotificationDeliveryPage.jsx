@@ -405,9 +405,6 @@ export default function NotificationDeliveryPage() {
               ]}
               rows={filtered}
               getRowId={(row) => row.id}
-              getRowClassName={(row) =>
-                row.status === 'FAILED' ? 'is-rejected' : ''
-              }
               summary={`Menampilkan ${filtered.length} dari ${counts.all} pengiriman`}
             />
           </div>

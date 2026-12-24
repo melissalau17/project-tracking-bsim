@@ -649,7 +649,6 @@ export default function PortalPublikPage() {
               submitting={lookupBusy}
               onSubmit={handleVerify}
             >
-              <p className="publik-required-legend">Kolom bertanda * wajib diisi.</p>
               <div className="publik-verify-fields">
                 <FormField
                   id="publik-reg"
@@ -993,7 +992,6 @@ export default function PortalPublikPage() {
             submitting={uploadBusy}
             onSubmit={handleUploadSubmit}
           >
-            <p className="publik-required-legend">Kolom bertanda * wajib diisi.</p>
             <FormField
               id="publik-upload-file"
               label="Berkas"
@@ -1113,7 +1111,6 @@ export default function PortalPublikPage() {
             submitting={wbsBusy}
             onSubmit={handleWbsSubmit}
           >
-            <p className="publik-required-legend">Kolom bertanda * wajib diisi.</p>
             <div className="modal-grid-2">
               <FormField
                 id="publik-wbs-category"

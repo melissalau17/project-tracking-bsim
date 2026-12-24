@@ -61,6 +61,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.delivery-page .ui-status-pill.is-red {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+}
+
 .delivery-desktop-table {
   display: none;
 }

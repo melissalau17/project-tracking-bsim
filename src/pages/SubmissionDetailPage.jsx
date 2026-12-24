@@ -1576,11 +1576,6 @@ export default function SubmissionDetailPage() {
                 submitting={busy}
                 onSubmit={handleStageSubmit}
               >
-                {canActThisStage ? (
-                  <p className="detail-required-legend">
-                    Kolom bertanda * wajib diisi.
-                  </p>
-                ) : null}
                 {item.stage === 1 ? (
                   <p className="detail-action-note">
                     Surat sudah ACTIVE di Tahap 1. Terima surat untuk membuka
@@ -2487,7 +2482,6 @@ export default function SubmissionDetailPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="detail-required-legend">Kolom bertanda * wajib diisi.</p>
             <FormField
               id="detail-reject-reason"
               label="Kode alasan penolakan"

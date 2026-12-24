@@ -552,7 +552,7 @@ export default function SlaEmailPage() {
         backTo="/dashboard"
         backLabel="Kembali ke Dashboard"
         title="SLA dan Template Email"
-        subtitle={`Batas SLA memakai hari kerja dan melewati hari libur. Total target saat ini ${totalTarget} hari kerja untuk 10 tahap. Kolom bertanda * wajib diisi sebelum disimpan.`}
+        subtitle={`Batas SLA memakai hari kerja dan melewati hari libur. Total target saat ini ${totalTarget} hari kerja untuk 10 tahap.`}
         accessLabel="Super Admin"
       />
 

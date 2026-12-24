@@ -445,9 +445,6 @@ export default function UnitCagCrgPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="unit-required-legend">
-              Kolom bertanda * wajib diisi.
-            </p>
             <div className="modal-summary">
               <div className="modal-summary-item">
                 <dt>Surat asal</dt>

@@ -304,10 +304,6 @@ export default function ProfilPage() {
         backTo="/dashboard"
         title="Profil Staff & Alih Tugas"
       />
-      <p className="prof-required-legend">
-        Kolom bertanda * wajib diisi sebelum disimpan.
-      </p>
-
       {error ? (
         <InlineAlert
           tone="error"

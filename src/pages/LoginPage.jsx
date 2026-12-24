@@ -64,7 +64,8 @@ export default function LoginPage() {
   // `isAuthenticated` stays true while auth is disabled (so data keeps cache),
   // so the `signedOut` check must come first.
   useEffect(() => {
-    if (!signedOut && isAuthenticated) navigate("/dashboard", { replace: true });
+    if (!signedOut && isAuthenticated)
+      navigate("/dashboard", { replace: true });
   }, [isAuthenticated, signedOut, navigate]);
 
   function clearNotice() {
@@ -86,7 +87,9 @@ export default function LoginPage() {
   function handlePasswordChange(e) {
     setPassword(e.target.value);
     if (passwordError) setPasswordError("");
-    setFormErrors((prev) => prev.filter((item) => item.id !== "login-password"));
+    setFormErrors((prev) =>
+      prev.filter((item) => item.id !== "login-password"),
+    );
     clearNotice();
   }
 
@@ -169,7 +172,10 @@ export default function LoginPage() {
 
   return (
     <main className="login-page auth-layout">
-      <section className="hero-panel" aria-label="Informasi Portal BSI Maslahat">
+      <section
+        className="hero-panel"
+        aria-label="Informasi Portal BSI Maslahat"
+      >
         <img
           src="/assets/hero-bg.jpg"
           alt="Tim BSI Maslahat meninjau dokumen penyaluran bantuan HCD bersama pemohon"
@@ -179,28 +185,32 @@ export default function LoginPage() {
 
         <div className="hero-content">
           <h2 className="hero-title">
-            <span className="only-mobile-tablet">Portal Penyaluran Bantuan HCD</span>
+            <span className="only-mobile-tablet">
+              Portal Penyaluran Bantuan HCD
+            </span>
             <span className="only-desktop">Portal Tracking Penyaluran HCD</span>
           </h2>
 
           <p className="hero-description">
             <span className="only-mobile">
-              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG
+              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan
+              status pencairan FSG
             </span>
             <span className="only-tablet">
-              Sistem internal BSI Maslahat untuk mencatat surat masuk hingga Tahap 10 review berkas
-              pencairan sebelum ke FSG
+              Sistem internal BSI Maslahat untuk mencatat surat masuk hingga
+              Tahap 10 review berkas pencairan sebelum ke FSG
             </span>
             <span className="only-desktop">
-              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi unit, asesmen,
-              hingga review berkas dan status pencairan FSG
+              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi
+              unit, asesmen, hingga review berkas dan status pencairan FSG
             </span>
           </p>
 
           <p className="hero-access">
             <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
             <span className="only-desktop">
-              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG & Direksi)
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit
+              CAG/CRG & Direksi)
             </span>
           </p>
         </div>
@@ -217,7 +227,9 @@ export default function LoginPage() {
               <span className="only-mobile">
                 Gunakan email kantor atau akun Microsoft 365 SSO Anda
               </span>
-              <span className="only-tablet">Masuk dengan email kantor atau Microsoft 365 SSO</span>
+              <span className="only-tablet">
+                Masuk dengan email kantor atau Microsoft 365 SSO
+              </span>
               <span className="only-desktop">
                 Masuk menggunakan email kantor atau Microsoft 365 SSO.
               </span>
@@ -249,13 +261,11 @@ export default function LoginPage() {
               </InlineAlert>
             ) : null}
 
-            <p className="login-required-legend">Kolom bertanda * wajib diisi.</p>
-
             <FormField
               id="login-email"
               label="Email Kantor"
               required
-              helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
+              // helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
               error={emailError}
             >
               <input
@@ -314,7 +324,9 @@ export default function LoginPage() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
+                  }
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -324,11 +336,15 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
-              <p className="ui-field-helper" id="login-password-helper">
+              {/* <p className="ui-field-helper" id="login-password-helper">
                 Minimal 8 karakter. Password manager dan tempel diizinkan.
-              </p>
+              </p> */}
               {passwordError ? (
-                <p className="ui-field-error" id="login-password-error" role="alert">
+                <p
+                  className="ui-field-error"
+                  id="login-password-error"
+                  role="alert"
+                >
                   {passwordError}
                 </p>
               ) : null}
@@ -347,7 +363,9 @@ export default function LoginPage() {
                 {rememberSession ? <Check size={12} strokeWidth={1.5} /> : null}
               </span>
               <span className="remember-text">
-                <span className="only-mobile">Ingat sesi login 8 jam di browser ini</span>
+                <span className="only-mobile">
+                  Ingat sesi login 8 jam di browser ini
+                </span>
                 <span className="only-tablet-desktop">
                   Ingat sesi login selama 8 jam di browser ini
                 </span>
@@ -378,15 +396,25 @@ export default function LoginPage() {
               disabled={submitting}
               onClick={handleSSO}
             >
-              <svg width="16" height="16" viewBox="0 0 21 21" fill="none" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 21 21"
+                fill="none"
+                aria-hidden="true"
+              >
                 <rect x="1" y="1" width="9" height="9" fill="#F25022" />
                 <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
                 <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
                 <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
               </svg>
               <span>
-                <span className="only-mobile-tablet">Login Microsoft 365 SSO</span>
-                <span className="only-desktop">Login dengan Microsoft 365 SSO</span>
+                <span className="only-mobile-tablet">
+                  Login Microsoft 365 SSO
+                </span>
+                <span className="only-desktop">
+                  Login dengan Microsoft 365 SSO
+                </span>
               </span>
             </Button>
           </Form>

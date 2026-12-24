@@ -1197,7 +1197,6 @@ export default function TugasArsipPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="tugas-required-legend">Kolom bertanda * wajib diisi.</p>
             <FormField
               id="tugas-reject-reason"
               label="Kode alasan penolakan"
@@ -1284,7 +1283,6 @@ export default function TugasArsipPage() {
                 {actionError}
               </InlineAlert>
             ) : null}
-            <p className="tugas-required-legend">Kolom bertanda * wajib diisi.</p>
             <FormField
               id="tugas-reopen-reason"
               label="Alasan"

@@ -292,8 +292,6 @@ export default function ResetPasswordPage() {
                   </InlineAlert>
                 ) : null}
 
-                <p className="reset-required-legend">Kolom bertanda * wajib diisi.</p>
-
                 {resetMode ? (
                   <>
                     <FormField

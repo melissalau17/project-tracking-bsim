@@ -1344,7 +1344,6 @@ export default function UserManagementPage() {
             submitting={busy}
             onSubmit={requestAddHoliday}
           >
-            <p className="users-required-legend">Kolom bertanda * wajib diisi.</p>
             <FormField
               id={HOLIDAY_IDS.date}
               label="Tanggal"
@@ -1422,7 +1421,6 @@ export default function UserManagementPage() {
               submitting={busy}
               onSubmit={requestCreateAccount}
             >
-              <p className="users-required-legend">Kolom bertanda * wajib diisi.</p>
               <FormField
                 id={CREATE_IDS.name}
                 label="Nama lengkap staf"

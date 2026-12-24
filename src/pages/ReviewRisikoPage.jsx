@@ -624,9 +624,6 @@ export default function ReviewRisikoPage() {
 
             {canDecideTarget ? (
               <>
-                <p className="risiko-required-legend">
-                  Kolom bertanda * wajib diisi.
-                </p>
                 <FormField
                   id={FIELD_IDS.decision}
                   label="Keputusan review risiko"

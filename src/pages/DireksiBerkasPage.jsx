@@ -669,9 +669,6 @@ export default function DireksiBerkasPage() {
             submitting={saving}
             onSubmit={requestBoardDecision}
           >
-            <p className="direksi-required-legend">
-              Kolom bertanda * wajib diisi.
-            </p>
             <FormField
               id={FIELD_IDS.decision}
               label="Keputusan direksi"

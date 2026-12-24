@@ -61,14 +61,18 @@ export default function SignedOutPage() {
     setEmail(val);
     updatePrefillEmail?.(val);
     if (emailError) setEmailError("");
-    setFormErrors((prev) => prev.filter((item) => item.id !== "signed-out-email"));
+    setFormErrors((prev) =>
+      prev.filter((item) => item.id !== "signed-out-email"),
+    );
     if (feedback) setFeedback(null);
   }
 
   function handlePasswordChange(e) {
     setPassword(e.target.value);
     if (passwordError) setPasswordError("");
-    setFormErrors((prev) => prev.filter((item) => item.id !== "signed-out-password"));
+    setFormErrors((prev) =>
+      prev.filter((item) => item.id !== "signed-out-password"),
+    );
     if (feedback) setFeedback(null);
   }
 
@@ -84,7 +88,10 @@ export default function SignedOutPage() {
       nextErrors.push({ id: "signed-out-email", message: nextEmailError });
     }
     if (nextPasswordError) {
-      nextErrors.push({ id: "signed-out-password", message: nextPasswordError });
+      nextErrors.push({
+        id: "signed-out-password",
+        message: nextPasswordError,
+      });
     }
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
@@ -112,7 +119,10 @@ export default function SignedOutPage() {
 
   return (
     <main className="login-page auth-layout">
-      <section className="hero-panel" aria-label="Informasi Portal BSI Maslahat">
+      <section
+        className="hero-panel"
+        aria-label="Informasi Portal BSI Maslahat"
+      >
         <img
           src="/assets/hero-bg.jpg"
           alt="Tim BSI Maslahat meninjau dokumen penyaluran bantuan HCD bersama pemohon"
@@ -122,28 +132,32 @@ export default function SignedOutPage() {
 
         <div className="hero-content">
           <h2 className="hero-title">
-            <span className="only-mobile-tablet">Portal Penyaluran Bantuan HCD</span>
+            <span className="only-mobile-tablet">
+              Portal Penyaluran Bantuan HCD
+            </span>
             <span className="only-desktop">Portal Tracking Penyaluran HCD</span>
           </h2>
 
           <p className="hero-description">
             <span className="only-mobile">
-              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan status pencairan FSG.
+              Sistem internal BSI Maslahat hingga Tahap 10 review berkas dan
+              status pencairan FSG.
             </span>
             <span className="only-tablet">
-              Sistem internal BSI Maslahat untuk mencatat surat masuk hingga Tahap 10 review berkas
-              pencairan sebelum ke FSG.
+              Sistem internal BSI Maslahat untuk mencatat surat masuk hingga
+              Tahap 10 review berkas pencairan sebelum ke FSG.
             </span>
             <span className="only-desktop">
-              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi unit, asesmen,
-              hingga review berkas dan status pencairan FSG.
+              Sistem internal BSI Maslahat untuk memantau surat masuk, disposisi
+              unit, asesmen, hingga review berkas dan status pencairan FSG.
             </span>
           </p>
 
           <p className="hero-access">
             <span className="only-tablet">Khusus pegawai BSI Maslahat</span>
             <span className="only-desktop">
-              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit CAG/CRG & Direksi)
+              Akses khusus pegawai BSI Maslahat (Admin BSIM, Tim DBG, Unit
+              CAG/CRG & Direksi)
             </span>
           </p>
         </div>
@@ -155,7 +169,8 @@ export default function SignedOutPage() {
             <BrandLogo />
             <h1 className="form-title">Anda telah keluar</h1>
             <p className="form-subtitle">
-              Sesi Anda di Portal Penyaluran HCD sudah berakhir. Masuk kembali dengan akun kantor.
+              Sesi Anda di Portal Penyaluran HCD sudah berakhir. Masuk kembali
+              dengan akun kantor.
             </p>
           </header>
 
@@ -176,13 +191,11 @@ export default function SignedOutPage() {
               </InlineAlert>
             ) : null}
 
-            <p className="login-required-legend">Kolom bertanda * wajib diisi.</p>
-
             <FormField
               id="signed-out-email"
               label="Email Kantor"
               required
-              helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
+              // helper="Gunakan alamat email kantor, contoh nama@bsimaslahat.or.id."
               error={emailError}
             >
               <input
@@ -241,7 +254,9 @@ export default function SignedOutPage() {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
+                  }
                   aria-pressed={showPassword}
                 >
                   {showPassword ? (
@@ -251,9 +266,9 @@ export default function SignedOutPage() {
                   )}
                 </button>
               </div>
-              <p className="ui-field-helper" id="signed-out-password-helper">
+              {/* <p className="ui-field-helper" id="signed-out-password-helper">
                 Minimal 8 karakter. Password manager dan tempel diizinkan.
-              </p>
+              </p> */}
               {passwordError ? (
                 <p
                   className="ui-field-error"
@@ -278,7 +293,9 @@ export default function SignedOutPage() {
                 {rememberSession ? <Check size={12} strokeWidth={1.5} /> : null}
               </span>
               <span className="remember-text">
-                <span className="only-mobile">Ingat sesi login 8 jam di browser ini</span>
+                <span className="only-mobile">
+                  Ingat sesi login 8 jam di browser ini
+                </span>
                 <span className="only-tablet-desktop">
                   Ingat sesi login selama 8 jam di browser ini
                 </span>

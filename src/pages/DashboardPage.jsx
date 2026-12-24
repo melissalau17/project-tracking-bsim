@@ -772,9 +772,6 @@ export default function DashboardPage() {
                 Peran Anda tidak memiliki izin export laporan.
               </InlineAlert>
             ) : null}
-            <p className="dash-required-legend">
-              Kolom bertanda * wajib diisi.
-            </p>
             <div className="modal-grid-2">
               <FormField id="dash-export-format" label="Format" required>
                 <select

@@ -132,10 +132,6 @@
   color: var(--color-text-heading);
 }
 
-.catat-page .ui-field-required {
-  color: var(--color-text-heading);
-}
-
 .catat-input,
 .catat-page .placeholder-select-trigger {
   width: 100%;

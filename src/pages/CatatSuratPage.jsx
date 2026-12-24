@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FileText, Upload } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -148,7 +154,9 @@ export default function CatatSuratPage() {
   const [rejectEarlyMode, setRejectEarlyMode] = useState(
     Boolean(savedDraft?.rejectEarlyMode),
   );
-  const [rejectReason, setRejectReason] = useState(savedDraft?.rejectReason || "");
+  const [rejectReason, setRejectReason] = useState(
+    savedDraft?.rejectReason || "",
+  );
   const [rejectCode, setRejectCode] = useState(
     savedDraft?.rejectCode || "SURAT_TIDAK_VALID",
   );
@@ -251,7 +259,10 @@ export default function CatatSuratPage() {
       if (!link) return;
       const href = link.getAttribute("href");
       if (!href || href.startsWith("#") || link.target === "_blank") return;
-      if (/^https?:\/\//i.test(href) && !href.startsWith(window.location.origin)) {
+      if (
+        /^https?:\/\//i.test(href) &&
+        !href.startsWith(window.location.origin)
+      ) {
         return;
       }
       event.preventDefault();
@@ -285,7 +296,9 @@ export default function CatatSuratPage() {
     }
     if (field === "applicantEmail") {
       if (!form.applicantEmail.trim()) {
-        return forSubmit ? "Isi email pemohon, contoh humas@yayasan.or.id." : null;
+        return forSubmit
+          ? "Isi email pemohon, contoh humas@yayasan.or.id."
+          : null;
       }
       if (!isValidEmail(form.applicantEmail)) {
         return "Email belum valid. Gunakan format nama@domain.tld.";
@@ -294,7 +307,9 @@ export default function CatatSuratPage() {
     if (field === "applicantPhone") {
       const digits = digitsOnly(form.applicantPhone);
       if (!form.applicantPhone.trim()) {
-        return forSubmit ? "Isi nomor telepon pemohon sebelum surat diajukan." : null;
+        return forSubmit
+          ? "Isi nomor telepon pemohon sebelum surat diajukan."
+          : null;
       }
       if (digits.length < 8 || digits.length > 15) {
         return "Nomor telepon harus 8 sampai 15 digit. Contoh: 081234567890.";
@@ -303,14 +318,22 @@ export default function CatatSuratPage() {
     if (field === "unitId" && forSubmit && !form.unitId) {
       return "Pilih unit tujuan CAG atau CRG.";
     }
-    if (field === "applicantLetterNo" && forSubmit && !form.applicantLetterNo.trim()) {
+    if (
+      field === "applicantLetterNo" &&
+      forSubmit &&
+      !form.applicantLetterNo.trim()
+    ) {
       return "Isi nomor surat asal, contoh 024/YAN/2026.";
     }
     if (field === "receivedDate" && forSubmit && !form.receivedDate) {
       return "Isi tanggal surat diterima.";
     }
     if (field === "letterDate" || field === "receivedDate") {
-      if (form.letterDate && form.receivedDate && form.letterDate > form.receivedDate) {
+      if (
+        form.letterDate &&
+        form.receivedDate &&
+        form.letterDate > form.receivedDate
+      ) {
         return "Tanggal surat tidak boleh setelah tanggal diterima.";
       }
     }
@@ -325,7 +348,12 @@ export default function CatatSuratPage() {
         return "Nominal harus lebih besar dari 0. Ketik angka, spasi, atau titik ribuan.";
       }
     }
-    if (field === "rejectReason" && forSubmit && rejectEarlyMode && !rejectReason.trim()) {
+    if (
+      field === "rejectReason" &&
+      forSubmit &&
+      rejectEarlyMode &&
+      !rejectReason.trim()
+    ) {
       return "Isi catatan penolakan untuk arsip dan audit log.";
     }
     return null;
@@ -393,9 +421,7 @@ export default function CatatSuratPage() {
         ALLOWED_FILE_TYPES.includes(file.type) ||
         /\.(pdf|jpe?g|png)$/i.test(file.name);
       if (!typeOk) {
-        setFileError(
-          `Berkas ${file.name} ditolak. Unggah PDF, JPG, atau PNG.`,
-        );
+        setFileError(`Berkas ${file.name} ditolak. Unggah PDF, JPG, atau PNG.`);
         return;
       }
       if (file.size > MAX_FILE_BYTES) {
@@ -580,9 +606,9 @@ export default function CatatSuratPage() {
           </InlineAlert>
         ) : null}
 
-        <p className="catat-required-legend">Kolom bertanda * wajib diisi.</p>
-
-        <h2 className="catat-sec-heading">1. Informasi Surat dan Identitas Pemohon</h2>
+        <h2 className="catat-sec-heading">
+          1. Informasi Surat dan Identitas Pemohon
+        </h2>
 
         <div className="catat-row-2">
           <FormField
@@ -653,7 +679,11 @@ export default function CatatSuratPage() {
             id={FIELD_IDS.unitId}
             label="Unit Tujuan"
             required
-            helper={unitsLoading ? "Daftar unit sedang dimuat." : "Pilih CAG atau CRG."}
+            helper={
+              unitsLoading
+                ? "Daftar unit sedang dimuat."
+                : "Pilih CAG atau CRG."
+            }
             error={fieldErrors.unitId}
           >
             <PlaceholderSelect
@@ -662,7 +692,9 @@ export default function CatatSuratPage() {
               onBlur={() => {
                 if (submitAttempted) validateField("unitId", true);
               }}
-              placeholder={unitsLoading ? "Memuat unit" : "Pilih unit CAG / CRG"}
+              placeholder={
+                unitsLoading ? "Memuat unit" : "Pilih unit CAG / CRG"
+              }
               options={unitOptions}
               disabled={unitsLoading}
               required
@@ -775,7 +807,9 @@ export default function CatatSuratPage() {
           </FormField>
         </div>
 
-        <h2 className="catat-sec-heading">2. Keperluan Bantuan & Perkiraan Nominal</h2>
+        <h2 className="catat-sec-heading">
+          2. Keperluan Bantuan & Perkiraan Nominal
+        </h2>
 
         <div className="catat-row-program">
           <FormField
@@ -844,7 +878,8 @@ export default function CatatSuratPage() {
             }}
             onDragLeave={(e) => {
               e.preventDefault();
-              if (!e.currentTarget.contains(e.relatedTarget)) setFileDragOver(false);
+              if (!e.currentTarget.contains(e.relatedTarget))
+                setFileDragOver(false);
             }}
             onDrop={(e) => {
               e.preventDefault();
@@ -865,7 +900,9 @@ export default function CatatSuratPage() {
               }}
             />
             <Upload size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span className="catat-dropzone-title">Letakkan berkas di sini</span>
+            <span className="catat-dropzone-title">
+              Letakkan berkas di sini
+            </span>
             <span className="catat-dropzone-action">Pilih berkas</span>
             <span className="catat-dropzone-sub">
               PDF, JPG, atau PNG. Maksimal 15 MB per berkas. Boleh dikosongkan.
@@ -934,7 +971,11 @@ export default function CatatSuratPage() {
         {rejectEarlyMode ? (
           <div className="catat-reject-block">
             <div className="catat-row-2">
-              <FormField id="catat-reject-code" label="Kode alasan penolakan" required>
+              <FormField
+                id="catat-reject-code"
+                label="Kode alasan penolakan"
+                required
+              >
                 <select
                   className="catat-input"
                   value={rejectCode}
@@ -1007,10 +1048,6 @@ export default function CatatSuratPage() {
               Simpan & Kirim ke Tim DBG
             </Button>
           )}
-
-          <Link to="/dashboard" className="catat-cancel-link">
-            Batal dan kembali ke beranda
-          </Link>
         </div>
       </Form>
 

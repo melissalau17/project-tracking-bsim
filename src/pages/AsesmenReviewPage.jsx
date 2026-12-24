@@ -546,7 +546,7 @@ export default function AsesmenReviewPage() {
           className="ui-table-action"
           onClick={() => navigate(`/pengajuan/${row.slug}`)}
         >
-          Buka Detail
+          Detail
         </Button>
         {rowKind === "reopen" ? (
           <Button
@@ -877,12 +877,6 @@ export default function AsesmenReviewPage() {
                 <dd>{actionRow.disbursementNo || "Belum diisi"}</dd>
               </div>
             </div>
-
-            {canActOnTarget ? (
-              <p className="asesmen-required-legend">
-                Kolom bertanda * wajib diisi.
-              </p>
-            ) : null}
 
             {kind === "accept" ? (
               <>
