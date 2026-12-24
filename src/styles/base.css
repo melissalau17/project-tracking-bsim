@@ -359,6 +359,16 @@ select option[value=""][disabled] {
   color: var(--color-danger);
 }
 
+.ui-btn-danger.is-solid {
+  border-color: transparent;
+  background-color: var(--color-danger);
+  color: #ffffff;
+}
+
+.ui-btn-danger.is-solid:hover {
+  background-color: #b91c1c;
+}
+
 .ui-btn:disabled,
 .ui-btn-primary:disabled,
 .ui-btn-secondary:disabled,

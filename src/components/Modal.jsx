@@ -28,7 +28,8 @@ export default function Modal({
   size = 'default',
   closeOnBackdrop = true,
   labelledBy,
-  initialFocusRef
+  initialFocusRef,
+  tone = 'default'
 }) {
   const cardRef = useRef(null);
   const headingId = labelledBy || 'modal-heading';
@@ -90,6 +91,8 @@ export default function Modal({
 
   const sizeClass =
     size === 'wide' ? ' modal-card-wide' : size === 'narrow' ? ' modal-card-narrow' : '';
+  const toneClass =
+    tone === 'primary' ? ' is-primary' : tone === 'destructive' ? ' is-destructive' : '';
 
   const dialog = (
     <div
@@ -99,7 +102,7 @@ export default function Modal({
       }}
     >
       <div
-        className={`modal-card${sizeClass}`}
+        className={`modal-card${sizeClass}${toneClass}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}

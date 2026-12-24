@@ -15,10 +15,10 @@ Mockups: workspace `UI/`. Check a box only after the batch is implemented and vi
 - [x] `src/styles/dashboard.css` shell rules
 
 ## Batch 3 — Shared Primitives and Web 08
-- [ ] `src/components/Button.jsx`, `Modal.jsx`, `ConfirmDialog.jsx` (`Batal (Esc)`)
-- [ ] `src/components/UiStateCards.jsx`, `InlineAlert.jsx`, `StatusBadge.jsx`
-- [ ] `src/styles/ui-states.css`, `src/styles/modal.css`
-- [ ] Empty / loading / error / correction-reason modal match Web 08
+- [x] `src/components/Button.jsx`, `Modal.jsx`, `ConfirmDialog.jsx` (`Batal (Esc)`)
+- [x] `src/components/UiStateCards.jsx`, `InlineAlert.jsx`, `StatusBadge.jsx`
+- [x] `src/styles/ui-states.css`, `src/styles/modal.css`
+- [x] Empty / loading / error / correction-reason modal match Web 08
 
 ## Batch 4 — Auth and Session
 - [ ] `UI/Web 00 - Login Staff BSIM (1440px).png` → `src/pages/LoginPage.jsx` (`/login`)

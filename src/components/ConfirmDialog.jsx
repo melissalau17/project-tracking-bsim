@@ -11,7 +11,7 @@ export default function ConfirmDialog({
   title,
   impact,
   confirmLabel,
-  cancelLabel = 'Batal',
+  cancelLabel = 'Batal (Esc)',
   tone = 'destructive',
   busy = false,
   onConfirm,
@@ -34,6 +34,7 @@ export default function ConfirmDialog({
       size="narrow"
       labelledBy="confirm-dialog-title"
       initialFocusRef={cancelRef}
+      tone={tone === 'destructive' ? 'destructive' : 'primary'}
     >
       <div className="ui-confirm-actions">
         <button
@@ -48,6 +49,7 @@ export default function ConfirmDialog({
         </button>
         <Button
           variant={confirmVariant}
+          className={tone === 'destructive' ? 'is-solid' : ''}
           loading={busy}
           pendingLabel="Memproses…"
           onClick={onConfirm}

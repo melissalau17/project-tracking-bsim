@@ -10,15 +10,16 @@
   text-align: left;
 }
 .ui-state-card.is-empty {
-  border-style: dashed;
-  background-color: var(--color-bg-page);
+  border-style: solid;
+  background-color: #ffffff;
 }
 .ui-state-card.is-loading {
+  border-color: var(--color-brand);
   background-color: #ffffff;
 }
 .ui-state-card.is-error {
-  border-color: var(--color-danger-border);
-  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  background-color: #ffffff;
 }
 .ui-state-title {
   font-size: 16px;
@@ -26,8 +27,8 @@
   line-height: 22px;
   color: var(--color-text-heading);
 }
-.ui-state-title.is-teal { color: var(--color-success-text); }
-.ui-state-title.is-red { color: #b91c1c; }
+.ui-state-title.is-teal { color: var(--color-brand); }
+.ui-state-title.is-red { color: var(--color-danger); }
 .ui-state-desc {
   font-size: 14px;
   line-height: 20px;
@@ -75,8 +76,9 @@
   color: var(--color-text-muted, #52606d);
 }
 .ui-state-btn {
-  align-self: flex-start;
-  height: 36px;
+  align-self: stretch;
+  width: 100%;
+  height: 40px;
   padding: 0 16px;
   border-radius: 8px;
   font-size: 14px;
@@ -85,12 +87,16 @@
   border: 1px solid transparent;
 }
 .ui-state-btn.is-teal {
-  background-color: var(--color-primary);
+  background-color: var(--color-brand);
   color: #ffffff;
 }
 .ui-state-btn.is-red {
-  background-color: #b91c1c;
+  background-color: var(--color-danger);
   color: #ffffff;
+}
+.ui-state-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .ui-progress-track {
   height: 8px;

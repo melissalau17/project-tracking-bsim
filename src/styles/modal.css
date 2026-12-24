@@ -49,7 +49,7 @@
   background-color: var(--color-bg-surface, #ffffff);
   color: var(--color-text-body, #111827);
   border: 1px solid var(--color-border-card, #e2e8f0);
-  border-radius: var(--radius-panel, 14px);
+  border-radius: var(--radius-card, 12px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -66,6 +66,15 @@
 .modal-card-narrow,
 .modal-box-narrow {
   max-width: 420px;
+}
+
+.modal-card.is-primary,
+.ui-modal-card.is-primary {
+  border-color: var(--color-brand, #006b63);
+}
+
+.modal-card.is-destructive {
+  border-color: var(--color-danger, #dc2626);
 }
 
 .modal-head {
@@ -105,10 +114,12 @@
 }
 
 .modal-eyebrow {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 16px;
-  color: var(--color-text-subtle, #64748b);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #64748b);
   margin-bottom: 4px;
 }
 
@@ -521,19 +532,19 @@
 }
 
 .ui-state-card.is-empty {
-  border-style: dashed;
-  border-color: var(--color-border-card, #e2e8f0);
-  background-color: var(--color-bg-page, #f8fafc);
+  border-style: solid;
+  border-color: var(--color-border, #e2e8f0);
+  background-color: #ffffff;
 }
 
 .ui-state-card.is-loading {
-  border-color: var(--color-border-card, #e2e8f0);
+  border-color: var(--color-brand, #006b63);
   background-color: #ffffff;
 }
 
 .ui-state-card.is-error {
-  border-color: var(--color-danger-border, #fecaca);
-  background-color: var(--color-danger-bg, #fef2f2);
+  border-color: var(--color-danger, #dc2626);
+  background-color: #ffffff;
 }
 
 .ui-state-title {
@@ -544,11 +555,11 @@
 }
 
 .ui-state-title.is-teal {
-  color: var(--color-success-text, #0f766e);
+  color: var(--color-brand, #006b63);
 }
 
 .ui-state-title.is-red {
-  color: #b91c1c;
+  color: var(--color-danger, #dc2626);
 }
 
 .ui-state-desc {
@@ -558,8 +569,9 @@
 }
 
 .ui-state-btn {
-  align-self: flex-start;
-  height: 36px;
+  align-self: stretch;
+  width: 100%;
+  height: 40px;
   padding: 0 16px;
   border-radius: var(--radius-md, 8px);
   font-size: 14px;
@@ -569,7 +581,7 @@
 }
 
 .ui-state-btn.is-teal {
-  background-color: var(--color-primary, #006b61);
+  background-color: var(--color-brand, #006b63);
   color: #ffffff;
 }
 
@@ -578,12 +590,17 @@
 }
 
 .ui-state-btn.is-red {
-  background-color: #b91c1c;
+  background-color: var(--color-danger, #dc2626);
   color: #ffffff;
 }
 
 .ui-state-btn.is-red:hover {
-  background-color: #991b1b;
+  background-color: #b91c1c;
+}
+
+.ui-state-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .ui-progress-track {
@@ -609,7 +626,7 @@
   overflow-y: auto;
   background-color: #ffffff;
   border: 1px solid var(--color-border-card, #e2e8f0);
-  border-radius: var(--radius-panel, 14px);
+  border-radius: var(--radius-card, 12px);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -619,10 +636,12 @@
 }
 
 .ui-modal-eyebrow {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 16px;
-  color: var(--color-text-subtle, #64748b);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #64748b);
 }
 
 .ui-modal-heading {

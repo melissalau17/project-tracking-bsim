@@ -46,3 +46,18 @@ Stack: React 19, Vite, plain CSS. No Tailwind. This file overrides earlier porta
 
 ## Out of scope for token changes
 Do not invent a second palette, font, or confirm pattern. Keep official BSI Maslahat logo artwork.
+
+## Available Shared Parity Primitives
+- `PageHeader` — `src/components/PageHeader.jsx`
+- `KpiCard` — `src/components/KpiCard.jsx`
+- `FilterBarCard` — `src/components/FilterBarCard.jsx`
+- `DenseDataTable`, `Pagination`, `TableCell` — `src/components/DenseDataTable.jsx`
+- `StatusPill` — `src/components/StatusPill.jsx`
+- `StatusBadge` — `src/components/StatusBadge.jsx`
+- `StageProgress10Bar` — `src/components/StageProgress10Bar.jsx`
+- `EmptyStateCard`, `LoadingStateCard`, `ErrorStateCard` — `src/components/UiStateCards.jsx`
+- `ActionModal` — `src/components/ActionModal.jsx`
+- `ConfirmDialog` — `src/components/ConfirmDialog.jsx`
+- `Modal` — `src/components/Modal.jsx`
+- `Button` — `src/components/Button.jsx`
+- Styles: `src/styles/primitives.css`, `src/styles/ui-states.css`, `src/styles/modal.css`
